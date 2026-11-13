@@ -33,3 +33,15 @@ export function lerQuantia(texto, maximo = 0) {
     const n = Number(m[1]) * (m[2] === 'k' ? 1000 : m[2] === 'm' ? 1_000_000 : 1)
     return Number.isInteger(n) ? n : NaN
 }
+
+// quebra o texto em linhas de no máximo `max` caracteres
+export function quebrar(texto, max) {
+    const linhas = []; let atual = ''
+    for (const palavra of texto.split(/\s+/)) {
+        if (palavra.length > max) { if (atual) linhas.push(atual); atual = ''; for (let i = 0; i < palavra.length; i += max) linhas.push(palavra.slice(i, i + max)); continue }
+        if ((atual + ' ' + palavra).trim().length > max) { linhas.push(atual); atual = palavra } else atual = (atual + ' ' + palavra).trim()
+    }
+    if (atual) linhas.push(atual)
+    return linhas
+}
+

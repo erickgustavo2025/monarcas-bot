@@ -1,4 +1,5 @@
 import sharp from 'sharp'
+import { randomUUID } from 'node:crypto'
 
 const LIMITE_BYTES = 100 * 1024 // figurinha estática pesada demora a carregar no WhatsApp
 const QUALIDADES = [80, 60, 40, 25]
@@ -27,4 +28,79 @@ export async function imagemParaFigurinha(buffer, { modo = 'achatar' } = {}) {
 // Figurinha -> PNG. Se for animada, sai só o primeiro quadro.
 export function figurinhaParaPng(buffer) {
     return sharp(buffer).png().toBuffer()
+}
+
+// ---------- metadados da figurinha (nome do pacote e autor que aparecem no WhatsApp) ----------
+
+function criarExif(pacote, autor) {
+    const json = Buffer.from(JSON.stringify({
+        'sticker-pack-id': randomUUID(), 'sticker-pack-name': pacote, 'sticker-pack-publisher': autor, emojis: ['👑']
+    }), 'utf8')
+    const cabecalho = Buffer.from([0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00])
+    const exif = Buffer.concat([cabecalho, json])
+    exif.writeUInt32LE(json.length, 14)
+    return exif
+}
+
+function lerChunks(webp) {
+    if (webp.toString('ascii', 0, 4) !== 'RIFF' || webp.toString('ascii', 8, 12) !== 'WEBP') throw new Error('não é WebP')
+    const chunks = []
+    for (let off = 12; off + 8 <= webp.length;) {
+        const fourcc = webp.toString('ascii', off, off + 4)
+        const tamanho = webp.readUInt32LE(off + 4)
+        chunks.push({ fourcc, dados: Buffer.from(webp.subarray(off + 8, off + 8 + tamanho)) })
+        off += 8 + tamanho + (tamanho & 1)
+    }
+    return chunks
+}
+
+function montar(chunks) {
+    const partes = [Buffer.from('WEBP')]
+    for (const { fourcc, dados } of chunks) {
+        const cab = Buffer.alloc(8)
+        cab.write(fourcc, 0, 'ascii'); cab.writeUInt32LE(dados.length, 4)
+        partes.push(cab, dados)
+        if (dados.length & 1) partes.push(Buffer.alloc(1))
+    }
+    const corpo = Buffer.concat(partes)
+    const riff = Buffer.alloc(8)
+    riff.write('RIFF', 0, 'ascii'); riff.writeUInt32LE(corpo.length, 4)
+    return Buffer.concat([riff, corpo])
+}
+
+// Largura/altura/alpha de um WebP "simples" (VP8 ou VP8L), pra montar o cabeçalho VP8X
+function dimensoes({ fourcc, dados }) {
+    if (fourcc === 'VP8 ') return { w: dados.readUInt16LE(6) & 0x3fff, h: dados.readUInt16LE(8) & 0x3fff, alpha: false }
+    if (fourcc === 'VP8L') {
+        return {
+            w: 1 + (((dados[2] & 0x3f) << 8) | dados[1]),
+            h: 1 + (((dados[4] & 0x0f) << 10) | (dados[3] << 2) | ((dados[2] & 0xc0) >> 6)),
+            alpha: ((dados[4] >> 4) & 1) === 1
+        }
+    }
+    throw new Error('formato WebP inesperado')
+}
+
+// Grava o nome do pacote e do autor dentro do WebP (chunk EXIF). Funciona com figurinha estática e animada.
+export function comMetadados(webp, pacote, autor) {
+    const chunks = lerChunks(webp).filter((c) => c.fourcc !== 'EXIF')
+    if (chunks[0].fourcc === 'VP8X') {
+        chunks[0].dados[0] |= 0x08
+    } else {
+        const { w, h, alpha } = dimensoes(chunks[0])
+        const vp8x = Buffer.alloc(10)
+        vp8x[0] = 0x08 | (alpha ? 0x10 : 0)
+        vp8x.writeUIntLE(w - 1, 4, 3); vp8x.writeUIntLE(h - 1, 7, 3)
+        chunks.unshift({ fourcc: 'VP8X', dados: vp8x })
+    }
+    chunks.push({ fourcc: 'EXIF', dados: criarExif(pacote, autor) })
+    return montar(chunks)
+}
+
+// Lê o pacote/autor de uma figurinha (ou undefined se não tiver)
+export function lerMetadados(webp) {
+    try {
+        const exif = lerChunks(webp).find((c) => c.fourcc === 'EXIF')?.dados
+        return exif && JSON.parse(exif.subarray(22).toString('utf8'))
+    } catch { return undefined }
 }

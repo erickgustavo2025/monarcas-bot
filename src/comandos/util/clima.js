@@ -21,7 +21,8 @@ export default {
         if (!agora) return ctx.responder(`🌦️ Sem dados pra "${cidade}".`)
         const descricao = agora.lang_pt?.[0]?.value ?? agora.weatherDesc?.[0]?.value ?? ''
         await ctx.responder([
-            `╭─❮ 🌦️ *${local?.areaName?.[0]?.value ?? cidade}* ❯`,
+            `╭─❮ 🌦️ *${cidade.replace(/\b\p{L}/gu, (c) => c.toUpperCase())}* ❯`,
+            ...(local?.areaName?.[0]?.value && local.areaName[0].value.toLowerCase() !== cidade.toLowerCase() ? [`│ 📍 estação mais próxima: ${local.areaName[0].value}`] : []),
             `│ 🌡️ ${agora.temp_C}°C (sensação ${agora.FeelsLikeC}°C)`,
             `│ ☁️ ${descricao}`,
             `│ 💧 Umidade ${agora.humidity}%`,

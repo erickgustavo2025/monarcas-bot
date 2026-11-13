@@ -5,6 +5,7 @@ import { localizarMidia, baixarMidia } from './midia.js'
 import { desembrulhar } from './mensagem.js'
 import { metadados, ehAdmin, botEhAdmin, idsDoBot, acharParticipante, jidsMencionados, resolverAlvos, textoMencao, esquecerGrupo } from './grupo.js'
 import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos } from './banco.js'
+import { lerLista, semAcento } from './listas.js'
 
 const LIMITE_AVISOS = 3
 const LINK_CONVITE = /chat\.whatsapp\.com\/[A-Za-z0-9]{10,}/i
@@ -58,28 +59,65 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         return ctx
     }
 
-    // Anti-link: apaga convite de outro grupo (ou qualquer link, no modo "tudo") e dá aviso.
-    async function moderarLinks(ctx) {
-        if (!ctx.ehGrupo) return false
-        const modo = lerConfigGrupo(ctx.jid, 'antilink')
-        if (!modo) return false
-        const regex = modo === 'tudo' ? LINK_QUALQUER : LINK_CONVITE
-        if (!regex.test(ctx.texto)) return false
+    // ---- moderação automática (só age se o bot for admin e quem falou não for admin) ----
+    const mensagensRecentes = new Map() // "chat:usuario" -> timestamps (anti-flood)
+    const ultimoAvisoFlood = new Map()
 
-        const meta = await ctx.grupo()
-        if (ehAdmin(meta, ctx.idsDoUsuario) || !botEhAdmin(sock, meta)) return false
-
+    async function punir(ctx, motivo, { aviso = true } = {}) {
         await sock.sendMessage(ctx.jid, { delete: ctx.m.key })
+        if (!aviso) return
         const total = adicionarAviso(ctx.jid, ctx.usuarioId)
         const quem = ctx.m.key.participant || ctx.remetente
         if (total >= LIMITE_AVISOS) {
             limparAvisos(ctx.jid, ctx.usuarioId)
             await sock.groupParticipantsUpdate(ctx.jid, [quem], 'remove')
             esquecerGrupo(ctx.jid)
-            await ctx.enviar({ text: `🚫 ${textoMencao(quem)} levou ${LIMITE_AVISOS} avisos por link e foi removido.`, mentions: [quem] })
+            await ctx.enviar({ text: `🚫 ${textoMencao(quem)} levou ${LIMITE_AVISOS} avisos (${motivo}) e foi removido.`, mentions: [quem] })
         } else {
-            await ctx.enviar({ text: `⚠️ ${textoMencao(quem)}, links não são permitidos aqui. Aviso *${total}/${LIMITE_AVISOS}*.`, mentions: [quem] })
+            await ctx.enviar({ text: `⚠️ ${textoMencao(quem)}, ${motivo}. Aviso *${total}/${LIMITE_AVISOS}*.`, mentions: [quem] })
         }
+    }
+
+    // Retorna true se a mensagem foi tratada (apagada) e não deve ser processada como comando.
+    async function moderar(ctx) {
+        if (!ctx.ehGrupo) return false
+        const modoLink = lerConfigGrupo(ctx.jid, 'antilink')
+        const antiflood = lerConfigGrupo(ctx.jid, 'antiflood') === '1'
+        const palavras = lerLista(ctx.jid, 'palavras')
+        const silenciados = lerLista(ctx.jid, 'silenciados')
+        if (!modoLink && !antiflood && !palavras.length && !silenciados.length) return false
+
+        // 1) descobre se tem violação (sem consultar o grupo ainda)
+        let violacao
+        if (silenciados.includes(ctx.usuarioId)) violacao = { motivo: 'silenciado', aviso: false }
+        else if (modoLink && (modoLink === 'tudo' ? LINK_QUALQUER : LINK_CONVITE).test(ctx.texto)) violacao = { motivo: 'links não são permitidos aqui' }
+        else if (palavras.length) {
+            const texto = semAcento(ctx.texto)
+            const achada = palavras.find((p) => new RegExp(`(^|[^a-z0-9])${p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z0-9]|$)`).test(texto))
+            if (achada) violacao = { motivo: 'essa palavra é proibida no grupo' }
+        }
+        if (!violacao && antiflood) {
+            const chave = `${ctx.jid}:${ctx.usuarioId}`
+            const agora = Date.now()
+            const marcas = (mensagensRecentes.get(chave) ?? []).filter((t) => agora - t < 8000)
+            marcas.push(agora)
+            mensagensRecentes.set(chave, marcas)
+            if (marcas.length > 6) {
+                mensagensRecentes.delete(chave)
+                violacao = { motivo: 'calma, sem flood (mensagens demais em pouco tempo)' }
+            }
+        }
+        if (!violacao) return false
+
+        // 2) só pune quem não é admin, e só se o bot conseguir apagar
+        const meta = await ctx.grupo()
+        if (ehAdmin(meta, ctx.idsDoUsuario) || !botEhAdmin(sock, meta)) return false
+        if (violacao.motivo.startsWith('calma')) {
+            const chave = `${ctx.jid}:${ctx.usuarioId}`
+            if (Date.now() - (ultimoAvisoFlood.get(chave) ?? 0) < 60_000) { await sock.sendMessage(ctx.jid, { delete: ctx.m.key }); return true }
+            ultimoAvisoFlood.set(chave, Date.now())
+        }
+        await punir(ctx, violacao.motivo, { aviso: violacao.aviso !== false })
         return true
     }
 
@@ -102,7 +140,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         const ctx = criarCtx(m, texto)
         const chave = `${ctx.jid}:${ctx.remetente}`
 
-        if (await moderarLinks(ctx)) return
+        if (await moderar(ctx)) return
 
         // Resposta por número ("2") logo depois de abrir o menu
         if (/^\d{1,2}$/.test(texto) && (esperandoMenu.get(chave) ?? 0) > Date.now()) {
@@ -112,6 +150,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         // Mensagem sem prefixo: jogos em andamento podem querer ler (forca, quiz, jogo da velha...)
         const prefixo = config.prefixos.find((p) => texto.startsWith(p))
         if (!prefixo) {
+            if (ctx.ehGrupo && lerConfigGrupo(ctx.jid, 'bot_off') === '1') return
             for (const cmd of registro.lista) {
                 if (cmd.escutar && await cmd.escutar(ctx)) return
             }
@@ -122,6 +161,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         const cmd = registro.comandos.get(nomeComando.toLowerCase())
         if (!cmd) return
         ctx.args = args
+
+        if (ctx.ehGrupo && cmd.nome !== 'bot' && lerConfigGrupo(ctx.jid, 'bot_off') === '1') return
 
         const recusa = await checarPermissoes(cmd, ctx)
         if (recusa) return ctx.responder(recusa)

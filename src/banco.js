@@ -245,3 +245,27 @@ export function casar(a, b) {
     })
 }
 export const divorciar = (id) => db.prepare('DELETE FROM casais WHERE usuario_a = ? OR usuario_b = ?').run(id, id).changes > 0
+
+// ---------- rpg ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS herois (
+        usuario TEXT PRIMARY KEY,
+        classe TEXT NOT NULL,
+        nivel INTEGER NOT NULL DEFAULT 1,
+        xp INTEGER NOT NULL DEFAULT 0,
+        hp INTEGER NOT NULL,
+        hp_ts INTEGER NOT NULL,
+        arma TEXT NOT NULL DEFAULT 'graveto',
+        armadura TEXT NOT NULL DEFAULT 'trapos',
+        vitorias INTEGER NOT NULL DEFAULT 0,
+        derrotas INTEGER NOT NULL DEFAULT 0
+    );
+`)
+export const buscarHeroi = (usuario) => db.prepare('SELECT * FROM herois WHERE usuario = ?').get(usuario)
+export const criarHeroi = (usuario, classe, hp) =>
+    db.prepare('INSERT INTO herois (usuario, classe, hp, hp_ts) VALUES (?, ?, ?, ?)').run(usuario, classe, hp, Date.now())
+export const salvarHeroi = (h) =>
+    db.prepare('UPDATE herois SET classe=?, nivel=?, xp=?, hp=?, hp_ts=?, arma=?, armadura=?, vitorias=?, derrotas=? WHERE usuario=?')
+        .run(h.classe, h.nivel, h.xp, h.hp, h.hp_ts, h.arma, h.armadura, h.vitorias, h.derrotas, h.usuario)
+export const topHerois = (limite = 10) =>
+    db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario ORDER BY nivel DESC, xp DESC LIMIT ?').all(limite)

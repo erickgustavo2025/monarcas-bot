@@ -1,4 +1,4 @@
-import { imagemParaFigurinha, MODOS } from '../../figurinha.js'
+import { imagemParaFigurinha, comMetadados, MODOS } from '../../figurinha.js'
 import { videoParaFigurinha } from '../../ffmpeg.js'
 import { LIMITE_MIDIA } from '../../midia.js'
 
@@ -28,6 +28,6 @@ export default {
         const figurinha = alvo.tipo === 'videoMessage'
             ? await videoParaFigurinha(midia, { modo })
             : await imagemParaFigurinha(midia, { modo })
-        await ctx.responder({ sticker: figurinha })
+        await ctx.responder({ sticker: comMetadados(figurinha, ctx.config.nomeBot, ctx.nome) })
     }
 }
