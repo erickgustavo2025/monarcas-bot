@@ -2,7 +2,7 @@ import { comMetadados, lerMetadados } from '../../figurinha.js'
 
 export default {
     nome: 'rename',
-    apelidos: ['pacote', 'take'],
+    apelidos: ['pacote', 'take', 'swm'],
     descricao: 'Troca o nome do pacote e do autor de uma figurinha. Responde a figurinha com !rename pacote | autor',
     uso: 'rename pacote | autor',
     cooldown: 5,

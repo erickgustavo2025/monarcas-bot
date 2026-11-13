@@ -199,11 +199,12 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!ship @pessoa1 @pessoa2` | `!par` `!shipar` | Calcula a compatibilidade entre duas pessoas marcadas (o resultado é sempre o mesmo pro mesmo par) | 👥 grupo |
 | `!sorteio [motivo]` | `!sortear` `!rifa` | Sorteia alguém do grupo | 👥 grupo |
 
-### 🖼️ figurinhas (5)
+### 🖼️ figurinhas (6)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
-| `!rename pacote | autor` | `!pacote` `!take` | Troca o nome do pacote e do autor de uma figurinha. Responde a figurinha com !rename pacote / autor | — |
+| `!qc texto  |  (respondendo) qc` | `!quote` `!balao` `!citacao` | Cria uma figurinha de balão de conversa (foto, nome e texto). Use com um texto ou respondendo uma mensagem de alguém | — |
+| `!rename pacote | autor` | `!pacote` `!take` `!swm` | Troca o nome do pacote e do autor de uma figurinha. Responde a figurinha com !rename pacote / autor | — |
 | `!s [cortar|inteira]` | `!sticker` `!figurinha` `!fig` | Foto, vídeo ou GIF vira figurinha ACHATADA (esticada pra preencher o quadrado). Manda com a legenda !s ou responde a mídia com !s | — |
 | `!scircle` | `!redonda` `!circulo` `!sredonda` | Transforma uma foto em figurinha REDONDA. Manda com a legenda !scircle ou responde uma foto | — |
 | `!stexto seu texto` | `!ttp` `!figtexto` `!attp` | Cria uma figurinha só com texto (letras brancas com contorno preto) | — |
@@ -287,7 +288,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!idade 25/12/1990` | `!age` `!aniversario` | 🎂 Calcula a idade e quanto falta pro próximo aniversário (dia/mês/ano) | — |
 | `!traduzir en texto` | `!tr` `!translate` | Traduz um texto pra outro idioma (código de 2 letras: en, es, fr, pt...). Pode responder uma mensagem | — |
 
-### ⚙️ adm (35)
+### ⚙️ adm (37)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
@@ -322,6 +323,8 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!revogar` | `!resetlink` `!novolink` | Invalida o link de convite atual e gera um novo | 👮 admin, 🤖 bot admin |
 | `!rvo (respondendo a mídia)` | `!revelar` `!viewonce` `!vu` | Revela uma mídia de visualização única: responde a mensagem com !rvo e o bot reenvia como mídia normal. Só admins (uso de moderação) | 👮 admin |
 | `!setregras texto` | `!definirregras` | Define as regras do grupo (use "apagar" pra remover) | 👮 admin |
+| `!sider [dias] [confirmar]` | `!inativos` `!fantasmas` `!sumidos` | Lista quem não manda mensagem há X dias (padrão 7). Com "confirmar" no fim, remove os inativos (só vale depois do bot observar o grupo por X dias) | 👮 admin |
+| `!ativos` | `!topativos` `!rankmsgs` | Os 10 membros que mais falaram no grupo desde que o bot começou a observar | 👥 grupo |
 | `!silenciar @pessoa` | `!mute` `!calar` | Silencia alguém: o bot apaga todas as mensagens da pessoa até você usar !desilenciar | 👮 admin, 🤖 bot admin |
 | `!desilenciar @pessoa` | `!unmute` `!falar` | Tira o silêncio de alguém | 👮 admin |
 | `!silenciados` | — | Mostra quantas pessoas estão silenciadas no grupo | 👮 admin |

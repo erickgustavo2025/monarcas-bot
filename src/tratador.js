@@ -4,7 +4,7 @@ import { formatarTempo, sortear } from './util.js'
 import { localizarMidia, baixarMidia } from './midia.js'
 import { desembrulhar } from './mensagem.js'
 import { metadados, ehAdmin, botEhAdmin, idsDoBot, acharParticipante, jidsMencionados, resolverAlvos, textoMencao, esquecerGrupo } from './grupo.js'
-import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos } from './banco.js'
+import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos, registrarAtividade } from './banco.js'
 import { lerLista, semAcento } from './listas.js'
 
 const LIMITE_AVISOS = 3
@@ -133,6 +133,9 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
     async function tratar(m) {
         if (m.key.fromMe || !m.message) return
         m.message = desembrulhar(m.message)
+
+        // quem falou e quando (inclui mídia sem texto): alimenta !sider e !ativos
+        if (m.key.remoteJid.endsWith('@g.us')) registrarAtividade(m.key.remoteJid, idDoRemetente(m))
 
         let texto = extrairTexto(m.message).trim()
         if (!texto) return

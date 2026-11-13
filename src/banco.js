@@ -269,3 +269,33 @@ export const salvarHeroi = (h) =>
         .run(h.classe, h.nivel, h.xp, h.hp, h.hp_ts, h.arma, h.armadura, h.vitorias, h.derrotas, h.usuario)
 export const topHerois = (limite = 10) =>
     db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario ORDER BY nivel DESC, xp DESC LIMIT ?').all(limite)
+
+// ---------- atividade dos membros nos grupos (pra !sider e !ativos) ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS atividade (
+        grupo TEXT NOT NULL,
+        usuario TEXT NOT NULL,
+        ultima INTEGER NOT NULL,
+        total INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (grupo, usuario)
+    );
+    CREATE TABLE IF NOT EXISTS rastreio (
+        grupo TEXT PRIMARY KEY,
+        desde INTEGER NOT NULL
+    );
+`)
+const sqlAtividade = db.prepare(`
+    INSERT INTO atividade (grupo, usuario, ultima, total) VALUES (?, ?, ?, 1)
+    ON CONFLICT(grupo, usuario) DO UPDATE SET ultima = excluded.ultima, total = total + 1
+`)
+const sqlRastreio = db.prepare('INSERT OR IGNORE INTO rastreio (grupo, desde) VALUES (?, ?)')
+export function registrarAtividade(grupo, usuario) {
+    const agora = Date.now()
+    sqlRastreio.run(grupo, agora)
+    sqlAtividade.run(grupo, usuario, agora)
+}
+export const atividadeDoGrupo = (grupo) =>
+    new Map(db.prepare('SELECT usuario, ultima, total FROM atividade WHERE grupo = ?').all(grupo).map((r) => [r.usuario, r]))
+export const rastreandoDesde = (grupo) => db.prepare('SELECT desde FROM rastreio WHERE grupo = ?').get(grupo)?.desde
+export const topAtivos = (grupo, limite = 10) =>
+    db.prepare('SELECT usuario, total, ultima FROM atividade WHERE grupo = ? ORDER BY total DESC LIMIT ?').all(grupo, limite)
