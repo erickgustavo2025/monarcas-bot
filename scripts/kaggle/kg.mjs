@@ -41,15 +41,15 @@ function preparar({ slug, titulo, codigo, gpu = true, internet = true }) {
         ...(gpu ? { machine_shape: 'NvidiaTeslaT4' } : {}),
         dataset_sources: [], competition_sources: [], kernel_sources: [], model_sources: []
     }, null, 2))
-    return { id: `${dono}/${slug}`, dir: BUILD }
+    return { id: `${dono}/${slug}`, dir: BUILD, gpu }
 }
 
 const status = (id) => `${kaggle(['kernels', 'status', id]).stdout ?? ''}`.trim().replace(/\s+/g, ' ')
 const terminou = (s) => /complete|error|cancel|fail/i.test(s)
 
-async function enviarEEsperar({ id, dir }, timeout) {
+async function enviarEEsperar({ id, dir, gpu }, timeout) {
     console.log(`📤 Enviando pro Kaggle (${id})...`)
-    const push = kaggle(['kernels', 'push', '-p', dir, '-t', String(timeout)])
+    const push = kaggle(['kernels', 'push', '-p', dir, '-t', String(timeout), ...(gpu ? ['--accelerator', 'NvidiaTeslaT4'] : [])])
     process.stdout.write(push.stdout ?? ''); process.stderr.write(push.stderr ?? '')
     if (push.status !== 0) falhar('O Kaggle recusou o envio. Veja a mensagem acima (conta verificada por telefone? internet/GPU liberados?).')
 
@@ -94,6 +94,7 @@ const AJUDA = `kg — GPU gratuita do Kaggle pelo terminal
   imagens "prompt 1" "prompt 2" gera imagens por IA na GPU e baixa pra dados/kaggle/
           [--arquivo prompts.txt] [--modelo stabilityai/sd-turbo] [--passos 2]
   rodar script.py [--sem-gpu]   roda qualquer script Python na nuvem e baixa o que ele salvar em /kaggle/working
+  diagnostico                   confere se a sessão do Kaggle recebeu GPU e internet (rode depois de verificar o telefone)
   status | logs | baixar        acompanha ou busca o resultado do último trabalho ("imagens" ou "rodar")
   --simular                     só prepara os arquivos, sem enviar nada
 
@@ -121,6 +122,11 @@ else if (cmd === 'imagens') {
     const preparado = preparar({ slug: 'monarcas-imagens', titulo: 'Monarcas Imagens', codigo })
     if (sem('simular')) console.log(`🧪 Simulação: arquivos prontos em ${preparado.dir} (nada foi enviado). ${prompts.length} prompt(s), modelo ${modelo}.`)
     else await executar(preparado, { timeout })
+}
+else if (cmd === 'diagnostico') {
+    const preparado = preparar({ slug: 'monarcas-rodar', titulo: 'Monarcas Rodar', codigo: readFileSync(join(RAIZ, 'scripts/kaggle/diagnostico.py'), 'utf8') })
+    if (sem('simular')) console.log(`🧪 Simulação: arquivos prontos em ${preparado.dir}.`)
+    else await executar(preparado, { timeout: 300 })
 }
 else if (cmd === 'rodar') {
     const [script] = posicionais()

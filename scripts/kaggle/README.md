@@ -13,6 +13,12 @@ nuvem do Kaggle com GPU e o resultado volta pra `dados/kaggle/`. Não precisa ab
 
        npm run kg -- cota
 
+## Se a GPU ou a internet não vierem
+O Kaggle só entrega GPU e internet nos notebooks de contas **verificadas por telefone** (kaggle.com/settings → Phone Verification).
+Sem isso ele aceita o pedido, mas roda só com processador e sem rede. Confira com:
+
+    npm run kg -- diagnostico      # deve mostrar uma placa NVIDIA T4 e DNS funcionando
+
 ## Uso
     npm run kg -- imagens "um gato astronauta na lua" "castelo nas nuvens"
     npm run kg -- imagens --arquivo prompts.txt --passos 2
