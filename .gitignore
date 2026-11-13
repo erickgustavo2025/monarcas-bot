@@ -7,3 +7,4 @@ docs-baileys/
 .venv-kaggle/
 scripts/kaggle/.build/
 scripts/kaggle/.build-gpu/
+__pycache__/
