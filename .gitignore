@@ -4,3 +4,5 @@ dados/
 *.sqlite
 .env
 docs-baileys/
+.venv-kaggle/
+scripts/kaggle/.build/
