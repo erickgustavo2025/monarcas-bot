@@ -2,14 +2,19 @@ import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeys
 import { Boom } from '@hapi/boom'
 import qrcode from 'qrcode-terminal'
 import pino from 'pino'
+import { carregarComandos } from './src/carregador.js'
+import { criarTratador } from './src/tratador.js'
 
 const logger = pino({ level: 'silent' })
+const registro = await carregarComandos()
+console.log(`${registro.lista.length} comandos carregados:`, registro.lista.map((c) => c.nome).join(', '))
 
 async function conectar() {
     // Sessão salva nessa pasta (fica no .gitignore, é como chave privada)
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
     const sock = makeWASocket({ auth: state, logger })
+    const tratar = criarTratador(sock, registro)
 
     sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
         if (qr) qrcode.generate(qr, { small: true })
@@ -31,11 +36,7 @@ async function conectar() {
     sock.ev.on('messages.upsert', async ({ messages, type }) => {
         if (type !== 'notify') return
         for (const m of messages) {
-            if (m.key.fromMe || !m.message) continue
-            const texto = m.message.conversation || m.message.extendedTextMessage?.text || ''
-            if (texto.trim().toLowerCase() === '!ping') {
-                await sock.sendMessage(m.key.remoteJid, { text: 'pong 👑' })
-            }
+            await tratar(m)
         }
     })
 }
