@@ -1,21 +1,46 @@
 import { normalizar, idsDoRemetente } from './identidade.js'
 import { contextInfoDe } from './mensagem.js'
 
-const VALIDADE_CACHE = 60_000
-const cache = new Map() // jid do grupo -> { meta, ate }
+const VALIDADE_CACHE = 60_000 // pro nosso uso (admin, menções)
+const VALIDADE_BAILEYS = 10 * 60_000 // pro Baileys montar o envio de mensagens em grupo
+const cache = new Map() // jid do grupo -> { meta, em }
+
+export function guardarMetadados(jid, meta) {
+    cache.set(jid, { meta, em: Date.now() })
+}
 
 // Metadados do grupo (participantes, admins, configurações). Fica 60s em cache pra não
 // perguntar ao WhatsApp a cada mensagem.
 export async function metadados(sock, jid) {
     const guardado = cache.get(jid)
-    if (guardado && guardado.ate > Date.now()) return guardado.meta
+    if (guardado && Date.now() - guardado.em < VALIDADE_CACHE) return guardado.meta
     const meta = await sock.groupMetadata(jid)
-    cache.set(jid, { meta, ate: Date.now() + VALIDADE_CACHE })
+    guardarMetadados(jid, meta)
     return meta
+}
+
+// Entregue ao Baileys (cachedGroupMetadata): sem isso, CADA mensagem enviada num grupo faz uma
+// consulta ao vivo ao WhatsApp pra listar os participantes, e isso leva muitos segundos.
+export async function metadadosParaBaileys(jid) {
+    const guardado = cache.get(jid)
+    return guardado && Date.now() - guardado.em < VALIDADE_BAILEYS ? guardado.meta : undefined
 }
 
 // Chamar depois de mudar algo no grupo (promover, banir, mudar nome...) pra recarregar.
 export const esquecerGrupo = (jid) => cache.delete(jid)
+
+// Esquece e já busca de novo em segundo plano, pro próximo envio não pegar o cache frio
+export function recarregarGrupo(sock, jid) {
+    cache.delete(jid)
+    metadados(sock, jid).catch(() => {})
+}
+
+// Aquece o cache de todos os grupos de uma vez (na conexão)
+export async function aquecerGrupos(sock) {
+    const todos = await sock.groupFetchAllParticipating()
+    for (const [jid, meta] of Object.entries(todos)) guardarMetadados(jid, meta)
+    return Object.keys(todos).length
+}
 
 // Um participante pode ter id em LID e/ou número. Junta todos.
 const idsDoParticipante = (p) => [p.id, p.lid, p.phoneNumber].filter(Boolean).map(normalizar)

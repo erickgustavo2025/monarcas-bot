@@ -6,6 +6,7 @@ import { carregarComandos } from './src/carregador.js'
 import { criarTratador } from './src/tratador.js'
 import { registrarEventos } from './src/eventos.js'
 import { iniciarLembretes } from './src/lembretes.js'
+import { metadadosParaBaileys, aquecerGrupos } from './src/grupo.js'
 
 // chaves e segredos ficam no .env (que não vai pro Git)
 try { process.loadEnvFile() } catch { /* sem .env: a IA fica desligada, o resto funciona */ }
@@ -18,7 +19,13 @@ async function conectar() {
     // Sessão salva nessa pasta (fica no .gitignore, é como chave privada)
     const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
 
-    const sock = makeWASocket({ auth: state, logger })
+    const sock = makeWASocket({
+        auth: state,
+        logger,
+        cachedGroupMetadata: metadadosParaBaileys, // envio em grupo sem consultar o WhatsApp a cada mensagem
+        markOnlineOnConnect: false, // não aparece "online" sempre (e não rouba as notificações do celular)
+        syncFullHistory: false // não baixa o histórico antigo: conexão mais leve
+    })
     const tratar = criarTratador(sock, registro)
     registrarEventos(sock)
     iniciarLembretes(sock)
@@ -35,15 +42,30 @@ async function conectar() {
             if (reconectar) conectar()
         } else if (connection === 'open') {
             console.log('Monarcas Bot conectado!')
+            aquecerGrupos(sock).then((n) => console.log(`${n} grupos em cache`)).catch((e) => console.warn('Não consegui aquecer o cache dos grupos:', e.message))
         }
     })
 
     sock.ev.on('creds.update', saveCreds)
 
-    sock.ev.on('messages.upsert', async ({ messages, type }) => {
+    // Uma fila por chat: as mensagens de um mesmo chat seguem em ordem, mas um comando lento
+    // (clima, download, IA de outra pessoa...) não segura os outros chats nem os outros membros do grupo.
+    const filas = new Map()
+    sock.ev.on('messages.upsert', ({ messages, type }) => {
         if (type !== 'notify') return
         for (const m of messages) {
-            await tratar(m)
+            const chat = m.key.remoteJid
+            const recebido = Date.now()
+            const anterior = filas.get(chat) ?? Promise.resolve()
+            const atual = anterior.then(async () => {
+                const espera = Date.now() - recebido
+                // atraso entre o envio da mensagem no celular e agora (rede/WhatsApp)
+                const viagem = m.messageTimestamp ? recebido - Number(m.messageTimestamp) * 1000 : 0
+                if (espera > 1500 || viagem > 5000) console.warn(`[lento] mensagem esperou ${(espera / 1000).toFixed(1)}s na fila do chat; chegou ${(viagem / 1000).toFixed(1)}s depois de enviada`)
+                await tratar(m)
+            }).catch((erro) => console.error('Erro ao tratar mensagem:', erro))
+            filas.set(chat, atual)
+            atual.finally(() => { if (filas.get(chat) === atual) filas.delete(chat) })
         }
     })
 }

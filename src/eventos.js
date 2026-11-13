@@ -1,5 +1,5 @@
 import { lerConfigGrupo } from './banco.js'
-import { metadados, esquecerGrupo, textoMencao, botEhAdmin } from './grupo.js'
+import { metadados, recarregarGrupo, guardarMetadados, textoMencao, botEhAdmin } from './grupo.js'
 import { lerLista } from './listas.js'
 import { PADRAO_BOAS_VINDAS } from './comandos/grupo/boasvindas.js'
 import { PADRAO_DESPEDIDA } from './comandos/grupo/despedida.js'
@@ -15,7 +15,7 @@ const ACOES_X9 = { add: '➕ adicionou', remove: '➖ removeu', promote: '⭐ pr
 export function registrarEventos(sock) {
     sock.ev.on('group-participants.update', async ({ id, participants, action, author }) => {
         try {
-            esquecerGrupo(id)
+            recarregarGrupo(sock, id)
             const jids = participants.map((p) => (typeof p === 'string' ? p : p.id))
 
             // lista negra: quem está nela é removido ao entrar
@@ -28,7 +28,7 @@ export function registrarEventos(sock) {
                         if (botEhAdmin(sock, meta)) {
                             const alvos = bloqueados.map((p) => (typeof p === 'string' ? p : p.id))
                             await sock.groupParticipantsUpdate(id, alvos, 'remove')
-                            esquecerGrupo(id)
+                            recarregarGrupo(sock, id)
                             await sock.sendMessage(id, { text: `⛔ ${alvos.map(textoMencao).join(', ')} está na lista negra e foi removido(a).`, mentions: alvos })
                             return
                         }
@@ -62,12 +62,13 @@ export function registrarEventos(sock) {
             if (!botEhAdmin(sock, meta)) return
             if (lerLista(id, 'listanegra').includes(digitos(participant))) return
             await sock.groupRequestParticipantsUpdate(id, [participant], 'approve')
-            esquecerGrupo(id)
+            recarregarGrupo(sock, id)
         } catch (erro) {
             console.error('Erro ao aprovar pedido de entrada:', erro)
         }
     })
 
     // mudou nome/descrição/configuração: atualiza o cache
-    sock.ev.on('groups.update', (mudancas) => mudancas.forEach((g) => g.id && esquecerGrupo(g.id)))
+    sock.ev.on('groups.update', (mudancas) => mudancas.forEach((g) => g.id && recarregarGrupo(sock, g.id)))
+    sock.ev.on('groups.upsert', (grupos) => grupos.forEach((g) => g.id && guardarMetadados(g.id, g)))
 }

@@ -36,7 +36,10 @@ function guardarIdResposta(jid, enviada) {
     respostasDaIA.set(jid, lista)
 }
 
+const ms = (ini) => `${Date.now() - ini}ms`
+
 async function gerar(ctx, pergunta, { citada = '', espontaneo = false, pularConversa = 0 } = {}) {
+    const ini = Date.now()
     const { texto, fatos } = await perguntar({
         pergunta, nome: ctx.nome, citada, espontaneo,
         conversa: conversaRecente(ctx.jid, { pular: pularConversa }),
@@ -44,6 +47,7 @@ async function gerar(ctx, pergunta, { citada = '', espontaneo = false, pularConv
         memorias: memoriasDe(ctx.usuarioId),
         girias: ctx.ehGrupo ? giriasDe(ctx.jid).slice(0, 25) : []
     })
+    if (Date.now() - ini > 4000) console.warn(`[lento] Groq levou ${ms(ini)} (${espontaneo ? 'espontânea' : 'resposta'})`)
     const novos = espontaneo ? 0 : fatos.filter((f) => lembrarFato(ctx.usuarioId, f)).length
     const resposta = texto.slice(0, 3500)
     salvarTrocaIA(ctx.jid, `${ctx.nome}: ${pergunta}`.slice(0, 700), resposta.slice(0, 900))
@@ -55,9 +59,13 @@ export async function responderComIA(ctx, pergunta, { porResposta = false } = {}
     if (!contador(`${ctx.usuarioId}:${hoje()}`, LIMITE_DIARIO)) return ctx.responder(`🤖 Tu já gastou as ${LIMITE_DIARIO} perguntas de hoje, fominha. Volta amanhã kkkk`)
     const q = contextInfoDe(ctx.m.message)?.quotedMessage
     const citada = porResposta ? '' : (q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '')
-    await ctx.reagir('🤖')
+    const t0 = Date.now()
+    ctx.reagir('🤖').catch(() => {}) // a reação não precisa atrasar a resposta
     try {
-        guardarIdResposta(ctx.jid, await ctx.responder(await gerar(ctx, pergunta || 'Comenta essa mensagem aí.', { citada, pularConversa: porResposta ? 1 : 0 })))
+        const texto = await gerar(ctx, pergunta || 'Comenta essa mensagem aí.', { citada, pularConversa: porResposta ? 1 : 0 })
+        const tEnvio = Date.now()
+        guardarIdResposta(ctx.jid, await ctx.responder(texto))
+        if (Date.now() - t0 > 4000) console.warn(`[lento] IA total ${ms(t0)} (gerar ${tEnvio - t0}ms, enviar pro WhatsApp ${ms(tEnvio)})`)
     } catch (erro) {
         console.error('Erro na IA:', erro instanceof ErroGroq ? `${erro.status} ${erro.message}` : erro.message)
         if (erro.status === 401 || erro.status === 403) return ctx.responder('🤖 A chave da IA foi recusada. Avise o dono do bot.')

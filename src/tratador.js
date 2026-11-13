@@ -3,7 +3,7 @@ import { idDoRemetente, idsDoRemetente } from './identidade.js'
 import { formatarTempo, sortear } from './util.js'
 import { localizarMidia, baixarMidia } from './midia.js'
 import { desembrulhar } from './mensagem.js'
-import { metadados, ehAdmin, botEhAdmin, idsDoBot, acharParticipante, jidsMencionados, resolverAlvos, textoMencao, esquecerGrupo } from './grupo.js'
+import { metadados, ehAdmin, botEhAdmin, idsDoBot, acharParticipante, jidsMencionados, resolverAlvos, textoMencao, recarregarGrupo } from './grupo.js'
 import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos, registrarAtividade } from './banco.js'
 import { lerLista, semAcento } from './listas.js'
 import { progredir } from './missoes.js'
@@ -50,7 +50,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             textoMencao,
             // ---- grupo ----
             grupo: () => (ehGrupo ? metadados(sock, jid) : undefined),
-            esquecerGrupo: () => esquecerGrupo(jid),
+            esquecerGrupo: () => recarregarGrupo(sock, jid),
             // missões diárias: os comandos chamam quando o jogador cumpre algo de verdade
             progredir: async (tipo, qtd = 1) => { for (const msg of progredir(ctx.usuarioId, tipo, qtd)) await enviar(msg) },
             souAdmin: async () => ehGrupo && ehAdmin(await metadados(sock, jid), ctx.idsDoUsuario),
@@ -77,7 +77,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         if (total >= LIMITE_AVISOS) {
             limparAvisos(ctx.jid, ctx.usuarioId)
             await sock.groupParticipantsUpdate(ctx.jid, [quem], 'remove')
-            esquecerGrupo(ctx.jid)
+            recarregarGrupo(sock, ctx.jid)
             await ctx.enviar({ text: `🚫 ${textoMencao(quem)} levou ${LIMITE_AVISOS} avisos (${motivo}) e foi removido.`, mentions: [quem] })
         } else {
             await ctx.enviar({ text: `⚠️ ${textoMencao(quem)}, ${motivo}. Aviso *${total}/${LIMITE_AVISOS}*.`, mentions: [quem] })
@@ -189,8 +189,11 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         }
         if (cmd.cooldown) cooldowns.set(chaveCooldown, Date.now() + cmd.cooldown * 1000)
 
+        const inicio = Date.now()
         try {
             await cmd.executar(ctx)
+            const gasto = Date.now() - inicio
+            if (gasto > 3000) console.warn(`[lento] comando ${cmd.nome} levou ${(gasto / 1000).toFixed(1)}s`)
         } catch (erro) {
             console.error(`Erro no comando ${cmd.nome}:`, erro)
             await ctx.responder('❌ Deu ruim aqui. Tenta de novo daqui a pouco.')
