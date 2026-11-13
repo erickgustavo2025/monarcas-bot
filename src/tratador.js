@@ -1,4 +1,6 @@
 import { config, categorias } from './config.js'
+import { idDoRemetente } from './identidade.js'
+import { formatarTempo } from './util.js'
 
 function extrairTexto(message) {
     return message?.conversation
@@ -42,7 +44,7 @@ export function criarTratador(sock, registro) {
         const liberaEm = cooldowns.get(chaveCooldown) ?? 0
         if (liberaEm > Date.now()) {
             const falta = Math.ceil((liberaEm - Date.now()) / 1000)
-            return sock.sendMessage(jid, { text: `⏳ Calma! Espera mais ${falta}s pra usar *${config.prefixo}${cmd.nome}* de novo.` }, { quoted: m })
+            return sock.sendMessage(jid, { text: `⏳ Calma! Espera mais ${formatarTempo(falta)} pra usar *${config.prefixo}${cmd.nome}* de novo.` }, { quoted: m })
         }
         if (cmd.cooldown) cooldowns.set(chaveCooldown, Date.now() + cmd.cooldown * 1000)
 
@@ -51,6 +53,7 @@ export function criarTratador(sock, registro) {
             m,
             jid,
             remetente,
+            usuarioId: idDoRemetente(m),
             ehGrupo,
             nome: m.pushName || 'Visitante',
             args,

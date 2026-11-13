@@ -9,6 +9,7 @@ export const config = {
 // Pra criar categoria nova: adiciona aqui e cria a pasta em src/comandos/<id>
 export const categorias = {
     geral: { emoji: '🧭', nome: 'Geral', descricao: 'Básico do bot' },
+    economia: { emoji: '💰', nome: 'Economia', descricao: 'Moedas, daily e ranking' },
     jogos: { emoji: '🎮', nome: 'Jogos', descricao: 'Diversão e apostas' },
     diversao: { emoji: '🎉', nome: 'Diversão', descricao: 'Brincadeiras pro grupo' },
     util: { emoji: '🛠️', nome: 'Utilidades', descricao: 'Ferramentas do dia a dia' },
