@@ -7,6 +7,9 @@ import { criarTratador } from './src/tratador.js'
 import { registrarEventos } from './src/eventos.js'
 import { iniciarLembretes } from './src/lembretes.js'
 
+// chaves e segredos ficam no .env (que não vai pro Git)
+try { process.loadEnvFile() } catch { /* sem .env: a IA fica desligada, o resto funciona */ }
+
 const logger = pino({ level: 'silent' })
 const registro = await carregarComandos()
 console.log(`${registro.lista.length} comandos carregados:`, registro.lista.map((c) => c.nome).join(', '))
