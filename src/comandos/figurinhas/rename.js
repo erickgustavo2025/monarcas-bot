@@ -15,7 +15,7 @@ export default {
 
         const original = await ctx.baixar(alvo)
         const anterior = lerMetadados(original)
-        await ctx.responder({ sticker: comMetadados(original, pacote, autor ?? ctx.nome) })
+        await ctx.responder({ sticker: comMetadados(original, pacote, autor || ctx.config.autorFigurinha) })
         if (anterior?.['sticker-pack-name']) await ctx.reagir('✅')
     }
 }

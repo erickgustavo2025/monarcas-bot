@@ -17,6 +17,6 @@ export default {
             .resize(512, 512, { fit: 'cover' })
             .composite([{ input: MASCARA, blend: 'dest-in' }])
             .webp({ quality: 80 }).toBuffer()
-        await ctx.responder({ sticker: comMetadados(webp, ctx.config.nomeBot, ctx.nome) })
+        await ctx.responder({ sticker: comMetadados(webp, ctx.config.nomeBot, ctx.config.autorFigurinha) })
     }
 }

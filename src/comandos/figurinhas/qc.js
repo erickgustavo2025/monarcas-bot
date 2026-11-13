@@ -59,6 +59,6 @@ export default {
 
         const balao = await desenhar({ nome, texto, avatar })
         const webp = await sharp(balao).resize(512, 512, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } }).webp({ quality: 85 }).toBuffer()
-        await ctx.responder({ sticker: comMetadados(webp, ctx.config.nomeBot, ctx.nome) })
+        await ctx.responder({ sticker: comMetadados(webp, ctx.config.nomeBot, ctx.config.autorFigurinha) })
     }
 }
