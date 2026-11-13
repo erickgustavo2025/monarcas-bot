@@ -78,6 +78,7 @@ async function tratarRequisicao(req, res) {
     const url = new URL(req.url, 'http://x')
     if (!segredoOk(url)) return responder(res, 403, '{"erro":"proibido"}')
 
+    if (req.method === 'GET' && url.pathname === '/ping') return responder(res, 200, 'monarcas-ok', 'text/plain')
     if (req.method === 'GET' && url.pathname === '/next') {
         if (estado.fase === 'iniciando') { estado.fase = 'pronta'; avisarUma('✅ GPU pronta! O Juggernaut XL está carregado. Use *!imagine ...* (só dono) e *!gpu desligar* quando terminar.') }
         if (estado.fase === 'desligando') return responder(res, 200, JSON.stringify({ stop: true, motivo: estado.motivo ?? '' }))
@@ -175,13 +176,40 @@ function enviarParaOKaggle(url, segredo) {
     })
 }
 
+// Acha o endereço público do túnel na saída do ssh. Só aceita hosts de túnel (*.lhr.life); páginas do
+// próprio serviço (admin.localhost.run, localhost.run/docs...) NÃO servem.
+export function enderecoDoTunel(texto) {
+    for (const m of String(texto).matchAll(/https:\/\/([a-z0-9-]+(?:\.[a-z0-9-]+)*)\.lhr\.life/gi)) {
+        if (!/^(admin|www|docs|localhost)$/i.test(m[1])) return m[0].toLowerCase()
+    }
+    return null
+}
+const resumoSaida = (t) => String(t).replace(/\s+/g, ' ').slice(0, 250)
+
+// Antes de mandar qualquer coisa pro Kaggle: o endereço precisa responder DE FORA, com a senha certa.
+async function confirmarTunel(url, segredo) {
+    let ultimo = ''
+    for (let i = 0; i < 8; i++) {
+        try {
+            const r = await fetch(`${url}/ping?s=${segredo}`, { signal: AbortSignal.timeout(6000) })
+            const corpo = await r.text()
+            if (r.status === 200 && corpo.includes('monarcas-ok')) return
+            ultimo = `HTTP ${r.status}`
+        } catch (e) { ultimo = e.message }
+        await new Promise((r) => setTimeout(r, 2000))
+    }
+    throw new Error(`o endereço do túnel (${url}) não respondeu de fora (${ultimo})`)
+}
+
 function abrirTunel(porta) {
     return new Promise((ok, falha) => {
         const p = spawn('ssh', ['-o', 'StrictHostKeyChecking=accept-new', '-o', 'ServerAliveInterval=15', '-o', 'ExitOnForwardFailure=yes', '-R', `80:127.0.0.1:${porta}`, 'nokey@localhost.run'])
-        const limite = setTimeout(() => { p.kill(); falha(new Error('o túnel não respondeu em 25s')) }, 25_000)
+        const limite = setTimeout(() => { p.kill(); falha(new Error(`o túnel não respondeu em 25s. O ssh disse: ${resumoSaida(saida)}`)) }, 25_000)
+        let saida = ''
         const ler = (d) => {
-            const m = String(d).match(/https:\/\/[a-z0-9.-]+\.(?:lhr\.life|localhost\.run)/)
-            if (m) { clearTimeout(limite); ok({ proc: p, url: m[0] }) }
+            saida += String(d)
+            const url = enderecoDoTunel(saida)
+            if (url) { clearTimeout(limite); ok({ proc: p, url }) }
         }
         p.stdout.on('data', ler); p.stderr.on('data', ler)
         p.on('close', () => { clearTimeout(limite); if (estado.fase !== 'desligada') desligarGpu('o túnel caiu').catch(() => {}) })
@@ -210,6 +238,7 @@ export async function ligarGpu({ avisar }) {
         } else {
             const t = await abrirTunel(porta)
             estado.tunel = t.proc; estado.url = t.url
+            await confirmarTunel(t.url, estado.segredo)
             await enviarParaOKaggle(t.url, estado.segredo)
         }
         estado.timerPronta = setTimeout(() => { if (estado.fase === 'iniciando') desligarGpu('o modelo não carregou a tempo').catch(() => {}) }, PRONTA_MAX_MS())

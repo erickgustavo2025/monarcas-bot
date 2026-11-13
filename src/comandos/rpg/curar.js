@@ -6,7 +6,7 @@ export default {
     nome: 'curar',
     apelidos: ['heal', 'curarse'],
     descricao: 'Paga uma curandeira pra recuperar toda a vida do herói (1 moeda a cada 2 HP perdidos)',
-    cooldown: 10,
+    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)

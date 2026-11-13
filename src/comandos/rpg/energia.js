@@ -5,7 +5,7 @@ export default {
     nome: 'energia',
     apelidos: ['stamina', 'en'],
     descricao: `Mostra sua energia (máx. ${ENERGIA_MAX}, +1 a cada 10 min). Batalha gasta 1, história 1, masmorra 3`,
-    cooldown: 3,
+    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)

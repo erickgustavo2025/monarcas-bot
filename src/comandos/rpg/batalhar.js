@@ -15,7 +15,7 @@ export default {
     nome: 'batalhar',
     apelidos: ['lutar', 'cacar', 'hunt'],
     descricao: 'Luta rápida (automática) contra um monstro do seu nível. Gasta 1 de energia; ganha XP e moedas; se perder, desmaia',
-    cooldown: 45,
+    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)

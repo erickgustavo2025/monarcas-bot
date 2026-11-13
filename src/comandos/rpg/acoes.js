@@ -19,7 +19,7 @@ export const extras = [
         async executar(ctx) { const erro = await alternarAuto(ctx); if (erro) await ctx.responder(erro) }
     },
     {
-        nome: 'desistir', apelidos: ['fugir', 'render', 'gg'], descricao: '🏳️ Desiste da luta atual (conta como derrota)', cooldown: 2,
+        nome: 'desistir', apelidos: ['fugir', 'render', 'gg'], descricao: '🏳️ Desiste da luta atual (conta como derrota)', cooldown: 1,
         async executar(ctx) { const erro = await desistir(ctx); if (erro) await ctx.responder(erro) }
     }
 ]

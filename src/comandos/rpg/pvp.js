@@ -31,7 +31,7 @@ export default {
     descricao: `Desafia alguém pra um duelo de heróis por turnos (com modo auto). Aposta opcional (taxa de ${TAXA * 100}%; níveis com até ${MAX_DIF_NIVEL_APOSTA} de diferença). Vale ranking`,
     uso: 'pvp @pessoa [aposta]',
     soGrupo: true,
-    cooldown: 15,
+    cooldown: 1,
     async executar(ctx) {
         const [alvo] = await ctx.alvos()
         if (!alvo) return ctx.responder(`🤺 Marca quem você quer desafiar: *${ctx.config.prefixo}pvp @pessoa* (ou *${ctx.config.prefixo}pvp @pessoa 500* valendo moedas)`)
@@ -105,7 +105,7 @@ export const extras = [{
     nome: 'rankpvp',
     apelidos: ['toppvp', 'rankingpvp', 'arena'],
     descricao: 'Ranking de PvP (rating Elo)',
-    cooldown: 5,
+    cooldown: 1,
     async executar(ctx) {
         const lista = topPvp(10)
         if (!lista.length) return ctx.responder(`🤺 Ninguém jogou PvP ainda. Desafie alguém: *${ctx.config.prefixo}pvp @pessoa*`)

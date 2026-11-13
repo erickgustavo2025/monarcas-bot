@@ -3,8 +3,8 @@ import { carregarHeroi, ganharXpHeroi, guardar, sortear, statsDe } from '../../r
 export default {
     nome: 'treinar',
     apelidos: ['treino', 'train'],
-    descricao: 'Treina no campo e ganha um pouco de XP sem arriscar a vida (a cada 10 min)',
-    cooldown: 10 * 60,
+    descricao: 'Treina no campo e ganha um pouco de XP sem arriscar a vida',
+    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)

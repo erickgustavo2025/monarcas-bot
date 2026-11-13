@@ -5,7 +5,7 @@ export default {
     nome: 'dungeon',
     apelidos: ['masmorra', 'torre'],
     descricao: 'Masmorra: 4 monstros seguidos e um chefe no fim (sem descanso!). Recompensa em dobro. Gasta 3 de energia e exige HP acima de 60%',
-    cooldown: 30 * 60,
+    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)

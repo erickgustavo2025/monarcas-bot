@@ -5,7 +5,7 @@ export default {
     nome: 'lojarpg',
     apelidos: ['ferreiro', 'equipamentos'],
     descricao: 'Mostra armas e armaduras à venda para o seu herói',
-    cooldown: 5,
+    cooldown: 1,
     async executar(ctx) {
         const linha = ([id, nome, preco, bonus], sinal) => `┃ ${nome} (+${bonus} ${sinal}) — ${preco ? formatarMoedas(preco) : 'grátis'}\n┃     ${ctx.config.prefixo}equipar ${id}`
         await ctx.responder([

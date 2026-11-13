@@ -4,7 +4,7 @@ export default {
     nome: 'classes',
     apelidos: ['classe', 'rpgajuda'],
     descricao: 'Mostra as classes do RPG e como começar',
-    cooldown: 5,
+    cooldown: 1,
     async executar(ctx) {
         await ctx.responder([
             '╭━━━〔 🐉 *RPG* 〕━━━⬣',
