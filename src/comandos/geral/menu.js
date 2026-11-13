@@ -1,4 +1,6 @@
 const NUMEROS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟']
+const numero = (i) => NUMEROS[i] ?? `*${i + 1}.*`
+const SEM_ACENTO = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 function saudacao() {
     const hora = Number(new Date().toLocaleString('pt-BR', { hour: 'numeric', hour12: false, timeZone: 'America/Sao_Paulo' }))
@@ -10,50 +12,43 @@ function saudacao() {
 
 function menuPrincipal(ctx, visiveis) {
     const { config, nome } = ctx
+    const total = visiveis.reduce((s, c) => s + c.cmds.length, 0)
     const linhas = [
-        '╭━━━━━━━━━━━━━━━━━━╮',
-        `┃  👑 *${config.nomeBot.toUpperCase()}* 👑`,
-        '╰━━━━━━━━━━━━━━━━━━╯',
-        '',
-        `${saudacao()}, *${nome}*! 👋`,
-        'Escolhe uma categoria:',
-        '',
-        '╭─❮ 📂 *CATEGORIAS* ❯'
+        `╭━━━〔 👑 *${config.nomeBot.toUpperCase()}* 〕━━━⬣`,
+        `┃ 👋 ${saudacao()}, *${nome}*!`,
+        `┃ 🧩 ${total} comandos disponíveis`,
+        '┃',
+        '┃ 📂 *Categorias disponíveis*',
+        '┃'
     ]
-    visiveis.forEach(({ info, cmds }, i) => {
-        linhas.push('│')
-        linhas.push(`│ ${NUMEROS[i]} ${info.emoji} *${info.nome}*`)
-        linhas.push(`│     _${info.descricao} · ${cmds.length} ${cmds.length === 1 ? 'comando' : 'comandos'}_`)
-    })
-    linhas.push('╰──────────────────')
-    linhas.push('')
-    linhas.push('💬 *Responde com o número* da categoria')
-    linhas.push(`📌 ou usa *${config.prefixo}menu jogos*`)
+    visiveis.forEach(({ info, cmds }, i) => linhas.push(`┃ ${numero(i)} ${info.emoji} ${info.nome} (${cmds.length})`))
+    linhas.push(
+        '┃',
+        `┃ 💡 Responda com o *número* ou use *${config.prefixo}menu <categoria>*`,
+        `┃ 🔎 *${config.prefixo}ajuda <comando>* mostra os detalhes`,
+        '╰━━━━━━━━━━━━━━━━⬣'
+    )
     return linhas.join('\n')
 }
 
 function menuCategoria(ctx, { info, cmds }) {
-    const { config } = ctx
-    const linhas = [
-        '╭━━━━━━━━━━━━━━━━━━╮',
-        `┃  ${info.emoji} *${info.nome.toUpperCase()}*`,
-        '╰━━━━━━━━━━━━━━━━━━╯',
-        ''
-    ]
-    for (const cmd of cmds) {
-        const apelidos = cmd.apelidos.length ? ` _(${cmd.apelidos.map((a) => config.prefixo + a).join(', ')})_` : ''
-        linhas.push(`➤ *${config.prefixo}${cmd.uso || cmd.nome}*${apelidos}`)
-        linhas.push(`   ${cmd.descricao}`)
-        linhas.push('')
-    }
-    linhas.push(`↩️ *${config.prefixo}menu* pra voltar`)
-    return linhas.join('\n')
+    return [
+        `╭━━━〔 ${info.emoji} *${info.nome.toUpperCase()}* 〕━━━⬣`,
+        '┃ 📜 *Comandos disponíveis*',
+        '┃',
+        ...cmds.map((c) => `┃ 🔥 ${c.nome}`),
+        '┃',
+        `┃ 💀 Use o prefixo *${ctx.config.prefixo}* antes do comando`,
+        `┃ 🔎 *${ctx.config.prefixo}ajuda <comando>* explica cada um`,
+        `┃ ↩️ *${ctx.config.prefixo}menu* volta pro início`,
+        '╰━━━━━━━━━━━━━━━━⬣'
+    ].join('\n')
 }
 
 export default {
     nome: 'menu',
-    apelidos: ['help', 'ajuda', 'comandos'],
-    descricao: 'Mostra todas as categorias e comandos',
+    apelidos: ['comandos', 'start'],
+    descricao: 'Mostra as categorias e os comandos do bot',
     uso: 'menu [categoria]',
 
     async executar(ctx) {
@@ -64,15 +59,16 @@ export default {
             .map(([id, info]) => ({ id, info, cmds: registro.lista.filter((c) => c.categoria === id) }))
             .filter((c) => c.cmds.length > 0)
 
-        const pedido = args[0]?.toLowerCase()
+        const pedido = args.join(' ').toLowerCase().trim()
         if (!pedido) {
             ctx.esperarNumeroDoMenu()
             return ctx.responder(menuPrincipal(ctx, visiveis))
         }
 
+        const chave = SEM_ACENTO(pedido)
         const escolhida = /^\d+$/.test(pedido)
             ? visiveis[Number(pedido) - 1]
-            : visiveis.find((c) => c.id === pedido || c.info.nome.toLowerCase() === pedido)
+            : visiveis.find((c) => c.id === chave || SEM_ACENTO(c.info.nome) === chave || SEM_ACENTO(c.info.nome).startsWith(chave))
 
         if (!escolhida) {
             ctx.esperarNumeroDoMenu()

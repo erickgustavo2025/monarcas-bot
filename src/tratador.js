@@ -110,14 +110,15 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         }
 
         // Mensagem sem prefixo: jogos em andamento podem querer ler (forca, quiz, jogo da velha...)
-        if (!texto.startsWith(config.prefixo)) {
+        const prefixo = config.prefixos.find((p) => texto.startsWith(p))
+        if (!prefixo) {
             for (const cmd of registro.lista) {
                 if (cmd.escutar && await cmd.escutar(ctx)) return
             }
             return
         }
 
-        const [nomeComando, ...args] = texto.slice(config.prefixo.length).split(/\s+/)
+        const [nomeComando, ...args] = texto.slice(prefixo.length).split(/\s+/)
         const cmd = registro.comandos.get(nomeComando.toLowerCase())
         if (!cmd) return
         ctx.args = args

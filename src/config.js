@@ -1,6 +1,7 @@
 export const config = {
     nomeBot: 'Monarcas Bot',
-    prefixo: '!',
+    prefixo: '!', // o que aparece nas mensagens do bot
+    prefixos: ['!', '-'], // todos aceitos pra chamar um comando
     // quanto tempo (ms) o bot espera a pessoa responder o menu com um número
     tempoRespostaMenu: 2 * 60 * 1000
 }
@@ -8,11 +9,19 @@ export const config = {
 // A ordem aqui é a ordem que aparece no menu.
 // Pra criar categoria nova: adiciona aqui e cria a pasta em src/comandos/<id>
 export const categorias = {
-    geral: { emoji: '🧭', nome: 'Geral', descricao: 'Básico do bot' },
-    economia: { emoji: '💰', nome: 'Economia', descricao: 'Moedas, daily e ranking' },
-    jogos: { emoji: '🎮', nome: 'Jogos', descricao: 'Diversão e apostas' },
-    diversao: { emoji: '🎉', nome: 'Diversão', descricao: 'Brincadeiras pro grupo' },
-    midia: { emoji: '🎧', nome: 'Áudio e Vídeo', descricao: 'Converter e aplicar efeitos' },
-    util: { emoji: '🛠️', nome: 'Utilidades', descricao: 'Ferramentas do dia a dia' },
-    grupo: { emoji: '👥', nome: 'Grupo', descricao: 'Administração' }
+    geral: { emoji: '🧭', nome: 'geral', descricao: 'Básico do bot' },
+    economia: { emoji: '💰', nome: 'economia', descricao: 'Moedas, daily e loja' },
+    banco: { emoji: '🏦', nome: 'banco', descricao: 'Depósito, investimento e empréstimo' },
+    cassino: { emoji: '🎰', nome: 'cassino', descricao: 'Apostas com moedas' },
+    jogos: { emoji: '🎮', nome: 'jogos', descricao: 'Jogos em grupo' },
+    rpg: { emoji: '🐉', nome: 'rpg', descricao: 'Heróis, batalhas e masmorras' },
+    casamento: { emoji: '💍', nome: 'casamento', descricao: 'Casar, namorar e divorciar' },
+    diversao: { emoji: '🎉', nome: 'brincadeiras', descricao: 'Medidores, interações e zoeira' },
+    figurinhas: { emoji: '🖼️', nome: 'figurinhas', descricao: 'Criar e editar figurinhas' },
+    imagem: { emoji: '🎨', nome: 'imagem', descricao: 'Efeitos em fotos' },
+    midia: { emoji: '🎧', nome: 'áudio e vídeo', descricao: 'Converter e aplicar efeitos' },
+    pesquisas: { emoji: '🔎', nome: 'pesquisas', descricao: 'CEP, wiki, pokémon, países...' },
+    ia: { emoji: '🤖', nome: 'ia', descricao: 'Inteligência artificial' },
+    util: { emoji: '🛠️', nome: 'utilidades', descricao: 'Ferramentas do dia a dia' },
+    grupo: { emoji: '⚙️', nome: 'adm', descricao: 'Administração de grupo' }
 }

@@ -4,7 +4,7 @@ const frase = (p) => p >= 90 ? '💞 Almas gêmeas!' : p >= 70 ? '😍 Combinam 
 
 export default {
     nome: 'ship',
-    apelidos: ['casal', 'par'],
+    apelidos: ['par', 'shipar'],
     descricao: 'Calcula a compatibilidade entre duas pessoas marcadas (o resultado é sempre o mesmo pro mesmo par)',
     uso: 'ship @pessoa1 @pessoa2',
     soGrupo: true,

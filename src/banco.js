@@ -43,7 +43,9 @@ const colunas = db.prepare('PRAGMA table_info(usuarios)').all().map((c) => c.nam
 const novas = {
     xp: 'INTEGER NOT NULL DEFAULT 0',
     bio: "TEXT NOT NULL DEFAULT ''",
-    escudo_ate: 'INTEGER NOT NULL DEFAULT 0'
+    escudo_ate: 'INTEGER NOT NULL DEFAULT 0',
+    banco: 'INTEGER NOT NULL DEFAULT 0',
+    rendimento_em: 'INTEGER NOT NULL DEFAULT 0'
 }
 for (const [coluna, tipo] of Object.entries(novas)) {
     if (!colunas.includes(coluna)) db.exec(`ALTER TABLE usuarios ADD COLUMN ${coluna} ${tipo}`)
@@ -203,3 +205,43 @@ export const apagarLembretesDe = (usuario) => db.prepare('DELETE FROM lembretes 
 export const lembretesVencidos = (agora = Date.now()) =>
     db.prepare('SELECT * FROM lembretes WHERE quando <= ? ORDER BY quando LIMIT 20').all(agora)
 export const apagarLembrete = (id) => db.prepare('DELETE FROM lembretes WHERE id = ?').run(id)
+
+// ---------- banco (dinheiro guardado não pode ser roubado) ----------
+export function depositar(id, valor) {
+    return db.prepare('UPDATE usuarios SET moedas = moedas - ?, banco = banco + ? WHERE id = ? AND moedas >= ?').run(valor, valor, id, valor).changes === 1
+}
+export function sacar(id, valor) {
+    return db.prepare('UPDATE usuarios SET banco = banco - ?, moedas = moedas + ? WHERE id = ? AND banco >= ?').run(valor, valor, id, valor).changes === 1
+}
+// Rendimento: percentual do que está no banco, uma vez por intervalo, com teto. Retorna o ganho (ou null se ainda não liberou).
+export function resgatarRendimento(id, taxa, intervaloMs, teto) {
+    return transacao(() => {
+        const u = sqlBuscar.get(id)
+        const agora = Date.now()
+        if (!u || u.rendimento_em + intervaloMs > agora) return null
+        const ganho = Math.min(teto, Math.floor(u.banco * taxa))
+        db.prepare('UPDATE usuarios SET banco = banco + ?, rendimento_em = ? WHERE id = ?').run(ganho, agora, id)
+        return ganho
+    })
+}
+
+// ---------- casamento ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS casais (
+        usuario_a TEXT PRIMARY KEY,
+        usuario_b TEXT NOT NULL UNIQUE,
+        desde INTEGER NOT NULL
+    );
+`)
+export const casalDe = (id) => {
+    const linha = db.prepare('SELECT * FROM casais WHERE usuario_a = ? OR usuario_b = ?').get(id, id)
+    return linha && { parceiro: linha.usuario_a === id ? linha.usuario_b : linha.usuario_a, desde: linha.desde }
+}
+export function casar(a, b) {
+    return transacao(() => {
+        if (casalDe(a) || casalDe(b)) return false
+        db.prepare('INSERT INTO casais (usuario_a, usuario_b, desde) VALUES (?, ?, ?)').run(a, b, Date.now())
+        return true
+    })
+}
+export const divorciar = (id) => db.prepare('DELETE FROM casais WHERE usuario_a = ? OR usuario_b = ?').run(id, id).changes > 0
