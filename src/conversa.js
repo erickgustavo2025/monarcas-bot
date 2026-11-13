@@ -1,0 +1,31 @@
+// Últimas mensagens de cada chat, só na memória (RAM), pra IA "ler a conversa".
+// Não vai pro disco: some quando o bot reinicia. Tem limite por chat e de chats, então a RAM fica controlada.
+const POR_CHAT = 40
+const MAX_CHATS = 300
+const MAX_TEXTO = 300
+const conversas = new Map() // jid -> [{ nome, texto, ts }]
+
+export function registrarMensagem(jid, nome, texto) {
+    const lista = conversas.get(jid) ?? []
+    lista.push({ nome, texto: texto.length > MAX_TEXTO ? texto.slice(0, MAX_TEXTO) + '…' : texto, ts: Date.now() })
+    if (lista.length > POR_CHAT) lista.splice(0, lista.length - POR_CHAT)
+    // reinserir deixa o chat como "mais recente": os mais antigos saem primeiro quando passa do limite
+    conversas.delete(jid)
+    conversas.set(jid, lista)
+    if (conversas.size > MAX_CHATS) conversas.delete(conversas.keys().next().value)
+}
+
+// Texto "Nome: mensagem" das mais recentes, das antigas pras novas, dentro do orçamento de caracteres.
+export function conversaRecente(jid, { maxChars = 2500, maxIdadeMs = 3 * 3600_000, pular = 0 } = {}) {
+    const lista = (conversas.get(jid) ?? []).filter((m) => Date.now() - m.ts < maxIdadeMs)
+    const escolhidas = []
+    let total = 0
+    for (let i = lista.length - 1 - pular; i >= 0; i--) {
+        const linha = `${lista[i].nome}: ${lista[i].texto}`
+        if (total + linha.length > maxChars) break
+        escolhidas.unshift(linha); total += linha.length + 1
+    }
+    return escolhidas.join('\n')
+}
+
+export const esquecerConversa = (jid) => conversas.delete(jid)

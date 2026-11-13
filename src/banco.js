@@ -420,3 +420,47 @@ export const darConquista = (usuario, id) =>
 export const contarVitoriasPvp = (usuario) => buscarHeroi(usuario)?.pvp_v ?? 0
 export const definirSequencia = (id, seq) => db.prepare('UPDATE usuarios SET sequencia = ? WHERE id = ?').run(seq, id)
 export const marcarAssaltado = (id) => db.prepare('UPDATE usuarios SET assaltado_em = ? WHERE id = ?').run(Date.now(), id)
+
+// ---------- memória da IA ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS ia_historico (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        chat TEXT NOT NULL,
+        papel TEXT NOT NULL,
+        texto TEXT NOT NULL,
+        ts INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS ia_historico_chat ON ia_historico (chat, id);
+    CREATE TABLE IF NOT EXISTS ia_memoria (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario TEXT NOT NULL,
+        fato TEXT NOT NULL,
+        ts INTEGER NOT NULL
+    );
+`)
+const IA_HISTORICO_MAX = 10
+export function salvarTrocaIA(chat, pergunta, resposta) {
+    transacao(() => {
+        const ins = db.prepare('INSERT INTO ia_historico (chat, papel, texto, ts) VALUES (?, ?, ?, ?)')
+        ins.run(chat, 'user', pergunta, Date.now())
+        ins.run(chat, 'assistant', resposta, Date.now())
+        // guarda só as últimas trocas de cada chat
+        db.prepare('DELETE FROM ia_historico WHERE chat = ? AND id NOT IN (SELECT id FROM ia_historico WHERE chat = ? ORDER BY id DESC LIMIT ?)').run(chat, chat, IA_HISTORICO_MAX)
+    })
+}
+export const historicoIA = (chat, maxIdadeMs) =>
+    db.prepare('SELECT papel, texto FROM ia_historico WHERE chat = ? AND ts > ? ORDER BY id').all(chat, Date.now() - maxIdadeMs)
+export const limparHistoricoIA = (chat) => db.prepare('DELETE FROM ia_historico WHERE chat = ?').run(chat)
+
+const IA_MEMORIAS_MAX = 10
+// Retorna true se o fato era novo
+export function lembrarFato(usuario, fato) {
+    return transacao(() => {
+        if (db.prepare('SELECT 1 FROM ia_memoria WHERE usuario = ? AND lower(fato) = lower(?)').get(usuario, fato)) return false
+        db.prepare('INSERT INTO ia_memoria (usuario, fato, ts) VALUES (?, ?, ?)').run(usuario, fato, Date.now())
+        db.prepare('DELETE FROM ia_memoria WHERE usuario = ? AND id NOT IN (SELECT id FROM ia_memoria WHERE usuario = ? ORDER BY id DESC LIMIT ?)').run(usuario, usuario, IA_MEMORIAS_MAX)
+        return true
+    })
+}
+export const memoriasDe = (usuario) => db.prepare('SELECT fato FROM ia_memoria WHERE usuario = ? ORDER BY id').all(usuario).map((r) => r.fato)
+export const esquecerMemorias = (usuario) => db.prepare('DELETE FROM ia_memoria WHERE usuario = ?').run(usuario).changes
