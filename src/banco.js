@@ -464,3 +464,24 @@ export function lembrarFato(usuario, fato) {
 }
 export const memoriasDe = (usuario) => db.prepare('SELECT fato FROM ia_memoria WHERE usuario = ? ORDER BY id').all(usuario).map((r) => r.fato)
 export const esquecerMemorias = (usuario) => db.prepare('DELETE FROM ia_memoria WHERE usuario = ?').run(usuario).changes
+
+// ---------- gírias que a IA aprende em cada grupo ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS ia_girias (
+        grupo TEXT NOT NULL,
+        termo TEXT NOT NULL COLLATE NOCASE,
+        significado TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        PRIMARY KEY (grupo, termo)
+    );
+`)
+const IA_GIRIAS_MAX = 40
+export function salvarGiria(grupo, termo, significado) {
+    transacao(() => {
+        db.prepare(`INSERT INTO ia_girias (grupo, termo, significado, ts) VALUES (?, ?, ?, ?)
+            ON CONFLICT(grupo, termo) DO UPDATE SET significado = excluded.significado, ts = excluded.ts`).run(grupo, termo, significado, Date.now())
+        db.prepare('DELETE FROM ia_girias WHERE grupo = ? AND rowid NOT IN (SELECT rowid FROM ia_girias WHERE grupo = ? ORDER BY ts DESC LIMIT ?)').run(grupo, grupo, IA_GIRIAS_MAX)
+    })
+}
+export const giriasDe = (grupo) => db.prepare('SELECT termo, significado FROM ia_girias WHERE grupo = ? ORDER BY ts DESC').all(grupo)
+export const esquecerGirias = (grupo) => db.prepare('DELETE FROM ia_girias WHERE grupo = ?').run(grupo).changes

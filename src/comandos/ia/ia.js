@@ -1,90 +1,56 @@
-import { perguntar, iaConfigurada, ErroGroq } from '../../groq.js'
-import { lerConfigGrupo, salvarConfigGrupo, salvarTrocaIA, historicoIA, limparHistoricoIA, lembrarFato, memoriasDe, esquecerMemorias } from '../../banco.js'
-import { conversaRecente } from '../../conversa.js'
+import { iaConfigurada } from '../../groq.js'
+import { memoriasDe, esquecerMemorias, limparHistoricoIA, giriasDe, esquecerGirias, salvarConfigGrupo } from '../../banco.js'
+import { responderComIA, ehRespostaDaIA, chanceDoGrupo, aprenderGirias, LIMITE_DIARIO, CHANCE_PADRAO } from '../../ia.js'
 import { contextInfoDe } from '../../mensagem.js'
 
-const LIMITE_DIARIO = 40 // por pessoa, pra proteger o limite grátis do Groq
-const HISTORICO_MS = 6 * 3600_000 // o papo com a IA "esfria" depois de 6h sem uso
-const respostasDaIA = new Map() // chat -> ids das últimas mensagens que a IA mandou (pra continuar respondendo)
-const ultimaVez = new Map() // usuario -> timestamp (freio pra quem responde a IA sem parar)
-
-function usarCota(usuarioId) {
-    const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
-    const chave = `${usuarioId}:${dia}`
-    const usado = Number(lerConfigGrupo('uso_ia', chave) ?? 0)
-    if (usado >= LIMITE_DIARIO) return false
-    salvarConfigGrupo('uso_ia', chave, usado + 1)
-    return true
-}
-
-function guardarIdResposta(jid, enviada) {
-    const id = enviada?.key?.id
-    if (!id) return
-    const lista = respostasDaIA.get(jid) ?? []
-    lista.push(id)
-    if (lista.length > 30) lista.shift()
-    respostasDaIA.set(jid, lista)
-}
-
-async function responderComIA(ctx, pergunta, { porResposta = false } = {}) {
-    if (!usarCota(ctx.usuarioId)) return ctx.responder(`🤖 Você já usou as ${LIMITE_DIARIO} perguntas de hoje. Volta amanhã!`)
-    const info = contextInfoDe(ctx.m.message)
-    const q = info?.quotedMessage
-    const textoCitado = q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || ''
-    // se a pessoa está respondendo a própria IA, essa mensagem já está no histórico: não precisa repetir
-    const citada = porResposta ? '' : textoCitado
-
-    await ctx.reagir('🤖')
-    try {
-        const { texto, fatos } = await perguntar({
-            pergunta: pergunta || 'Explique ou comente essa mensagem.',
-            nome: ctx.nome,
-            citada,
-            conversa: conversaRecente(ctx.jid, { pular: porResposta ? 1 : 0 }),
-            historico: historicoIA(ctx.jid, HISTORICO_MS),
-            memorias: memoriasDe(ctx.usuarioId)
-        })
-        const novos = fatos.filter((fato) => lembrarFato(ctx.usuarioId, fato)).length
-        const resposta = texto.slice(0, 3500)
-        salvarTrocaIA(ctx.jid, `${ctx.nome}: ${pergunta}`.slice(0, 700), resposta.slice(0, 900))
-        guardarIdResposta(ctx.jid, await ctx.responder(novos ? `${resposta}\n\n_🧠 anotado na memória_` : resposta))
-    } catch (erro) {
-        console.error('Erro na IA:', erro instanceof ErroGroq ? `${erro.status} ${erro.message}` : erro.message)
-        if (erro.status === 401 || erro.status === 403) return ctx.responder('🤖 A chave da IA foi recusada. Avise o dono do bot.')
-        if (erro.status === 429) return ctx.responder('🤖 Muita gente usando a IA agora. Tenta de novo em um minutinho.')
-        await ctx.responder('🤖 A IA não respondeu agora. Tenta de novo daqui a pouco.')
-    }
-}
+const ultimaVez = new Map() // freio pra quem responde a IA sem parar
 
 export default {
     nome: 'ia',
     apelidos: ['ai', 'gpt', 'pergunta-ia', 'chatia'],
-    descricao: `Conversa com a inteligência artificial (Groq). Ela lê a conversa recente do chat, lembra do papo e guarda fatos sobre você. Responda a mensagem dela pra continuar. Extras: "ia memoria", "ia esquecer", "ia limpar". ${LIMITE_DIARIO} perguntas por dia`,
+    descricao: `Conversa com a IA sarcástica do grupo (Groq). Ela lê a conversa, lembra do papo, guarda fatos sobre você, aprende as gírias do grupo e às vezes se intromete sozinha. Responda a mensagem dela pra continuar. Extras: ia memoria · ia esquecer · ia limpar · ia girias · ia aleatorio on/off/% (admin). ${LIMITE_DIARIO} perguntas por dia`,
     uso: 'ia sua pergunta',
     cooldown: 6,
     async executar(ctx) {
         if (!iaConfigurada()) return ctx.responder('🤖 A IA ainda não foi configurada (falta a chave do Groq no .env).')
         const p = ctx.config.prefixo
         const pergunta = ctx.texto.replace(/^\S+\s*/, '').trim()
-        const sub = pergunta.toLowerCase()
+        const [sub, valor] = pergunta.toLowerCase().split(/\s+/)
 
         if (sub === 'memoria' || sub === 'memória') {
             const fatos = memoriasDe(ctx.usuarioId)
-            return ctx.responder(fatos.length ? `🧠 *O que eu lembro sobre você:*\n\n${fatos.map((f) => `• ${f}`).join('\n')}\n\n_Pra apagar: ${p}ia esquecer_` : '🧠 Ainda não guardei nada sobre você. É só me contar algo, tipo "me chama de Rei".')
+            return ctx.responder(fatos.length ? `🧠 *O que eu sei sobre você:*\n\n${fatos.map((f) => `• ${f}`).join('\n')}\n\n_Pra apagar: ${p}ia esquecer_` : '🧠 Ainda não sei nada sobre você. Me conta algo, tipo "me chama de Rei".')
         }
         if (sub === 'esquecer') return ctx.responder(`🧠 Pronto, esqueci ${esquecerMemorias(ctx.usuarioId)} coisa(s) sobre você.`)
-        if (sub === 'limpar') { limparHistoricoIA(ctx.jid); return ctx.responder('🧹 Zerei o histórico da conversa com a IA neste chat.') }
+        if (sub === 'limpar') { limparHistoricoIA(ctx.jid); return ctx.responder('🧹 Zerei o histórico do papo com a IA neste chat.') }
+
+        if (sub === 'girias' || sub === 'gírias') {
+            if (!ctx.ehGrupo) return ctx.responder('🗣️ Gírias são aprendidas nos grupos.')
+            if (valor === 'aprender' && await ctx.souAdmin()) { await aprenderGirias(ctx.jid) }
+            if (valor === 'esquecer' && await ctx.souAdmin()) return ctx.responder(`🗣️ Esqueci ${esquecerGirias(ctx.jid)} gíria(s) deste grupo.`)
+            const lista = giriasDe(ctx.jid)
+            return ctx.responder(lista.length ? `🗣️ *Gírias que aprendi aqui* (${lista.length})\n\n${lista.map((g) => `• *${g.termo}*: ${g.significado}`).join('\n')}` : '🗣️ Ainda não aprendi gíria nenhuma aqui. Conversem mais que eu pego o jeito de vocês.')
+        }
+
+        if (sub === 'aleatorio' || sub === 'aleatório') {
+            if (!ctx.ehGrupo) return ctx.responder('🎲 Isso é configurado por grupo.')
+            if (!valor) return ctx.responder(`🎲 Chance de eu me intrometer nas conversas: *${chanceDoGrupo(ctx.jid)}%* por mensagem (padrão ${CHANCE_PADRAO}%).\nAdmin muda com *${p}ia aleatorio 10*, *on* ou *off*.`)
+            if (!await ctx.souAdmin()) return ctx.responder('🚫 Só admin muda isso.')
+            const n = valor === 'on' ? CHANCE_PADRAO : valor === 'off' ? 'off' : Number(valor)
+            if (n !== 'off' && !(n >= 1 && n <= 30)) return ctx.responder('🎲 Use *on*, *off* ou um número de 1 a 30 (%).')
+            salvarConfigGrupo(ctx.jid, 'ia_aleatorio', n)
+            return ctx.responder(n === 'off' ? '🤐 Beleza, só falo quando me chamarem.' : `🎲 Fechou: ${n}% de chance de eu dar pitaco em cada mensagem.`)
+        }
 
         const q = contextInfoDe(ctx.m.message)?.quotedMessage
-        if (!pergunta && !q) return ctx.responder(`🤖 Pergunta alguma coisa: *${p}ia como funciona um buraco negro?*\n_Ela lê a conversa do chat, então dá pra perguntar "${p}ia resume o que o pessoal falou"._`)
-        if (pergunta.length > 800) return ctx.responder('🤖 Pergunta grande demais (máx. 800 caracteres).')
+        if (!pergunta && !q) return ctx.responder(`🤖 Fala, pergunta alguma coisa: *${p}ia como funciona um buraco negro?*\n_Eu leio a conversa, então dá pra pedir "${p}ia resume o que o pessoal falou"._`)
+        if (pergunta.length > 800) return ctx.responder('🤖 Textão demais, resume aí (máx. 800 caracteres).')
         await responderComIA(ctx, pergunta)
     },
 
     // responder uma mensagem da IA continua a conversa, sem precisar digitar !ia
     async escutar(ctx) {
-        const id = contextInfoDe(ctx.m.message)?.stanzaId
-        if (!id || !respostasDaIA.get(ctx.jid)?.includes(id) || !iaConfigurada()) return false
+        if (!iaConfigurada() || !ehRespostaDaIA(ctx.jid, contextInfoDe(ctx.m.message)?.stanzaId)) return false
         if (Date.now() - (ultimaVez.get(ctx.usuarioId) ?? 0) < 6000) return true
         ultimaVez.set(ctx.usuarioId, Date.now())
         await responderComIA(ctx, ctx.texto.slice(0, 800), { porResposta: true })
