@@ -15,6 +15,8 @@ npm start
 
 Na primeira vez aparece um **QR code** no terminal: no celular do número do bot vá em *Configurações → Aparelhos conectados → Conectar um aparelho* e escaneie. A sessão fica salva em `auth_info_baileys/` (**é como uma chave privada: nunca envie pro GitHub** — já está no `.gitignore`). Se o bot reiniciar, ele reconecta sozinho, exceto se você deslogar o aparelho.
 
+**IA (`!ia`):** copie `.env.example` para `.env` e coloque sua chave grátis do [Groq](https://console.groq.com/keys) em `GROQ_API_KEY`. O `.env` não vai pro Git. Sem a chave, só o `!ia` fica desligado.
+
 O ffmpeg (áudio/vídeo) e o sharp (imagens) já vêm nas dependências, não precisa instalar nada no sistema. Se o ffmpeg reclamar de permissão depois de clonar o projeto em outra máquina: `chmod u+x node_modules/@ffmpeg-installer/*/ffmpeg`.
 
 ## Destaques
@@ -29,6 +31,7 @@ O ffmpeg (áudio/vídeo) e o sharp (imagens) já vêm nas dependências, não pr
 - **Brincadeiras:** mais de 35 medidores (gado, lindo, mito...), 16 interações, verdade ou desafio, charadas, ship, sorteios.
 - **Áudio e vídeo:** vídeo para MP3, áudio de voz, 9 efeitos de áudio, figurinha animada para vídeo, compressor.
 - **Imagem:** 14 efeitos (preto e branco, sépia, pixelar...) e gerador de imagem por IA.
+- **IA:** `!ia` responde perguntas (Groq, modelo gpt-oss-120b), com limite diário por pessoa; `!imagine` gera imagens.
 - **Pesquisas:** CEP, DDD, CNPJ, feriados, Pokémon, Wikipédia, IP, GitHub, clima, cotação, tradutor.
 
 ## Comandos
@@ -250,10 +253,11 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!signo 25/12` | `!zodiaco` | Descobre o signo a partir da data de nascimento (dia/mês) | — |
 | `!wiki santos dumont` | `!wikipedia` `!quemfoi` `!oqueé` | Resumo de um assunto na Wikipédia em português | — |
 
-### 🤖 ia (1)
+### 🤖 ia (2)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
+| `!ia sua pergunta` | `!ai` `!gpt` `!pergunta-ia` `!chatia` | Pergunta qualquer coisa pra inteligência artificial (Groq). Dá pra responder uma mensagem pra ela usar de contexto. Limite de 40 por dia por pessoa | — |
 | `!imagine um gato astronauta` | `!imagem-ia` `!gerarimagem` `!ia-img` | Gera uma imagem por inteligência artificial a partir de um texto (pode demorar até 40s). Em inglês costuma sair melhor | — |
 
 ### 🛠️ utilidades (22)
@@ -283,7 +287,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!idade 25/12/1990` | `!age` `!aniversario` | 🎂 Calcula a idade e quanto falta pro próximo aniversário (dia/mês/ano) | — |
 | `!traduzir en texto` | `!tr` `!translate` | Traduz um texto pra outro idioma (código de 2 letras: en, es, fr, pt...). Pode responder uma mensagem | — |
 
-### ⚙️ adm (34)
+### ⚙️ adm (35)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
@@ -316,6 +320,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!rebaixar @pessoa` | `!demote` `!tiraradm` | Tira o admin de alguém. Marca ou responde a pessoa | 👮 admin, 🤖 bot admin |
 | `!regras` | `!rules` | Mostra as regras do grupo | 👥 grupo |
 | `!revogar` | `!resetlink` `!novolink` | Invalida o link de convite atual e gera um novo | 👮 admin, 🤖 bot admin |
+| `!rvo (respondendo a mídia)` | `!revelar` `!viewonce` `!vu` | Revela uma mídia de visualização única: responde a mensagem com !rvo e o bot reenvia como mídia normal. Só admins (uso de moderação) | 👮 admin |
 | `!setregras texto` | `!definirregras` | Define as regras do grupo (use "apagar" pra remover) | 👮 admin |
 | `!silenciar @pessoa` | `!mute` `!calar` | Silencia alguém: o bot apaga todas as mensagens da pessoa até você usar !desilenciar | 👮 admin, 🤖 bot admin |
 | `!desilenciar @pessoa` | `!unmute` `!falar` | Tira o silêncio de alguém | 👮 admin |
@@ -364,4 +369,4 @@ Os dados dos usuários ficam em `dados/` (fora do Git). Faça backup dessa pasta
 - Identificação de usuário: o Baileys v7 usa LID (`@lid`) em vez de número. O bot junta os dois no mesmo usuário (veja `src/identidade.js`).
 - Ranking de moedas e XP são **globais** (todos os grupos juntos). Moedas no banco não podem ser roubadas.
 - Alguns comandos dependem de sites gratuitos (clima, cotação, tradutor, pesquisas, imagem por IA) e podem falhar se o site estiver fora do ar. Eles avisam e não derrubam o bot.
-- **Não incluído de propósito:** download de vídeos/áudios de sites (depende de ferramentas externas e de direitos autorais), conteúdo +18, IA de conversa (as opções gratuitas testadas eram instáveis), busca de países (a API passou a exigir cadastro com chave), Uno e dominó.
+- **Não incluído de propósito:** download de vídeos/áudios de sites (depende de ferramentas externas e de direitos autorais), conteúdo +18, busca de países (a API passou a exigir cadastro com chave), Uno e dominó.
