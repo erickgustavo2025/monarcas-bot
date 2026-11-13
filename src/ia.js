@@ -7,6 +7,7 @@ import { contextInfoDe } from './mensagem.js'
 import { hoje } from './missoes.js'
 
 export const LIMITE_DIARIO = 40 // perguntas por pessoa por dia
+export const LIMITE_PERGUNTA = 1500 // caracteres que a pessoa pode mandar numa pergunta
 const HISTORICO_MS = 6 * 3600_000 // o papo com a IA "esfria" depois de 6h
 export const CHANCE_PADRAO = 4 // % de chance de se intrometer numa mensagem
 const INTERVALO_INTROMETER = 8 * 60_000
@@ -50,7 +51,7 @@ async function gerar(ctx, pergunta, { citada = '', espontaneo = false, pularConv
     if (Date.now() - ini > 4000) console.warn(`[lento] Groq levou ${ms(ini)} (${espontaneo ? 'espontânea' : 'resposta'})`)
     const novos = espontaneo ? 0 : fatos.filter((f) => lembrarFato(ctx.usuarioId, f)).length
     const resposta = texto.slice(0, 3500)
-    salvarTrocaIA(ctx.jid, `${ctx.nome}: ${pergunta}`.slice(0, 700), resposta.slice(0, 900))
+    salvarTrocaIA(ctx.jid, `${ctx.nome}: ${pergunta}`.slice(0, LIMITE_PERGUNTA + 100), resposta.slice(0, 900))
     return novos ? `${resposta}\n\n_🧠 anotado na memória_` : resposta
 }
 

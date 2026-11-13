@@ -69,7 +69,7 @@ export async function perguntar({ pergunta, nome, citada, conversa, historico = 
     const mensagens = [
         { role: 'system', content: (contexto ? `${SISTEMA}\n\n${contexto}` : SISTEMA) + (espontaneo ? ESPONTANEO : '') },
         ...historico.map((h) => ({ role: h.papel, content: h.texto })),
-        { role: 'user', content: citada ? `${nome} respondeu a esta mensagem:\n"""\n${citada.slice(0, 1200)}\n"""\n\n${nome}: ${pergunta}` : `${nome}: ${pergunta}` }
+        { role: 'user', content: citada ? `${nome} respondeu a esta mensagem:\n"""\n${citada.slice(0, 1500)}\n"""\n\n${nome}: ${pergunta}` : `${nome}: ${pergunta}` }
     ]
     const bruto = await chamar(mensagens, { temperatura: espontaneo ? 0.95 : 0.8 })
     // separa as marcações de memória da resposta que vai pro chat

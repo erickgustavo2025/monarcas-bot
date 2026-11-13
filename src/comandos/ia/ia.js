@@ -1,6 +1,6 @@
 import { iaConfigurada } from '../../groq.js'
 import { memoriasDe, esquecerMemorias, limparHistoricoIA, giriasDe, esquecerGirias, salvarConfigGrupo } from '../../banco.js'
-import { responderComIA, ehRespostaDaIA, chanceDoGrupo, aprenderGirias, LIMITE_DIARIO, CHANCE_PADRAO } from '../../ia.js'
+import { responderComIA, ehRespostaDaIA, chanceDoGrupo, aprenderGirias, LIMITE_DIARIO, CHANCE_PADRAO, LIMITE_PERGUNTA } from '../../ia.js'
 import { contextInfoDe } from '../../mensagem.js'
 
 const ultimaVez = new Map() // freio pra quem responde a IA sem parar
@@ -44,7 +44,7 @@ export default {
 
         const q = contextInfoDe(ctx.m.message)?.quotedMessage
         if (!pergunta && !q) return ctx.responder(`🤖 Fala, pergunta alguma coisa: *${p}ia como funciona um buraco negro?*\n_Eu leio a conversa, então dá pra pedir "${p}ia resume o que o pessoal falou"._`)
-        if (pergunta.length > 800) return ctx.responder('🤖 Textão demais, resume aí (máx. 800 caracteres).')
+        if (pergunta.length > LIMITE_PERGUNTA) return ctx.responder(`🤖 Textão demais, resume aí (máx. ${LIMITE_PERGUNTA} caracteres).`)
         await responderComIA(ctx, pergunta)
     },
 
@@ -53,7 +53,7 @@ export default {
         if (!iaConfigurada() || !ehRespostaDaIA(ctx.jid, contextInfoDe(ctx.m.message)?.stanzaId)) return false
         if (Date.now() - (ultimaVez.get(ctx.usuarioId) ?? 0) < 6000) return true
         ultimaVez.set(ctx.usuarioId, Date.now())
-        await responderComIA(ctx, ctx.texto.slice(0, 800), { porResposta: true })
+        await responderComIA(ctx, ctx.texto.slice(0, LIMITE_PERGUNTA), { porResposta: true })
         return true
     }
 }
