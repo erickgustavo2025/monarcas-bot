@@ -1,0 +1,85 @@
+import { createRequire } from 'node:module'
+import { spawn } from 'node:child_process'
+import { mkdtemp, writeFile, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+// ffmpeg que vem dentro do npm (@ffmpeg-installer), sem precisar instalar nada no sistema.
+const { path: caminhoFfmpeg } = createRequire(import.meta.url)('@ffmpeg-installer/ffmpeg')
+
+const TEMPO_MAXIMO_MS = 60_000
+
+// Roda o ffmpeg num diretório temporário.
+// entrada: Buffer. args: função (arquivoEntrada, arquivoSaida) => array de argumentos. ext: extensão da saída.
+// Sempre apaga os temporários, mesmo se der erro. Retorna Buffer da saída.
+export async function converter(entrada, ext, args) {
+    const dir = await mkdtemp(path.join(tmpdir(), 'monarcas-'))
+    const arqEntrada = path.join(dir, 'entrada')
+    const arqSaida = path.join(dir, `saida.${ext}`)
+    try {
+        await writeFile(arqEntrada, entrada)
+        await executar(['-y', '-hide_banner', '-loglevel', 'error', ...args(arqEntrada, arqSaida)])
+        return await readFile(arqSaida)
+    } finally {
+        await rm(dir, { recursive: true, force: true })
+    }
+}
+
+function executar(argumentos) {
+    return new Promise((resolve, reject) => {
+        const proc = spawn(caminhoFfmpeg, argumentos, { stdio: ['ignore', 'ignore', 'pipe'] })
+        let erro = ''
+        proc.stderr.on('data', (d) => { erro += d })
+        const timer = setTimeout(() => proc.kill('SIGKILL'), TEMPO_MAXIMO_MS)
+        proc.on('error', reject)
+        proc.on('close', (codigo) => {
+            clearTimeout(timer)
+            codigo === 0 ? resolve() : reject(new Error(`ffmpeg falhou (${codigo}): ${erro.trim().split('\n').pop()}`))
+        })
+    })
+}
+
+// ---- receitas prontas ----
+
+// Vídeo/GIF -> figurinha animada WebP 512x512 (achatada), máx. 8s, ~15fps
+export function videoParaFigurinha(buffer, { modo = 'achatar' } = {}) {
+    const filtro = modo === 'achatar'
+        ? 'scale=512:512'
+        : modo === 'cortar'
+            ? 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512'
+            : 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba'
+    return converter(buffer, 'webp', (i, o) => [
+        '-i', i, '-t', '8', '-vf', `fps=15,${filtro}`,
+        '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '45', '-loop', '0', '-an', '-vsync', '0', o
+    ])
+}
+
+// Qualquer áudio/vídeo -> MP3
+export const paraMp3 = (buffer) =>
+    converter(buffer, 'mp3', (i, o) => ['-i', i, '-vn', '-c:a', 'libmp3lame', '-q:a', '2', o])
+
+// Qualquer áudio/vídeo -> áudio de voz do WhatsApp (ogg/opus mono)
+export const paraAudioDeVoz = (buffer) =>
+    converter(buffer, 'ogg', (i, o) => ['-i', i, '-vn', '-c:a', 'libopus', '-ac', '1', '-avoid_negative_ts', 'make_zero', o])
+
+// Aplica um filtro de áudio (ex: 'atempo=1.5') e devolve ogg/opus
+export const efeitoDeAudio = (buffer, filtro) =>
+    converter(buffer, 'ogg', (i, o) => ['-i', i, '-vn', '-af', filtro, '-c:a', 'libopus', '-ac', '1', '-avoid_negative_ts', 'make_zero', o])
+
+// Figurinha animada WebP -> MP4 (loop simples)
+export const webpAnimadoParaMp4 = async (buffer) => {
+    // sharp lê os quadros do WebP animado e monta um GIF; o ffmpeg 2018 não decodifica WebP animado
+    const sharp = (await import('sharp')).default
+    const gif = await sharp(buffer, { animated: true }).gif().toBuffer()
+    return converter(gif, 'mp4', (i, o) => [
+        '-i', i, '-movflags', 'faststart', '-pix_fmt', 'yuv420p',
+        '-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', o
+    ])
+}
+
+// Vídeo -> GIF mp4 (gifPlayback) / redimensiona e comprime
+export const comprimirVideo = (buffer) =>
+    converter(buffer, 'mp4', (i, o) => [
+        '-i', i, '-vf', 'scale=480:-2', '-c:v', 'libx264', '-crf', '30', '-preset', 'veryfast',
+        '-c:a', 'aac', '-b:a', '96k', '-movflags', 'faststart', o
+    ])

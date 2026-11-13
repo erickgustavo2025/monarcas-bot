@@ -4,6 +4,7 @@ import qrcode from 'qrcode-terminal'
 import pino from 'pino'
 import { carregarComandos } from './src/carregador.js'
 import { criarTratador } from './src/tratador.js'
+import { registrarEventos } from './src/eventos.js'
 
 const logger = pino({ level: 'silent' })
 const registro = await carregarComandos()
@@ -15,6 +16,7 @@ async function conectar() {
 
     const sock = makeWASocket({ auth: state, logger })
     const tratar = criarTratador(sock, registro)
+    registrarEventos(sock)
 
     sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
         if (qr) qrcode.generate(qr, { small: true })

@@ -12,6 +12,7 @@ export const categorias = {
     economia: { emoji: '💰', nome: 'Economia', descricao: 'Moedas, daily e ranking' },
     jogos: { emoji: '🎮', nome: 'Jogos', descricao: 'Diversão e apostas' },
     diversao: { emoji: '🎉', nome: 'Diversão', descricao: 'Brincadeiras pro grupo' },
+    midia: { emoji: '🎧', nome: 'Áudio e Vídeo', descricao: 'Converter e aplicar efeitos' },
     util: { emoji: '🛠️', nome: 'Utilidades', descricao: 'Ferramentas do dia a dia' },
     grupo: { emoji: '👥', nome: 'Grupo', descricao: 'Administração' }
 }

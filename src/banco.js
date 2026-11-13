@@ -18,12 +18,57 @@ db.exec(`
         ultimo_daily INTEGER NOT NULL DEFAULT 0,
         criado_em INTEGER NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS inventario (
+        usuario TEXT NOT NULL,
+        item TEXT NOT NULL,
+        qtd INTEGER NOT NULL CHECK (qtd >= 0),
+        PRIMARY KEY (usuario, item)
+    );
+    CREATE TABLE IF NOT EXISTS config_grupo (
+        grupo TEXT NOT NULL,
+        chave TEXT NOT NULL,
+        valor TEXT NOT NULL,
+        PRIMARY KEY (grupo, chave)
+    );
+    CREATE TABLE IF NOT EXISTS avisos (
+        grupo TEXT NOT NULL,
+        usuario TEXT NOT NULL,
+        total INTEGER NOT NULL,
+        PRIMARY KEY (grupo, usuario)
+    );
 `)
 
-const sqlGarantir = db.prepare(`
+// Migração: colunas novas em bancos criados antes (não perde nada do que já existe)
+const colunas = db.prepare('PRAGMA table_info(usuarios)').all().map((c) => c.name)
+const novas = {
+    xp: 'INTEGER NOT NULL DEFAULT 0',
+    bio: "TEXT NOT NULL DEFAULT ''",
+    escudo_ate: 'INTEGER NOT NULL DEFAULT 0'
+}
+for (const [coluna, tipo] of Object.entries(novas)) {
+    if (!colunas.includes(coluna)) db.exec(`ALTER TABLE usuarios ADD COLUMN ${coluna} ${tipo}`)
+}
+
+function transacao(fn) {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+        const resultado = fn()
+        db.exec('COMMIT')
+        return resultado
+    } catch (erro) {
+        db.exec('ROLLBACK')
+        throw erro
+    }
+}
+
+const MOEDAS_INICIAIS = 100
+
+// ---------- usuários e moedas ----------
+const sqlObter = db.prepare(`
     INSERT INTO usuarios (id, nome, moedas, criado_em) VALUES (?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET nome = excluded.nome
 `)
+const sqlGarantir = db.prepare('INSERT OR IGNORE INTO usuarios (id, nome, moedas, criado_em) VALUES (?, ?, ?, ?)')
 const sqlBuscar = db.prepare('SELECT * FROM usuarios WHERE id = ?')
 const sqlMudar = db.prepare('UPDATE usuarios SET moedas = moedas + ? WHERE id = ? AND moedas + ? >= 0')
 const sqlDaily = db.prepare(`
@@ -34,17 +79,32 @@ const sqlPosicao = db.prepare('SELECT COUNT(*) + 1 AS posicao FROM usuarios WHER
 const sqlTopo = db.prepare('SELECT nome, moedas FROM usuarios ORDER BY moedas DESC, criado_em ASC LIMIT ?')
 const sqlTotal = db.prepare('SELECT COUNT(*) AS total FROM usuarios')
 
-const MOEDAS_INICIAIS = 100
-
 // Cria o usuário na primeira vez e atualiza o nome (pushName) nas seguintes.
 export function obterUsuario(id, nome) {
+    sqlObter.run(id, nome, MOEDAS_INICIAIS, Date.now())
+    return sqlBuscar.get(id)
+}
+
+// Garante que existe (ex: alguém que recebeu moedas mas nunca falou com o bot). Não mexe no nome.
+export function garantirUsuario(id, nome = 'Jogador') {
     sqlGarantir.run(id, nome, MOEDAS_INICIAIS, Date.now())
     return sqlBuscar.get(id)
 }
 
+export const buscarUsuario = (id) => sqlBuscar.get(id)
+
 // delta positivo ganha, negativo perde. Retorna false se não tem saldo (nunca fica negativo).
 export function mudarMoedas(id, delta) {
     return sqlMudar.run(delta, id, delta).changes === 1
+}
+
+// Move moedas de um usuário pra outro de forma atômica. false se faltou saldo.
+export function transferir(de, para, valor) {
+    return transacao(() => {
+        if (sqlMudar.run(-valor, de, -valor).changes !== 1) return false
+        sqlMudar.run(valor, para, valor)
+        return true
+    })
 }
 
 // Resgata o daily se já passou o intervalo. Retorna false se ainda não liberou.
@@ -56,3 +116,70 @@ export function resgatarDaily(id, recompensa, intervaloMs) {
 export const posicaoNoRank = (moedas) => sqlPosicao.get(moedas).posicao
 export const topo = (limite = 10) => sqlTopo.all(limite)
 export const totalDeUsuarios = () => sqlTotal.get().total
+
+// ---------- xp e nível ----------
+export const nivelDoXp = (xp) => Math.floor(Math.sqrt(xp / 40)) + 1
+export const xpDoNivel = (nivel) => (nivel - 1) ** 2 * 40 // xp mínimo pra estar nesse nível
+
+const sqlXp = db.prepare('UPDATE usuarios SET xp = xp + ? WHERE id = ?')
+const sqlTopoXp = db.prepare('SELECT nome, xp FROM usuarios ORDER BY xp DESC, criado_em ASC LIMIT ?')
+
+// Soma xp e diz se subiu de nível.
+export function ganharXp(id, quantidade) {
+    const antes = sqlBuscar.get(id)
+    if (!antes) return { subiu: false }
+    sqlXp.run(quantidade, id)
+    const nivelAntes = nivelDoXp(antes.xp)
+    const nivelDepois = nivelDoXp(antes.xp + quantidade)
+    return { subiu: nivelDepois > nivelAntes, nivel: nivelDepois }
+}
+export const topoPorXp = (limite = 10) => sqlTopoXp.all(limite)
+
+export const definirBio = (id, bio) => db.prepare('UPDATE usuarios SET bio = ? WHERE id = ?').run(bio, id)
+export const definirEscudo = (id, ate) => db.prepare('UPDATE usuarios SET escudo_ate = ? WHERE id = ?').run(ate, id)
+
+// ---------- inventário ----------
+const sqlDarItem = db.prepare(`
+    INSERT INTO inventario (usuario, item, qtd) VALUES (?, ?, ?)
+    ON CONFLICT(usuario, item) DO UPDATE SET qtd = qtd + excluded.qtd
+`)
+const sqlTirarItem = db.prepare('UPDATE inventario SET qtd = qtd - ? WHERE usuario = ? AND item = ? AND qtd >= ?')
+
+export const darItem = (usuario, item, qtd = 1) => sqlDarItem.run(usuario, item, qtd)
+export const tirarItem = (usuario, item, qtd = 1) => sqlTirarItem.run(qtd, usuario, item, qtd).changes === 1
+export const quantidadeDoItem = (usuario, item) =>
+    db.prepare('SELECT qtd FROM inventario WHERE usuario = ? AND item = ?').get(usuario, item)?.qtd ?? 0
+export const listarInventario = (usuario) =>
+    db.prepare('SELECT item, qtd FROM inventario WHERE usuario = ? AND qtd > 0 ORDER BY item').all(usuario)
+
+// Compra: cobra as moedas e entrega o item juntos (ou nada acontece).
+export function comprarItem(usuario, item, qtd, preco) {
+    return transacao(() => {
+        if (sqlMudar.run(-preco, usuario, -preco).changes !== 1) return false
+        sqlDarItem.run(usuario, item, qtd)
+        return true
+    })
+}
+
+// ---------- configurações e avisos por grupo ----------
+export const lerConfigGrupo = (grupo, chave) =>
+    db.prepare('SELECT valor FROM config_grupo WHERE grupo = ? AND chave = ?').get(grupo, chave)?.valor
+export const salvarConfigGrupo = (grupo, chave, valor) =>
+    db.prepare(`
+        INSERT INTO config_grupo (grupo, chave, valor) VALUES (?, ?, ?)
+        ON CONFLICT(grupo, chave) DO UPDATE SET valor = excluded.valor
+    `).run(grupo, chave, String(valor))
+export const apagarConfigGrupo = (grupo, chave) =>
+    db.prepare('DELETE FROM config_grupo WHERE grupo = ? AND chave = ?').run(grupo, chave)
+
+export function adicionarAviso(grupo, usuario) {
+    db.prepare(`
+        INSERT INTO avisos (grupo, usuario, total) VALUES (?, ?, 1)
+        ON CONFLICT(grupo, usuario) DO UPDATE SET total = total + 1
+    `).run(grupo, usuario)
+    return avisosDe(grupo, usuario)
+}
+export const avisosDe = (grupo, usuario) =>
+    db.prepare('SELECT total FROM avisos WHERE grupo = ? AND usuario = ?').get(grupo, usuario)?.total ?? 0
+export const limparAvisos = (grupo, usuario) =>
+    db.prepare('DELETE FROM avisos WHERE grupo = ? AND usuario = ?').run(grupo, usuario)

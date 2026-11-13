@@ -1,28 +1,33 @@
-import { imagemParaFigurinha } from '../../figurinha.js'
+import { imagemParaFigurinha, MODOS } from '../../figurinha.js'
+import { videoParaFigurinha } from '../../ffmpeg.js'
 import { LIMITE_MIDIA } from '../../midia.js'
 
 export default {
     nome: 's',
     apelidos: ['sticker', 'figurinha', 'fig'],
-    descricao: 'Transforma foto em figurinha. Manda a foto com a legenda !s ou responde uma foto com !s. Use "cortar" pra preencher o quadrado',
-    uso: 's [cortar]',
+    descricao: 'Foto, vídeo ou GIF vira figurinha ACHATADA (esticada pra preencher o quadrado). Manda com a legenda !s ou responde a mídia com !s',
+    uso: 's [cortar|inteira]',
     cooldown: 5,
 
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['imageMessage', 'videoMessage'])
         if (!alvo) {
-            return ctx.responder(`🖼️ Manda uma foto com a legenda *${ctx.config.prefixo}s*, ou responde uma foto com *${ctx.config.prefixo}s*.`)
-        }
-        if (alvo.tipo === 'videoMessage') {
-            return ctx.responder('🎬 Figurinha de vídeo/GIF ainda não tá disponível. Por enquanto só foto!')
+            return ctx.responder(`🖼️ Manda uma foto/vídeo com a legenda *${ctx.config.prefixo}s*, ou responde uma foto/vídeo com *${ctx.config.prefixo}s*.\n\n_Padrão: achatada. Também aceita *cortar* ou *inteira*._`)
         }
         if (Number(alvo.conteudo.fileLength) > LIMITE_MIDIA) {
-            return ctx.responder('📦 Essa foto é grande demais (máx. 10 MB).')
+            return ctx.responder('📦 Esse arquivo é grande demais (máx. 10 MB).')
+        }
+        if (alvo.tipo === 'videoMessage' && Number(alvo.conteudo.seconds) > 20) {
+            return ctx.responder('🎬 Vídeo muito longo pra figurinha (máx. 20s, só os 8 primeiros viram figurinha).')
         }
 
-        const cortar = ctx.args[0]?.toLowerCase() === 'cortar'
-        const imagem = await ctx.baixar(alvo)
-        const figurinha = await imagemParaFigurinha(imagem, { cortar })
+        const pedido = ctx.args[0]?.toLowerCase()
+        const modo = pedido in MODOS ? pedido : 'achatar'
+
+        const midia = await ctx.baixar(alvo)
+        const figurinha = alvo.tipo === 'videoMessage'
+            ? await videoParaFigurinha(midia, { modo })
+            : await imagemParaFigurinha(midia, { modo })
         await ctx.responder({ sticker: figurinha })
     }
 }
