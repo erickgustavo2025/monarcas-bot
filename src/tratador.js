@@ -1,6 +1,7 @@
 import { config, categorias } from './config.js'
 import { idDoRemetente } from './identidade.js'
 import { formatarTempo } from './util.js'
+import { localizarMidia, baixarMidia } from './midia.js'
 
 function extrairTexto(message) {
     return message?.conversation
@@ -10,7 +11,8 @@ function extrairTexto(message) {
         || ''
 }
 
-export function criarTratador(sock, registro) {
+// `baixar` só é trocado nos testes (pra não depender do WhatsApp)
+export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(sock, alvo) } = {}) {
     const cooldowns = new Map() // "comando:usuario" -> timestamp de liberação
     const esperandoMenu = new Map() // "chat:usuario" -> timestamp de expiração
 
@@ -60,6 +62,8 @@ export function criarTratador(sock, registro) {
             registro,
             categorias,
             config,
+            localizarMidia: (tipos) => localizarMidia(m, tipos),
+            baixar,
             responder: (conteudo) => sock.sendMessage(jid, typeof conteudo === 'string' ? { text: conteudo } : conteudo, { quoted: m }),
             esperarNumeroDoMenu: () => esperandoMenu.set(chave, Date.now() + config.tempoRespostaMenu),
             pararDeEsperarMenu: () => esperandoMenu.delete(chave)
