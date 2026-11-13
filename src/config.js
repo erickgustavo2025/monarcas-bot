@@ -15,6 +15,7 @@ export const categorias = {
     cassino: { emoji: '🎰', nome: 'cassino', descricao: 'Apostas com moedas' },
     jogos: { emoji: '🎮', nome: 'jogos', descricao: 'Jogos em grupo' },
     rpg: { emoji: '🐉', nome: 'rpg', descricao: 'Heróis, batalhas e masmorras' },
+    clan: { emoji: '🛡️', nome: 'clãs', descricao: 'Crie e participe de clãs' },
     casamento: { emoji: '💍', nome: 'casamento', descricao: 'Casar, namorar e divorciar' },
     diversao: { emoji: '🎉', nome: 'brincadeiras', descricao: 'Medidores, interações e zoeira' },
     figurinhas: { emoji: '🖼️', nome: 'figurinhas', descricao: 'Criar e editar figurinhas' },

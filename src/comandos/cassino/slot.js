@@ -25,6 +25,7 @@ export default {
 
         const delta = aposta * multiplicador - aposta
         mudarMoedas(ctx.usuarioId, delta)
+        await ctx.progredir('aposta')
         const resultado = multiplicador === 0
             ? `😢 Perdeu ${formatarMoedas(aposta)}`
             : multiplicador === 2

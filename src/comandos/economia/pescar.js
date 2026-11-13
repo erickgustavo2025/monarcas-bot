@@ -16,10 +16,12 @@ export default {
             return ctx.responder(`🎣 Você precisa de uma *vara de pesca*! Compre com *${ctx.config.prefixo}comprar vara*.`)
         }
         if (Math.random() < 0.2) {
-            return ctx.responder(`🎣 Você pescou ${escolher(LIXO)}... Nada de moedas dessa vez 😅`)
+            await ctx.responder(`🎣 Você pescou ${escolher(LIXO)}... Nada de moedas dessa vez 😅`)
+            return ctx.progredir('coleta')
         }
         const ganho = sortear(100, 300)
         mudarMoedas(ctx.usuarioId, ganho)
         await ctx.responder(`🎣 *PESCARIA*\n\nVocê pescou ${escolher(PEIXES)}!\n+${formatarMoedas(ganho)}\n💰 Saldo: ${formatarMoedas(u.moedas + ganho)}`)
+        await ctx.progredir('coleta')
     }
 }

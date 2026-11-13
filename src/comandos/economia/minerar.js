@@ -19,6 +19,7 @@ export default {
         const [achado, bonus] = escolher(ACHADOS)
         const ganho = Math.round(sortear(150, 400) * bonus / 1.3)
         mudarMoedas(ctx.usuarioId, ganho)
+        await ctx.progredir('coleta')
         await ctx.responder(`⛏️ *MINERAÇÃO*\n\nVocê encontrou ${achado}!\n+${formatarMoedas(ganho)}\n💰 Saldo: ${formatarMoedas(u.moedas + ganho)}`)
     }
 }

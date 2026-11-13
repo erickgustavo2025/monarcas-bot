@@ -21,6 +21,7 @@ export default {
         const ganhou = ponto >= alvo
         const delta = ganhou ? Math.floor(aposta * alvo) - aposta : -aposta
         mudarMoedas(ctx.usuarioId, delta)
+        await ctx.progredir('aposta')
         await ctx.responder(`🚀 *CRASH*\n\nSeu alvo: *${alvo}x*\n💥 O foguete explodiu em *${ponto.toFixed(2)}x*\n\n${ganhou ? `🎉 Você ganhou! +${formatarMoedas(delta)}` : `😢 Perdeu ${formatarMoedas(aposta)}`}\n👛 Saldo: ${formatarMoedas(u.moedas + delta)}`)
     }
 }

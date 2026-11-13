@@ -22,6 +22,7 @@ export default {
         const ganhou = vencedor === escolha
         const delta = ganhou ? Math.floor(aposta * 4.5) - aposta : -aposta
         mudarMoedas(ctx.usuarioId, delta)
+        await ctx.progredir('aposta')
         const pista = CAVALOS.map((c, i) => `${'▫️'.repeat(i + 1 === vencedor ? 1 : sortear(2, 4))}${c}${i + 1 === vencedor ? ' 🏁' : ''}`).join('\n')
         await ctx.responder(`🏇 *CORRIDA DE CAVALOS*\n\n${pista}\n\n🏆 Venceu: *${CAVALOS[vencedor - 1]}*\n${ganhou ? `🎉 Você acertou! +${formatarMoedas(delta)}` : `😢 Você apostou no ${escolha}. Perdeu ${formatarMoedas(aposta)}`}\n👛 Saldo: ${formatarMoedas(u.moedas + delta)}`)
     }

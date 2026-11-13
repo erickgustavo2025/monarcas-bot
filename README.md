@@ -25,8 +25,13 @@ O ffmpeg (áudio/vídeo) e o sharp (imagens) já vêm nas dependências, não pr
 - **Menu numerado:** `!menu` (ou `-menu`) lista as categorias; responda com o número ou use `!menu adm`. `!ajuda <comando>` explica qualquer comando. Tudo gerado a partir dos comandos.
 - **Administração:** ban, promover/rebaixar, abrir/fechar, marcar todos, avisos (3 = removido), anti-link, anti-flood, palavras proibidas, silenciar, lista negra, x9, aprovação automática de entrada, boas-vindas/despedida, regras, bot on/off por grupo. Só admins usam, e o bot precisa ser admin do grupo.
 - **Economia e banco:** daily, trabalhar, minerar, pescar, loja, roubo com escudo, transferências, banco com rendimento e investimento, perfil com XP e níveis.
-- **Cassino e jogos:** caça-níquel, roleta, blackjack, crash, raspadinha, corrida de cavalos, duelo, pedra-papel-tesoura, cara ou coroa, jogo da velha, forca e quiz.
-- **RPG:** 5 classes, batalhas, masmorra com chefe, loja de equipamentos, cura e ranking.
+- **Cassino e apostas entre jogadores:** caça-níquel, roleta, blackjack, crash, raspadinha, corrida de cavalos, `!apostar @pessoa` (cara ou coroa estilo Loritta), `!rinha` (todo mundo entra, um leva o pote), jogo da velha, forca e quiz.
+- **Roubo balanceado:** chance de 20% a 60% conforme o nível, multa vai pra vítima se falhar, 1h de proteção depois de ser roubado, banco/escudo/clã protegem.
+- **RPG por turnos:** 5 classes com habilidades próprias (Golpe Brutal, Bola de Fogo, Chuva de Flechas, Golpe nas Sombras, Luz Sagrada), mana, defesa, poções, crítico e atordoamento. Cada jogada tem 60s; quem demora joga no automático, e `!auto` deixa a IA lutar por você.
+- **Modo história:** `!historia` com 5 capítulos (25 fases, chefe no fim de cada um), narrativa por classe, baús nos chefes e Novo Jogo+ infinito. Energia (`!energia`) controla o ritmo.
+- **PvP:** `!pvp @pessoa [aposta]` por turnos, ranking Elo (`!rankpvp`), taxa de 5% nas apostas e limite de prêmios diários contra farm.
+- **Clãs:** `!clan` (criar, convidar, banco do clã, expulsar, liderança); o clã sobe de nível com as vitórias dos membros e dá até +18% de moedas e XP.
+- **Progressão viciante:** 3 missões diárias (`!missoes`), daily com sequência de dias, 15 conquistas (`!conquistas`), baús com acessórios comuns a lendários (`!bau`, `!equipar`), perfil completo (`!perfil`) e `!guia` pra quem está começando.
 - **Casamento:** pedir em casamento, aceitar/recusar, divorciar.
 - **Brincadeiras:** mais de 35 medidores (gado, lindo, mito...), 16 interações, verdade ou desafio, charadas, ship, sorteios.
 - **Áudio e vídeo:** vídeo para MP3, áudio de voz, 9 efeitos de áudio, figurinha animada para vídeo, compressor.
@@ -38,31 +43,34 @@ O ffmpeg (áudio/vídeo) e o sharp (imagens) já vêm nas dependências, não pr
 
 O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 
-### 🧭 geral (4)
+### 🧭 geral (5)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
 | `!ajuda comando` | `!help` `!como` `!comando` | Explica um comando: o que faz, como usar e apelidos | — |
+| `!guia` | `!tutorial` `!comecar` `!começar` `!rpg` | Guia rápido de como jogar: economia, herói, história, PvP, clãs e apostas | — |
 | `!info` | `!status` `!sobre` `!botinfo` | Informações do bot: tempo ligado, comandos, usuários | — |
 | `!menu [categoria]` | `!comandos` `!start` | Mostra as categorias e os comandos do bot | — |
 | `!ping` | — | Testa se o bot está vivo e mostra a velocidade | — |
 
-### 💰 economia (14)
+### 💰 economia (16)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
 | `!bio sua frase` | `!setbio` | Define a frase que aparece no seu perfil (até 60 caracteres) | — |
 | `!comprar item [quantidade]` | `!buy` | Compra um item da loja | — |
-| `!daily` | `!diario` `!diária` `!diaria` | Resgata 500 moedas grátis, uma vez por dia | — |
+| `!conquistas` | `!achievements` `!trofeus` `!medalhas` | Suas conquistas e as que faltam (cada uma dá moedas) | — |
+| `!daily` | `!diario` `!diária` `!diaria` | Resgata moedas grátis 1x por dia. Dias seguidos aumentam o prêmio (até 1400) e a cada 7 dias vem um Baú Raro | — |
 | `!inventario` | `!mochila` `!inv` | Mostra os itens que você tem | — |
 | `!loja` | `!shop` `!mercado` | Mostra os itens à venda | — |
 | `!minerar` | `!mine` `!cavar` | Minera e ganha de 150 a 400 moedas (precisa de picareta, a cada 20 min) | — |
+| `!missoes` | `!missões` `!missao` `!diarias` `!tarefas` | 3 missões novas por dia, cada uma dá moedas. Completou as 3: ganha um Baú Raro | — |
 | `!pagar @pessoa valor` | `!pay` `!transferir` `!doar` | Manda moedas pra outra pessoa do grupo | 👥 grupo |
-| `!perfil` | `!profile` `!nivel` `!xp` `!eu` | Seu perfil: nível, XP, moedas e posição no ranking | — |
+| `!perfil [@pessoa]` | `!profile` `!xp` `!eu` `!p` | Seu perfil completo: nível, moedas, herói, PvP, clã, casamento e conquistas. Marque alguém pra ver o perfil dele | — |
 | `!pescar` | `!fish` `!pesca` | Pesca e ganha moedas (precisa de vara, a cada 15 min). Às vezes só vem lixo | — |
 | `!rank` | `!top` `!ranking` | Os 10 mais ricos do bot | — |
 | `!rankxp` | `!toplevel` `!ranknivel` | Os 10 maiores níveis do bot | — |
-| `!roubar @pessoa` | `!rob` `!assaltar` | Tenta roubar moedas de alguém (45% de chance; se falhar, você paga multa). Escudo protege | 👥 grupo |
+| `!roubar @pessoa` | `!rob` `!assaltar` | Tenta roubar a carteira de alguém. Chance de 20% a 60% (depende dos níveis). Falhou: paga multa pra vítima. Banco, escudo e clã protegem | 👥 grupo |
 | `!saldo` | `!carteira` `!bal` `!moedas` | Mostra quantas moedas você tem e sua posição no ranking | — |
 | `!trabalhar` | `!work` `!trampar` | Trabalha e ganha entre 80 e 200 moedas (a cada 30 min) | — |
 
@@ -76,7 +84,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!rendimento` | `!juros` `!rendimentos` | Seu dinheiro no banco rende 2% por dia (máx. 2000 moedas). Resgate uma vez a cada 24h | — |
 | `!sacar valor|tudo` | `!saque` `!retirar` | Tira moedas do banco para a carteira | — |
 
-### 🎰 cassino (9)
+### 🎰 cassino (11)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
@@ -85,8 +93,10 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!parar` | `!stand` `!fico` | No blackjack: fica com as cartas que tem e o dealer joga | 👥 grupo |
 | `!corrida cavalo(1-5) valor` | `!cavalos` `!horse` | Corrida de cavalos: escolhe o número (1 a 5) e aposta. Acertar o vencedor paga 4,5x | — |
 | `!crash valor [alvo]  ex: crash 100 2.5` | `!foguete` `!aviaozinho` | Escolhe um multiplicador-alvo e aposta: se o foguete passar dele, você ganha (alvo maior = mais arriscado) | — |
-| `!duelo @pessoa valor` | `!duel` `!x1` | Desafia alguém pra um duelo valendo moedas. Quem aceitar (!aceitar) joga a sorte e o vencedor leva tudo | 👥 grupo |
+| `!duelo @pessoa valor` | `!duel` `!x1` `!apostar` `!coinflip` `!cf` | Aposta moedas contra alguém no cara ou coroa (estilo Loritta). A pessoa aceita com !aceitar e o vencedor leva tudo, menos 5% de taxa | 👥 grupo |
 | `!raspadinha` | `!raspa` `!scratch` | Raspadinha de 50 moedas: 3 símbolos iguais ou mais ganham prêmio (até 200) | — |
+| `!rinha valor  |  rinha começar` | `!emojifight` `!arena-emoji` | Rinha de emoji (estilo Loritta): abre uma rodada valendo X; quem quiser entra com !entrar pagando o mesmo valor. Em 60s um vencedor leva o pote (taxa de 5%) | 👥 grupo |
+| `!entrar` | `!participar` `!join` | Entra na rinha aberta no grupo (paga o mesmo valor de quem abriu) | 👥 grupo |
 | `!roleta vermelho|preto|verde|número valor` | `!roulette` | Aposta em vermelho/preto (2x), verde (14x) ou num número de 0 a 36 (36x) | — |
 | `!slot valor|tudo` | `!cacaniquel` `!maquininha` | Caça-níquel: 2 iguais devolve 2x, 3 iguais paga 5x (💎 10x, 7️⃣ 20x) | — |
 
@@ -101,20 +111,39 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!quiz` | `!pergunta` `!trivia` | Pergunta de conhecimentos gerais. Responde com A, B, C ou D em até 30s: o primeiro a acertar ganha 100 moedas | — |
 | `!velha @pessoa` | `!jogodavelha` `!ttt` | Jogo da velha com outra pessoa. Marca o adversário; ele aceita jogando. Use "velha parar" pra cancelar | 👥 grupo |
 
-### 🐉 rpg (10)
+### 🐉 rpg (22)
 
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
-| `!batalhar` | `!lutar` `!cacar` `!hunt` | Luta contra um monstro do seu nível. Ganha XP e moedas; se perder, desmaia | — |
+| `!bau [raro]` | `!abrirbau` `!baus` `!baú` `!chest` | Abre um baú da mochila (comum, raro, épico ou lendário). Sem dizer qual, abre o mais simples | — |
+| `!atacar` | `!atk` `!atacar1` `!a` | ⚔️ Na luta por turnos: ataque normal | — |
+| `!defender` | `!def` `!defesa` | 🛡️ Na luta por turnos: reduz o próximo dano pela metade e recupera mana | — |
+| `!hab` | `!habilidade` `!skill` `!especial` | ✨ Na luta por turnos: usa a habilidade da sua classe (gasta mana) | — |
+| `!pocao` | `!pot` `!poção` `!beber` | 🧪 Na luta por turnos: bebe uma poção (cura 35%) | — |
+| `!auto` | `!automatico` `!modoauto` | 🤖 Liga/desliga o modo automático na luta atual: a IA joga por você | — |
+| `!desistir` | `!fugir` `!render` `!gg` | 🏳️ Desiste da luta atual (conta como derrota) | — |
+| `!batalhar` | `!lutar` `!cacar` `!hunt` | Luta rápida (automática) contra um monstro do seu nível. Gasta 1 de energia; ganha XP e moedas; se perder, desmaia | — |
 | `!classes` | `!classe` `!rpgajuda` | Mostra as classes do RPG e como começar | — |
 | `!curar` | `!heal` `!curarse` | Paga uma curandeira pra recuperar toda a vida do herói (1 moeda a cada 2 HP perdidos) | — |
-| `!dungeon` | `!masmorra` `!torre` | Masmorra: 4 monstros seguidos e um chefe no fim (sem descanso!). Recompensa em dobro. Exige HP acima de 60% | — |
-| `!equipar item` | `!comprarrpg` `!equip` | Compra e equipa uma arma ou armadura do ferreiro (a antiga é substituída) | — |
+| `!dungeon` | `!masmorra` `!torre` | Masmorra: 4 monstros seguidos e um chefe no fim (sem descanso!). Recompensa em dobro. Gasta 3 de energia e exige HP acima de 60% | — |
+| `!energia` | `!stamina` `!en` | Mostra sua energia (máx. 15, +1 a cada 10 min). Batalha gasta 1, história 1, masmorra 3 | — |
+| `!equipar item` | `!comprarrpg` `!equip` | Compra e equipa arma/armadura do ferreiro, ou equipa um acessório que você tem na mochila (o antigo volta pra mochila) | — |
+| `!historia [jogar|auto]` | `!história` `!campanha` `!story` | Modo história: 5 capítulos com chefes, recompensas e Novo Jogo+. Luta por turnos ("jogar") ou automática ("auto"). Cada fase gasta 1 de energia | — |
 | `!lojarpg` | `!ferreiro` `!equipamentos` | Mostra armas e armaduras à venda para o seu herói | — |
+| `!pvp @pessoa [aposta]` | `!desafiar` `!batalharcom` `!x1rpg` | Desafia alguém pra um duelo de heróis por turnos (com modo auto). Aposta opcional (taxa de 5%; níveis com até 5 de diferença). Vale ranking | 👥 grupo |
+| `!rankpvp` | `!toppvp` `!rankingpvp` `!arena` | Ranking de PvP (rating Elo) | — |
 | `!rankingrpg` | `!toprpg` `!rankrpg` | Os 10 heróis de maior nível | — |
 | `!rpgcriar classe` | `!criarguerreiro` `!criarheroi` `!rpgstart` | Cria seu herói do RPG escolhendo a classe (guerreiro, mago, arqueiro, ladino, clerigo) | — |
-| `!rpgperfil` | `!perfilrpg` `!heroi` | Mostra seu herói: nível, vida, ataque, defesa e equipamentos | — |
+| `!rpgperfil` | `!perfilrpg` `!heroi` | Ficha completa do seu herói: atributos, equipamentos, habilidade, história, PvP e energia | — |
 | `!treinar` | `!treino` `!train` | Treina no campo e ganha um pouco de XP sem arriscar a vida (a cada 10 min) | — |
+| `!usar energetico` | `!consumir` | Usa um item da mochila. Por enquanto: energético (+5 de energia). Poções se usam durante a luta (!pocao) | — |
+
+### 🛡️ clãs (2)
+
+| Comando | Apelidos | O que faz | Exige |
+|---|---|---|---|
+| `!clan [criar|info|convidar|membros|depositar|sacar|expulsar|lider|sair|dissolver]` | `!cla` `!clã` `!guilda` | Clãs: crie, convide amigos, junte moedas no banco do clã e suba de nível pra ganhar bônus nas lutas | — |
+| `!clans` | `!rankclans` `!topclans` `!clãs` | Ranking dos clãs por XP | — |
 
 ### 💍 casamento (5)
 

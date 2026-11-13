@@ -1,11 +1,11 @@
-import { obterUsuario, garantirUsuario, buscarUsuario, transferir } from '../../banco.js'
+import { obterUsuario, garantirUsuario, buscarUsuario, transferir, mudarMoedas } from '../../banco.js'
 import { formatarMoedas, lerQuantia } from '../../util.js'
 import { criarPedido, temPedido } from '../../pedidos.js'
 
 export default {
     nome: 'duelo',
-    apelidos: ['duel', 'x1'],
-    descricao: 'Desafia alguém pra um duelo valendo moedas. Quem aceitar (!aceitar) joga a sorte e o vencedor leva tudo',
+    apelidos: ['duel', 'x1', 'apostar', 'coinflip', 'cf'],
+    descricao: 'Aposta moedas contra alguém no cara ou coroa (estilo Loritta). A pessoa aceita com !aceitar e o vencedor leva tudo, menos 5% de taxa',
     uso: 'duelo @pessoa valor',
     soGrupo: true,
     cooldown: 15,
@@ -26,14 +26,17 @@ export default {
                 if (buscarUsuario(alvo.usuarioId).moedas < valor) return c.responder(`💸 Você precisa de ${formatarMoedas(valor)} pra aceitar.`)
                 const euGanho = Math.random() < 0.5
                 const [ganhador, perdedor] = euGanho ? [meuId, alvo.usuarioId] : [alvo.usuarioId, meuId]
+                const taxa = Math.ceil(valor * 0.05) // a casa fica com 5% do prêmio: segura a inflação
                 transferir(perdedor, ganhador, valor)
+                mudarMoedas(ganhador, -taxa)
                 const [gj, pj] = euGanho ? [eu, alvo.jid] : [alvo.jid, eu]
-                await c.responder({ text: `⚔️ *DUELO!*\n\n${c.textoMencao(gj)} venceu ${c.textoMencao(pj)} e levou ${formatarMoedas(valor)}! 🏆`, mentions: [gj, pj] })
+                c.progredir('aposta').catch(() => {})
+                await c.responder({ text: `🪙 *COINFLIP!*\n\n${c.textoMencao(gj)} venceu ${c.textoMencao(pj)} e levou ${formatarMoedas(valor - taxa)}! 🏆 _(taxa ${formatarMoedas(taxa)})_`, mentions: [gj, pj] })
             },
             async aoRecusar(c) {
                 await c.responder({ text: `🐔 ${c.textoMencao(alvo.jid)} amarelou do duelo de ${c.textoMencao(eu)}.`, mentions: [eu, alvo.jid] })
             }
         })
-        await ctx.responder({ text: `⚔️ ${ctx.textoMencao(eu)} desafiou ${ctx.textoMencao(alvo.jid)} pra um duelo de ${formatarMoedas(valor)}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, mentions: [eu, alvo.jid] })
+        await ctx.responder({ text: `🪙 ${ctx.textoMencao(eu)} desafiou ${ctx.textoMencao(alvo.jid)} num *cara ou coroa* valendo ${formatarMoedas(valor)}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, mentions: [eu, alvo.jid] })
     }
 }

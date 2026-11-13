@@ -1,6 +1,6 @@
-import { carregarHeroi, statsDe, monstroPara, lutar, ganharXpHeroi, guardar, chefe } from '../../rpg.js'
+import { carregarHeroi, statsDe, monstroPara, lutar, guardar, chefe, gastarEnergia, recompensar, tempoProximaEnergia } from '../../rpg.js'
 import { mudarMoedas, buscarUsuario } from '../../banco.js'
-import { formatarMoedas } from '../../util.js'
+import { formatarMoedas, formatarTempo } from '../../util.js'
 
 export function relatorio(ctx, h, monstro, r, subiu, moedas, xp) {
     const s = statsDe(h)
@@ -14,7 +14,7 @@ export function relatorio(ctx, h, monstro, r, subiu, moedas, xp) {
 export default {
     nome: 'batalhar',
     apelidos: ['lutar', 'cacar', 'hunt'],
-    descricao: 'Luta contra um monstro do seu nível. Ganha XP e moedas; se perder, desmaia',
+    descricao: 'Luta rápida (automática) contra um monstro do seu nível. Gasta 1 de energia; ganha XP e moedas; se perder, desmaia',
     cooldown: 45,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
@@ -22,19 +22,22 @@ export default {
         const s = statsDe(h)
         if (h.hp < s.hpMax * 0.25) return ctx.responder(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} HP). Use *${ctx.config.prefixo}curar* ou espere regenerar.`)
 
+        if (!gastarEnergia(h, 1)) return ctx.responder(`⚡ Sem energia! +1 em ${formatarTempo(tempoProximaEnergia(h))}. Veja *${ctx.config.prefixo}energia*.`)
         const monstro = monstroPara(h.nivel)
         const r = lutar(h, monstro)
-        let moedas = 0; let subiu = 0
+        let moedas = 0; let subiu = 0; let xp = monstro.xp
         if (r.venceu) {
-            h.vitorias++; moedas = monstro.moedas; subiu = ganharXpHeroi(h, monstro.xp)
-            mudarMoedas(ctx.usuarioId, moedas)
+            h.vitorias++
+            const g = recompensar(h, { xp: monstro.xp, moedas: Math.round(monstro.moedas / 2), xpClan: 5 })
+            moedas = g.moedas; subiu = g.subiu; xp = g.xp
         } else {
             h.derrotas++; h.hp = 1
             moedas = Math.min(buscarUsuario(ctx.usuarioId)?.moedas ?? 0, Math.max(20, h.nivel * 15))
             mudarMoedas(ctx.usuarioId, -moedas)
         }
         guardar(h)
-        await ctx.responder(relatorio(ctx, h, monstro, r, subiu, moedas, monstro.xp))
+        await ctx.responder(relatorio(ctx, h, monstro, r, subiu, moedas, xp))
+        if (r.venceu) await ctx.progredir('batalha')
     }
 }
 export { chefe }

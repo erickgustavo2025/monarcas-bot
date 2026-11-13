@@ -1,13 +1,13 @@
 // Regras do RPG: classes, equipamentos, monstros e combate. Os comandos só chamam isto.
-import { buscarHeroi, salvarHeroi } from './banco.js'
+import { buscarHeroi, salvarHeroi, clanDe, xpProClan, mudarMoedas, quantidadeDoItem } from './banco.js'
 import { sortear, escolher } from './util.js'
 
 export const CLASSES = {
-    guerreiro: { emoji: '🛡️', hp: 120, atk: 12, def: 8, cresce: { hp: 14, atk: 2, def: 1.5 }, perk: 'Aguenta muito dano' },
-    mago: { emoji: '🔮', hp: 90, atk: 16, def: 4, cresce: { hp: 10, atk: 3, def: 0.8 }, perk: 'Magia ignora metade da defesa' },
-    arqueiro: { emoji: '🏹', hp: 100, atk: 14, def: 6, cresce: { hp: 11, atk: 2.4, def: 1 }, perk: 'Ataque equilibrado e preciso' },
-    ladino: { emoji: '🗡️', hp: 95, atk: 13, def: 5, cresce: { hp: 11, atk: 2.2, def: 1 }, perk: '25% de chance de golpe crítico (2x)' },
-    clerigo: { emoji: '✨', hp: 110, atk: 10, def: 7, cresce: { hp: 13, atk: 1.8, def: 1.4 }, perk: 'Se cura 6% do HP a cada rodada' }
+    guerreiro: { emoji: '🛡️', hp: 120, atk: 12, def: 8, cresce: { hp: 14, atk: 2.3, def: 1.5 }, perk: 'Muita vida e defesa; Golpe Brutal atordoa' },
+    mago: { emoji: '🔮', hp: 96, atk: 16, def: 4, cresce: { hp: 11.5, atk: 3, def: 0.9 }, perk: 'Bola de Fogo ignora a defesa' },
+    arqueiro: { emoji: '🏹', hp: 100, atk: 14, def: 6, cresce: { hp: 11.5, atk: 2.5, def: 1.05 }, perk: 'Equilibrado; Chuva de Flechas acerta 3 vezes' },
+    ladino: { emoji: '🗡️', hp: 102, atk: 14, def: 5, cresce: { hp: 12, atk: 2.6, def: 1.1 }, perk: '25% de chance de crítico' },
+    clerigo: { emoji: '✨', hp: 110, atk: 11, def: 7, cresce: { hp: 12.5, atk: 2.15, def: 1.3 }, perk: 'Resistente; Luz Sagrada cura e fere' }
 }
 
 // [id, nome, preço, bônus]
@@ -36,6 +36,25 @@ const MONSTROS = [
 ]
 export const BOSS = ['Hidra', '🐲', 900, 78, 40, 900, 2000]
 
+// Acessórios: vêm dos baús. Bônus em porcentagem sobre os atributos.
+export const RARIDADES = { comum: '⚪', raro: '🔵', epico: '🟣', lendario: '🟡' }
+export const ACESSORIOS = {
+    anel_cobre: { nome: 'Anel de Cobre', raridade: 'comum', atk: 0.03 },
+    colar_osso: { nome: 'Colar de Osso', raridade: 'comum', def: 0.04 },
+    anel_prata: { nome: 'Anel de Prata', raridade: 'raro', atk: 0.06, hp: 0.03 },
+    amuleto_sorte: { nome: 'Amuleto da Sorte', raridade: 'raro', crit: 0.06 },
+    olho_dragao: { nome: 'Olho de Dragão', raridade: 'epico', atk: 0.10, crit: 0.03 },
+    manto_sombras: { nome: 'Manto das Sombras', raridade: 'epico', def: 0.10, hp: 0.06 },
+    coroa_monarca: { nome: 'Coroa do Monarca', raridade: 'lendario', atk: 0.15, hp: 0.12 },
+    asas_monarca: { nome: 'Asas da Monarca', raridade: 'lendario', def: 0.14, crit: 0.08 }
+}
+export const descreverAcessorio = (id) => {
+    const a = ACESSORIOS[id]
+    if (!a) return '—'
+    const b = [a.atk && `+${a.atk * 100}% ⚔️`, a.def && `+${a.def * 100}% 🛡️`, a.hp && `+${a.hp * 100}% ❤️`, a.crit && `+${a.crit * 100}% crítico`].filter(Boolean)
+    return `${RARIDADES[a.raridade]} ${a.nome} (${b.join(', ')})`
+}
+
 export const xpParaProximo = (nivel) => Math.floor(50 * nivel ** 1.5)
 
 export function statsDe(h) {
@@ -43,15 +62,20 @@ export function statsDe(h) {
     const n = h.nivel - 1
     const arma = ARMAS.find((a) => a[0] === h.arma)?.[3] ?? 0
     const arm = ARMADURAS.find((a) => a[0] === h.armadura)?.[3] ?? 0
+    const ac = ACESSORIOS[h.acessorio] ?? {}
     return {
-        hpMax: Math.round(c.hp + c.cresce.hp * n),
-        atk: Math.round(c.atk + c.cresce.atk * n + arma),
-        def: Math.round(c.def + c.cresce.def * n + arm)
+        hpMax: Math.round((c.hp + c.cresce.hp * n) * (1 + (ac.hp ?? 0))),
+        atk: Math.round((c.atk + c.cresce.atk * n + arma) * (1 + (ac.atk ?? 0))),
+        def: Math.round((c.def + c.cresce.def * n + arm) * (1 + (ac.def ?? 0))),
+        crit: (h.classe === 'ladino' ? 0.25 : 0.08) + (ac.crit ?? 0)
     }
 }
 
 const REGEN_MS = 20_000 // 1 HP a cada 20s
-// Devolve o herói com o HP já regenerado pelo tempo que passou
+export const ENERGIA_MAX = 15
+export const ENERGIA_MS = 10 * 60_000 // 1 de energia a cada 10 min
+
+// Devolve o herói com HP e energia já regenerados pelo tempo que passou
 export function carregarHeroi(usuario) {
     const h = buscarHeroi(usuario)
     if (!h) return undefined
@@ -59,8 +83,44 @@ export function carregarHeroi(usuario) {
     const agora = Date.now()
     h.hp = Math.min(hpMax, h.hp + Math.floor((agora - h.hp_ts) / REGEN_MS))
     h.hp_ts = agora
+    if (!h.energia_ts) h.energia_ts = agora
+    const ganhos = Math.floor((agora - h.energia_ts) / ENERGIA_MS)
+    if (h.energia >= ENERGIA_MAX) h.energia_ts = agora
+    else if (ganhos > 0) {
+        h.energia = Math.min(ENERGIA_MAX, h.energia + ganhos)
+        h.energia_ts = h.energia >= ENERGIA_MAX ? agora : h.energia_ts + ganhos * ENERGIA_MS
+    }
     return h
 }
+
+// Gasta energia (salva depois com guardar). Retorna false se não tem.
+export function gastarEnergia(h, qtd) {
+    if (h.energia < qtd) return false
+    if (h.energia >= ENERGIA_MAX) h.energia_ts = Date.now()
+    h.energia -= qtd
+    return true
+}
+export const tempoProximaEnergia = (h) => Math.max(0, Math.ceil((h.energia_ts + ENERGIA_MS - Date.now()) / 1000))
+
+// Bônus do clã: +2% por nível do clã acima do 1 (máx. +18%)
+export const nivelDoClan = (xp) => Math.min(10, Math.floor(Math.sqrt(xp / 150)) + 1)
+export function bonusDoClan(usuario) {
+    const c = clanDe(usuario)
+    return c ? (nivelDoClan(c.xp) - 1) * 0.02 : 0
+}
+
+// Dá moedas e XP de uma vitória (com bônus do clã) e alimenta o XP do clã. Retorna o que foi dado.
+export function recompensar(h, { xp = 0, moedas = 0, xpClan = 0 }) {
+    const bonus = 1 + bonusDoClan(h.usuario)
+    const ganhoXp = Math.round(xp * bonus)
+    const ganhoMoedas = Math.round(moedas * bonus)
+    const subiu = ganharXpHeroi(h, ganhoXp)
+    if (ganhoMoedas) mudarMoedas(h.usuario, ganhoMoedas)
+    if (xpClan) xpProClan(h.usuario, xpClan)
+    return { xp: ganhoXp, moedas: ganhoMoedas, subiu, bonus }
+}
+
+export const pocoesDe = (usuario) => quantidadeDoItem(usuario, 'pocao')
 
 export function monstroPara(nivel, rnd = Math.random) {
     const faixa = Math.min(MONSTROS.length - 1, Math.floor((nivel - 1) / 2))

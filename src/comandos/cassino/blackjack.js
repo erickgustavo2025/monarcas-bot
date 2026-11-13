@@ -53,6 +53,7 @@ export default {
         if (aposta > u.moedas) return ctx.responder(`💸 Você só tem ${formatarMoedas(u.moedas)}.`)
 
         mudarMoedas(ctx.usuarioId, -aposta)
+        await ctx.progredir('aposta')
         const m = { aposta, jogador: [comprar(), comprar()], dealer: [comprar(), comprar()], inicio: Date.now() }
         mesas.set(chave(ctx), m)
 

@@ -32,6 +32,7 @@ export default {
 
         const delta = aposta * multiplicador - aposta
         mudarMoedas(ctx.usuarioId, delta)
+        await ctx.progredir('aposta')
         await ctx.responder(`🎡 *ROLETA*\n\nCaiu: ${EMOJI[cor]} *${numero}*\n\n${multiplicador ? `🎉 Ganhou ${multiplicador}x! +${formatarMoedas(delta)}` : `😢 Perdeu ${formatarMoedas(aposta)}`}\n💰 Saldo: ${formatarMoedas(u.moedas + delta)}`)
     }
 }

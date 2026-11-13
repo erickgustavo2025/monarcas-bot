@@ -39,17 +39,21 @@ db.exec(`
 `)
 
 // Migração: colunas novas em bancos criados antes (não perde nada do que já existe)
-const colunas = db.prepare('PRAGMA table_info(usuarios)').all().map((c) => c.name)
-const novas = {
+function migrar(tabela, novas) {
+    const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name)
+    for (const [coluna, tipo] of Object.entries(novas)) {
+        if (!colunas.includes(coluna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${tipo}`)
+    }
+}
+migrar('usuarios', {
     xp: 'INTEGER NOT NULL DEFAULT 0',
     bio: "TEXT NOT NULL DEFAULT ''",
     escudo_ate: 'INTEGER NOT NULL DEFAULT 0',
     banco: 'INTEGER NOT NULL DEFAULT 0',
-    rendimento_em: 'INTEGER NOT NULL DEFAULT 0'
-}
-for (const [coluna, tipo] of Object.entries(novas)) {
-    if (!colunas.includes(coluna)) db.exec(`ALTER TABLE usuarios ADD COLUMN ${coluna} ${tipo}`)
-}
+    rendimento_em: 'INTEGER NOT NULL DEFAULT 0',
+    sequencia: 'INTEGER NOT NULL DEFAULT 0', // dias seguidos de !daily
+    assaltado_em: 'INTEGER NOT NULL DEFAULT 0' // proteção depois de ser roubado
+})
 
 function transacao(fn) {
     db.exec('BEGIN IMMEDIATE')
@@ -261,12 +265,25 @@ db.exec(`
         derrotas INTEGER NOT NULL DEFAULT 0
     );
 `)
+migrar('herois', {
+    rating: 'INTEGER NOT NULL DEFAULT 1000', // ranking PvP (Elo)
+    pvp_v: 'INTEGER NOT NULL DEFAULT 0',
+    pvp_d: 'INTEGER NOT NULL DEFAULT 0',
+    capitulo: 'INTEGER NOT NULL DEFAULT 1', // modo história
+    fase: 'INTEGER NOT NULL DEFAULT 1',
+    ciclo: 'INTEGER NOT NULL DEFAULT 0', // Novo Jogo+ (quantas vezes zerou)
+    energia: 'INTEGER NOT NULL DEFAULT 15',
+    energia_ts: 'INTEGER NOT NULL DEFAULT 0',
+    acessorio: "TEXT NOT NULL DEFAULT ''"
+})
+const COLUNAS_HEROI = db.prepare('PRAGMA table_info(herois)').all().map((c) => c.name).filter((c) => c !== 'usuario')
 export const buscarHeroi = (usuario) => db.prepare('SELECT * FROM herois WHERE usuario = ?').get(usuario)
 export const criarHeroi = (usuario, classe, hp) =>
     db.prepare('INSERT INTO herois (usuario, classe, hp, hp_ts) VALUES (?, ?, ?, ?)').run(usuario, classe, hp, Date.now())
-export const salvarHeroi = (h) =>
-    db.prepare('UPDATE herois SET classe=?, nivel=?, xp=?, hp=?, hp_ts=?, arma=?, armadura=?, vitorias=?, derrotas=? WHERE usuario=?')
-        .run(h.classe, h.nivel, h.xp, h.hp, h.hp_ts, h.arma, h.armadura, h.vitorias, h.derrotas, h.usuario)
+const sqlSalvarHeroi = db.prepare(`UPDATE herois SET ${COLUNAS_HEROI.map((c) => `${c} = ?`).join(', ')} WHERE usuario = ?`)
+export const salvarHeroi = (h) => sqlSalvarHeroi.run(...COLUNAS_HEROI.map((c) => h[c]), h.usuario)
+export const topPvp = (limite = 10) =>
+    db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario WHERE h.pvp_v + h.pvp_d > 0 ORDER BY rating DESC LIMIT ?').all(limite)
 export const topHerois = (limite = 10) =>
     db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario ORDER BY nivel DESC, xp DESC LIMIT ?').all(limite)
 
@@ -299,3 +316,107 @@ export const atividadeDoGrupo = (grupo) =>
 export const rastreandoDesde = (grupo) => db.prepare('SELECT desde FROM rastreio WHERE grupo = ?').get(grupo)?.desde
 export const topAtivos = (grupo, limite = 10) =>
     db.prepare('SELECT usuario, total, ultima FROM atividade WHERE grupo = ? ORDER BY total DESC LIMIT ?').all(grupo, limite)
+
+// ---------- clãs ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS clas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        nome TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        tag TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        dono TEXT NOT NULL,
+        banco INTEGER NOT NULL DEFAULT 0 CHECK (banco >= 0),
+        xp INTEGER NOT NULL DEFAULT 0,
+        criado_em INTEGER NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS clan_membros (
+        usuario TEXT PRIMARY KEY,
+        clan INTEGER NOT NULL,
+        entrou_em INTEGER NOT NULL
+    );
+`)
+export const clanDe = (usuario) =>
+    db.prepare('SELECT c.* FROM clan_membros m JOIN clas c ON c.id = m.clan WHERE m.usuario = ?').get(usuario)
+export const buscarClan = (texto) => db.prepare('SELECT * FROM clas WHERE nome = ? OR tag = ?').get(texto, texto)
+export const membrosDoClan = (clan) =>
+    db.prepare('SELECT m.usuario, m.entrou_em, u.nome FROM clan_membros m LEFT JOIN usuarios u ON u.id = m.usuario WHERE m.clan = ? ORDER BY m.entrou_em').all(clan)
+export function criarClan(dono, nome, tag, custo) {
+    return transacao(() => {
+        if (sqlMudar.run(-custo, dono, -custo).changes !== 1) return null
+        const { lastInsertRowid } = db.prepare('INSERT INTO clas (nome, tag, dono, criado_em) VALUES (?, ?, ?, ?)').run(nome, tag, dono, Date.now())
+        db.prepare('INSERT INTO clan_membros (usuario, clan, entrou_em) VALUES (?, ?, ?)').run(dono, Number(lastInsertRowid), Date.now())
+        return Number(lastInsertRowid)
+    })
+}
+export const entrarNoClan = (usuario, clan) =>
+    db.prepare('INSERT OR IGNORE INTO clan_membros (usuario, clan, entrou_em) VALUES (?, ?, ?)').run(usuario, clan, Date.now()).changes === 1
+export const sairDoClan = (usuario) => db.prepare('DELETE FROM clan_membros WHERE usuario = ?').run(usuario).changes === 1
+export function dissolverClan(clan) {
+    transacao(() => {
+        db.prepare('DELETE FROM clan_membros WHERE clan = ?').run(clan)
+        db.prepare('DELETE FROM clas WHERE id = ?').run(clan)
+    })
+}
+export const passarLideranca = (clan, novoDono) => db.prepare('UPDATE clas SET dono = ? WHERE id = ?').run(novoDono, clan)
+export function depositarNoClan(usuario, clan, valor) {
+    return transacao(() => {
+        if (sqlMudar.run(-valor, usuario, -valor).changes !== 1) return false
+        db.prepare('UPDATE clas SET banco = banco + ? WHERE id = ?').run(valor, clan)
+        return true
+    })
+}
+export function sacarDoClan(usuario, clan, valor) {
+    return transacao(() => {
+        if (db.prepare('UPDATE clas SET banco = banco - ? WHERE id = ? AND banco >= ?').run(valor, clan, valor).changes !== 1) return false
+        sqlMudar.run(valor, usuario, valor)
+        return true
+    })
+}
+export const xpProClan = (usuario, xp) =>
+    db.prepare('UPDATE clas SET xp = xp + ? WHERE id = (SELECT clan FROM clan_membros WHERE usuario = ?)').run(xp, usuario)
+export const topClans = (limite = 10) =>
+    db.prepare('SELECT c.*, (SELECT COUNT(*) FROM clan_membros m WHERE m.clan = c.id) AS membros FROM clas c ORDER BY xp DESC LIMIT ?').all(limite)
+
+// ---------- missões diárias ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS missoes (
+        usuario TEXT NOT NULL,
+        dia TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        alvo INTEGER NOT NULL,
+        progresso INTEGER NOT NULL DEFAULT 0,
+        recompensa INTEGER NOT NULL,
+        concluida INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (usuario, dia, tipo)
+    );
+`)
+export const missoesDoDia = (usuario, dia) => db.prepare('SELECT * FROM missoes WHERE usuario = ? AND dia = ? ORDER BY rowid').all(usuario, dia)
+export const criarMissao = (usuario, dia, tipo, alvo, recompensa) =>
+    db.prepare('INSERT OR IGNORE INTO missoes (usuario, dia, tipo, alvo, recompensa) VALUES (?, ?, ?, ?, ?)').run(usuario, dia, tipo, alvo, recompensa)
+// Avança e devolve a missão se ela acabou de ser concluída (só uma vez)
+export function avancarMissao(usuario, dia, tipo, qtd) {
+    return transacao(() => {
+        const m = db.prepare('SELECT * FROM missoes WHERE usuario = ? AND dia = ? AND tipo = ? AND concluida = 0').get(usuario, dia, tipo)
+        if (!m) return null
+        const progresso = Math.min(m.alvo, m.progresso + qtd)
+        const concluiu = progresso >= m.alvo
+        db.prepare('UPDATE missoes SET progresso = ?, concluida = ? WHERE usuario = ? AND dia = ? AND tipo = ?').run(progresso, concluiu ? 1 : 0, usuario, dia, tipo)
+        if (concluiu) sqlMudar.run(m.recompensa, usuario, m.recompensa)
+        return concluiu ? { ...m, progresso } : null
+    })
+}
+
+// ---------- conquistas ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS conquistas (
+        usuario TEXT NOT NULL,
+        id TEXT NOT NULL,
+        quando INTEGER NOT NULL,
+        PRIMARY KEY (usuario, id)
+    );
+`)
+export const conquistasDe = (usuario) => db.prepare('SELECT id, quando FROM conquistas WHERE usuario = ? ORDER BY quando').all(usuario)
+export const darConquista = (usuario, id) =>
+    db.prepare('INSERT OR IGNORE INTO conquistas (usuario, id, quando) VALUES (?, ?, ?)').run(usuario, id, Date.now()).changes === 1
+export const contarVitoriasPvp = (usuario) => buscarHeroi(usuario)?.pvp_v ?? 0
+export const definirSequencia = (id, seq) => db.prepare('UPDATE usuarios SET sequencia = ? WHERE id = ?').run(seq, id)
+export const marcarAssaltado = (id) => db.prepare('UPDATE usuarios SET assaltado_em = ? WHERE id = ?').run(Date.now(), id)

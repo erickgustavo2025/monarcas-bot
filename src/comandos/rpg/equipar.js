@@ -1,16 +1,26 @@
-import { acharEquip, carregarHeroi, guardar, ARMAS, ARMADURAS } from '../../rpg.js'
-import { obterUsuario, mudarMoedas } from '../../banco.js'
+import { acharEquip, carregarHeroi, guardar, ARMAS, ARMADURAS, ACESSORIOS, descreverAcessorio } from '../../rpg.js'
+import { obterUsuario, mudarMoedas, tirarItem, darItem } from '../../banco.js'
 import { formatarMoedas } from '../../util.js'
 
 export default {
     nome: 'equipar',
     apelidos: ['comprarrpg', 'equip'],
-    descricao: 'Compra e equipa uma arma ou armadura do ferreiro (a antiga é substituída)',
+    descricao: 'Compra e equipa arma/armadura do ferreiro, ou equipa um acessório que você tem na mochila (o antigo volta pra mochila)',
     uso: 'equipar item',
     cooldown: 5,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        const pedido = ctx.args.join('_').toLowerCase()
+        const acessorio = Object.keys(ACESSORIOS).find((id) => id === pedido || ACESSORIOS[id].nome.toLowerCase().replace(/\s+/g, '_') === pedido)
+        if (acessorio) {
+            if (h.acessorio === acessorio) return ctx.responder('💍 Você já está usando esse acessório.')
+            if (!tirarItem(ctx.usuarioId, acessorio, 1)) return ctx.responder('💍 Você não tem esse acessório na mochila. Eles saem dos baús (*!bau*).')
+            if (h.acessorio) darItem(ctx.usuarioId, h.acessorio, 1)
+            h.acessorio = acessorio
+            guardar(h)
+            return ctx.responder(`💍 Equipado: ${descreverAcessorio(acessorio)}`)
+        }
         const e = acharEquip(ctx.args.join(' '))
         if (!e) return ctx.responder(`⚒️ Não achei esse item. Veja a lista em *${ctx.config.prefixo}lojarpg*.`)
 

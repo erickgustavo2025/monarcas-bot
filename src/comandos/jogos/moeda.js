@@ -34,6 +34,7 @@ export default {
         const ganhou = escolha === resultado
         const delta = ganhou ? aposta : -aposta
         mudarMoedas(ctx.usuarioId, delta)
+        await ctx.progredir('aposta')
 
         await ctx.responder([
             `🪙 Deu *${LADOS[resultado]}*!`,

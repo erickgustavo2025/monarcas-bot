@@ -31,5 +31,6 @@ export default {
             `+${formatarMoedas(ganho)}`,
             `💰 Saldo: ${formatarMoedas(u.moedas + ganho)}`
         ].join('\n'))
+        await ctx.progredir('trabalho')
     }
 }

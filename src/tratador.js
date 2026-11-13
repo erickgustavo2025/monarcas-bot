@@ -6,6 +6,8 @@ import { desembrulhar } from './mensagem.js'
 import { metadados, ehAdmin, botEhAdmin, idsDoBot, acharParticipante, jidsMencionados, resolverAlvos, textoMencao, esquecerGrupo } from './grupo.js'
 import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos, registrarAtividade } from './banco.js'
 import { lerLista, semAcento } from './listas.js'
+import { progredir } from './missoes.js'
+import { checarConquistas } from './conquistas.js'
 
 const LIMITE_AVISOS = 3
 const LINK_CONVITE = /chat\.whatsapp\.com\/[A-Za-z0-9]{10,}/i
@@ -47,6 +49,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             // ---- grupo ----
             grupo: () => (ehGrupo ? metadados(sock, jid) : undefined),
             esquecerGrupo: () => esquecerGrupo(jid),
+            // missões diárias: os comandos chamam quando o jogador cumpre algo de verdade
+            progredir: async (tipo, qtd = 1) => { for (const msg of progredir(ctx.usuarioId, tipo, qtd)) await enviar(msg) },
             souAdmin: async () => ehGrupo && ehAdmin(await metadados(sock, jid), ctx.idsDoUsuario),
             // membros do grupo, sem contar o próprio bot (pra sorteios e brincadeiras)
             membros: async () => {
@@ -190,6 +194,9 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         obterUsuario(ctx.usuarioId, ctx.nome)
         const { subiu, nivel } = ganharXp(ctx.usuarioId, sortear(3, 8))
         if (subiu) await ctx.enviar(`🆙 *${ctx.nome}* subiu pro *nível ${nivel}*! 🎉`)
+        try {
+            for (const msg of checarConquistas(ctx.usuarioId)) await ctx.enviar(msg)
+        } catch (erro) { console.error('Erro nas conquistas:', erro) }
     }
 
     // usado nos testes automáticos

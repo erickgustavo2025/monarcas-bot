@@ -21,6 +21,7 @@ export default {
         const premio = vencedor ? PREMIOS[vencedor] : 0
 
         mudarMoedas(ctx.usuarioId, premio - CUSTO)
+        await ctx.progredir('aposta')
         await ctx.responder(`🎟️ *RASPADINHA*\n\n${celulas.slice(0, 3).join(' ')}\n${celulas.slice(3).join(' ')}\n\n${premio ? `🎉 Três ${vencedor}! Prêmio de ${formatarMoedas(premio)}` : '😢 Nada dessa vez.'}\n👛 Saldo: ${formatarMoedas(u.moedas + premio - CUSTO)}`)
     }
 }
