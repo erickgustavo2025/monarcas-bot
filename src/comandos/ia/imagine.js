@@ -1,3 +1,6 @@
+import { ehDono } from '../../dono.js'
+import { gpuPronta, solicitarImagem } from '../../gpu.js'
+
 // O Pollinations (gratuito) só aceita 1 imagem a cada 45s por conexão de internet: esse limite vale pro
 // BOT INTEIRO. Então os pedidos entram numa fila e são feitos um por vez, e a imagem chega sozinha
 // quando chega a vez de cada um.
@@ -74,6 +77,16 @@ export default {
         const prompt = ctx.texto.replace(/^\S+\s*/, '').trim()
         if (!prompt) return ctx.responder(`🎨 Descreva a imagem: *${ctx.config.prefixo}imagine um gato astronauta na lua*`)
         if (prompt.length > 200) return ctx.responder('🎨 Descrição grande demais (máx. 200 caracteres).')
+        // GPU do Kaggle ligada: o dono gera com o Juggernaut (sem filtro, por isso só o dono). Os outros seguem no Pollinations.
+        if (gpuPronta() && ehDono(ctx)) {
+            ctx.reagir('🎨').catch(() => {})
+            try {
+                const jpeg = await solicitarImagem(prompt)
+                return ctx.responder({ image: jpeg, caption: `🎨 _${prompt}_` })
+            } catch (erro) {
+                return ctx.responder(`🎨 A GPU não conseguiu: ${erro.message}.`)
+            }
+        }
         if (fila.some((i) => i.usuarioId === ctx.usuarioId)) return ctx.responder('🎨 Você já tem uma imagem na fila. Espera ela sair antes de pedir outra!')
         if (fila.length >= MAX_FILA) return ctx.responder(`🎨 A fila de imagens está cheia (${MAX_FILA} pedidos). Tenta de novo daqui a pouco.`)
 

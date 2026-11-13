@@ -7,12 +7,30 @@ import { criarTratador } from './src/tratador.js'
 import { registrarEventos } from './src/eventos.js'
 import { iniciarLembretes } from './src/lembretes.js'
 import { metadadosParaBaileys, aquecerGrupos } from './src/grupo.js'
+import { desligarGpu, matarTudoSincrono, gpuAtiva } from './src/gpu.js'
+import { codigoDono, temDono } from './src/dono.js'
 
 // chaves e segredos ficam no .env (que não vai pro Git)
 try { process.loadEnvFile() } catch { /* sem .env: a IA fica desligada, o resto funciona */ }
 
 const logger = pino({ level: 'silent' })
+
+// Quando o bot encerrar (Ctrl+C, fechar o terminal, kill), a GPU do Kaggle é desligada junto.
+let encerrando = false
+async function encerrar(sinal) {
+    if (encerrando) return
+    encerrando = true
+    if (gpuAtiva()) {
+        console.log(`\n${sinal}: desligando a GPU do Kaggle antes de sair...`)
+        await Promise.race([desligarGpu('o bot foi encerrado'), new Promise((r) => setTimeout(r, 8000))])
+    }
+    matarTudoSincrono()
+    process.exit(0)
+}
+for (const sinal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sinal, () => encerrar(sinal))
+process.on('exit', matarTudoSincrono)
 const registro = await carregarComandos()
+console.log(temDono() ? '👑 Dono já definido. Para adicionar outro dono, mande no WhatsApp:' : '👑 Ainda não há dono. Para virar dono, mande no WhatsApp:', `!dono ${codigoDono}`)
 console.log(`${registro.lista.length} comandos carregados:`, registro.lista.map((c) => c.nome).join(', '))
 
 async function conectar() {
