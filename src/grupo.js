@@ -1,4 +1,5 @@
 import { normalizar, idsDoRemetente } from './identidade.js'
+import { contextInfoDe } from './mensagem.js'
 
 const VALIDADE_CACHE = 60_000
 const cache = new Map() // jid do grupo -> { meta, ate }
@@ -34,7 +35,7 @@ export const botEhAdmin = (sock, meta) => ehAdmin(meta, idsDoBot(sock))
 
 // Quem foi mencionado na mensagem (@fulano). Se ninguém, usa quem foi respondido.
 export function jidsMencionados(m) {
-    const info = m.message?.extendedTextMessage?.contextInfo
+    const info = contextInfoDe(m.message)
     const mencionados = info?.mentionedJid ?? []
     if (mencionados.length) return mencionados
     return info?.participant ? [info.participant] : []

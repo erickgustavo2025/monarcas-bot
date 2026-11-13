@@ -183,3 +183,23 @@ export const avisosDe = (grupo, usuario) =>
     db.prepare('SELECT total FROM avisos WHERE grupo = ? AND usuario = ?').get(grupo, usuario)?.total ?? 0
 export const limparAvisos = (grupo, usuario) =>
     db.prepare('DELETE FROM avisos WHERE grupo = ? AND usuario = ?').run(grupo, usuario)
+
+// ---------- lembretes ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS lembretes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        jid TEXT NOT NULL,
+        usuario TEXT NOT NULL,
+        mencao TEXT NOT NULL,
+        quando INTEGER NOT NULL,
+        texto TEXT NOT NULL
+    );
+`)
+export const criarLembrete = ({ jid, usuario, mencao, quando, texto }) =>
+    db.prepare('INSERT INTO lembretes (jid, usuario, mencao, quando, texto) VALUES (?, ?, ?, ?, ?)').run(jid, usuario, mencao, quando, texto)
+export const lembretesDe = (usuario) =>
+    db.prepare('SELECT * FROM lembretes WHERE usuario = ? ORDER BY quando').all(usuario)
+export const apagarLembretesDe = (usuario) => db.prepare('DELETE FROM lembretes WHERE usuario = ?').run(usuario)
+export const lembretesVencidos = (agora = Date.now()) =>
+    db.prepare('SELECT * FROM lembretes WHERE quando <= ? ORDER BY quando LIMIT 20').all(agora)
+export const apagarLembrete = (id) => db.prepare('DELETE FROM lembretes WHERE id = ?').run(id)

@@ -22,7 +22,7 @@ export default {
         }
 
         const pedido = ctx.args[0]?.toLowerCase()
-        const modo = pedido in MODOS ? pedido : 'achatar'
+        const modo = Object.hasOwn(MODOS, pedido ?? '') ? pedido : 'achatar'
 
         const midia = await ctx.baixar(alvo)
         const figurinha = alvo.tipo === 'videoMessage'

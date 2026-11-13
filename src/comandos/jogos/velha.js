@@ -1,0 +1,71 @@
+import { escolher } from '../../util.js'
+
+// jogo da velha entre dois membros do grupo. Estado em memória (some se o bot reiniciar).
+const partidas = new Map() // jid do grupo -> partida
+const LINHAS = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]
+const NUMS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣']
+const TEMPO_MAX = 10 * 60 * 1000
+
+const desenhar = (tab) => [0, 3, 6].map((i) => tab.slice(i, i + 3).map((c, k) => c ?? NUMS[i + k]).join(' ')).join('\n')
+const vencedor = (tab) => LINHAS.find(([a, b, c]) => tab[a] && tab[a] === tab[b] && tab[a] === tab[c])
+
+export default {
+    nome: 'velha',
+    apelidos: ['jogodavelha', 'ttt'],
+    descricao: 'Jogo da velha com outra pessoa. Marca o adversário; ele aceita jogando. Use "velha parar" pra cancelar',
+    uso: 'velha @pessoa',
+    soGrupo: true,
+    cooldown: 5,
+
+    async executar(ctx) {
+        const atual = partidas.get(ctx.jid)
+        if (ctx.args[0]?.toLowerCase() === 'parar') {
+            if (!atual) return ctx.responder('Não tem partida rolando.')
+            partidas.delete(ctx.jid)
+            return ctx.responder('🛑 Partida cancelada.')
+        }
+        if (atual && Date.now() - atual.inicio < TEMPO_MAX) return ctx.responder('🎮 Já tem uma partida rolando nesse grupo! Use *!velha parar* pra cancelar.')
+
+        const [alvo] = await ctx.alvos()
+        if (!alvo) return ctx.responder(`⭕ Marque com quem quer jogar: *${ctx.config.prefixo}velha @pessoa*`)
+        if (alvo.usuarioId === ctx.usuarioId) return ctx.responder('🤨 Marca outra pessoa.')
+
+        const eu = ctx.m.key.participant
+        const partida = {
+            tab: Array(9).fill(null), inicio: Date.now(),
+            jogadores: [{ id: ctx.usuarioId, jid: eu, marca: '❌' }, { id: alvo.usuarioId, jid: alvo.jid, marca: '⭕' }],
+            vez: escolher([0, 1])
+        }
+        partidas.set(ctx.jid, partida)
+        const j = partida.jogadores[partida.vez]
+        await ctx.responder({ text: `🎮 *JOGO DA VELHA*\n${ctx.textoMencao(partida.jogadores[0].jid)} ❌  x  ⭕ ${ctx.textoMencao(alvo.jid)}\n\n${desenhar(partida.tab)}\n\nComeça ${ctx.textoMencao(j.jid)} ${j.marca}. Manda o número da casa (1-9).`, mentions: partida.jogadores.map((x) => x.jid) })
+    },
+
+    // lê mensagens "1" a "9" de quem está jogando
+    async escutar(ctx) {
+        const partida = partidas.get(ctx.jid)
+        if (!partida || !/^[1-9]$/.test(ctx.texto)) return false
+        if (Date.now() - partida.inicio > TEMPO_MAX) { partidas.delete(ctx.jid); return false }
+
+        const j = partida.jogadores[partida.vez]
+        if (j.id !== ctx.usuarioId) return false
+        const casa = Number(ctx.texto) - 1
+        if (partida.tab[casa]) { await ctx.responder('Essa casa já está ocupada, escolhe outra.'); return true }
+
+        partida.tab[casa] = j.marca
+        const menc = partida.jogadores.map((x) => x.jid)
+        const linha = vencedor(partida.tab)
+        if (linha) {
+            partidas.delete(ctx.jid)
+            await ctx.responder({ text: `🏆 ${ctx.textoMencao(j.jid)} ${j.marca} *VENCEU!*\n\n${desenhar(partida.tab)}`, mentions: menc })
+        } else if (partida.tab.every(Boolean)) {
+            partidas.delete(ctx.jid)
+            await ctx.responder(`🤝 *Deu velha!* Empate.\n\n${desenhar(partida.tab)}`)
+        } else {
+            partida.vez = 1 - partida.vez
+            const prox = partida.jogadores[partida.vez]
+            await ctx.responder({ text: `${desenhar(partida.tab)}\n\nVez de ${ctx.textoMencao(prox.jid)} ${prox.marca}`, mentions: menc })
+        }
+        return true
+    }
+}

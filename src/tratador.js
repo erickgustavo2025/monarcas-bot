@@ -2,7 +2,8 @@ import { config, categorias } from './config.js'
 import { idDoRemetente, idsDoRemetente } from './identidade.js'
 import { formatarTempo, sortear } from './util.js'
 import { localizarMidia, baixarMidia } from './midia.js'
-import { metadados, ehAdmin, botEhAdmin, jidsMencionados, resolverAlvos, textoMencao, esquecerGrupo } from './grupo.js'
+import { desembrulhar } from './mensagem.js'
+import { metadados, ehAdmin, botEhAdmin, idsDoBot, acharParticipante, jidsMencionados, resolverAlvos, textoMencao, esquecerGrupo } from './grupo.js'
 import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos } from './banco.js'
 
 const LIMITE_AVISOS = 3
@@ -46,6 +47,12 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             grupo: () => (ehGrupo ? metadados(sock, jid) : undefined),
             esquecerGrupo: () => esquecerGrupo(jid),
             souAdmin: async () => ehGrupo && ehAdmin(await metadados(sock, jid), ctx.idsDoUsuario),
+            // membros do grupo, sem contar o próprio bot (pra sorteios e brincadeiras)
+            membros: async () => {
+                const meta = await metadados(sock, jid)
+                const eu = acharParticipante(meta, idsDoBot(sock))
+                return meta.participants.filter((p) => p !== eu)
+            },
             alvos: async () => resolverAlvos(ehGrupo ? await metadados(sock, jid) : undefined, jidsMencionados(m))
         }
         return ctx
@@ -85,8 +92,9 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         if (cmd.botAdmin && !botEhAdmin(sock, meta)) return '🤖 Preciso ser *admin* do grupo pra fazer isso. Me promove aí!'
     }
 
-    return async function tratar(m) {
+    async function tratar(m) {
         if (m.key.fromMe || !m.message) return
+        m.message = desembrulhar(m.message)
 
         let texto = extrairTexto(m.message).trim()
         if (!texto) return
@@ -138,4 +146,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         const { subiu, nivel } = ganharXp(ctx.usuarioId, sortear(3, 8))
         if (subiu) await ctx.enviar(`🆙 *${ctx.nome}* subiu pro *nível ${nivel}*! 🎉`)
     }
+
+    // usado nos testes automáticos
+    tratar.limparCooldowns = () => cooldowns.clear()
+    return tratar
 }

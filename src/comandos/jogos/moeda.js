@@ -18,7 +18,7 @@ export default {
         // sem aposta: só joga a moeda
         if (!escolha) return ctx.responder(`🪙 Deu *${LADOS[resultado]}*!`)
 
-        if (!LADOS[escolha] || !quantia) {
+        if (!Object.hasOwn(LADOS, escolha) || !quantia) {
             return ctx.responder(`🪙 Pra apostar: *${ctx.config.prefixo}moeda cara 100* (ou *coroa*, ou *tudo*).`)
         }
 

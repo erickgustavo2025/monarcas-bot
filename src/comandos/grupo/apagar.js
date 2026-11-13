@@ -1,3 +1,5 @@
+import { contextInfoDe } from '../../mensagem.js'
+
 export default {
     nome: 'apagar',
     apelidos: ['del', 'delete'],
@@ -6,7 +8,7 @@ export default {
     botAdmin: true,
 
     async executar(ctx) {
-        const info = ctx.m.message?.extendedTextMessage?.contextInfo
+        const info = contextInfoDe(ctx.m.message)
         if (!info?.stanzaId) return ctx.responder(`🗑️ Responde a mensagem que quer apagar com *${ctx.config.prefixo}apagar*.`)
         await ctx.sock.sendMessage(ctx.jid, {
             delete: { remoteJid: ctx.jid, fromMe: false, id: info.stanzaId, participant: info.participant }

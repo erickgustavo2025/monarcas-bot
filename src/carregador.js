@@ -13,20 +13,22 @@ export async function carregarComandos() {
     const arquivos = await readdir(pastaComandos, { recursive: true })
     for (const arquivo of arquivos.filter((a) => a.endsWith('.js')).sort()) {
         const modulo = await import(pathToFileURL(path.join(pastaComandos, arquivo)).href)
-        const cmd = modulo.default
-        if (!cmd?.nome || typeof cmd.executar !== 'function') {
-            console.warn('Comando ignorado (formato inválido):', arquivo)
-            continue
-        }
-        // categoria = nome da pasta
-        cmd.categoria = path.dirname(arquivo)
-        cmd.apelidos ??= []
+        // um arquivo pode exportar um comando (default) e outros parecidos em `extras`
+        for (const cmd of [modulo.default, ...(modulo.extras ?? [])]) {
+            if (!cmd?.nome || typeof cmd.executar !== 'function') {
+                console.warn('Comando ignorado (formato inválido):', arquivo)
+                continue
+            }
+            // categoria = nome da pasta
+            cmd.categoria = path.dirname(arquivo)
+            cmd.apelidos ??= []
 
-        for (const nome of [cmd.nome, ...cmd.apelidos]) {
-            if (comandos.has(nome)) console.warn('Nome de comando repetido:', nome)
-            comandos.set(nome, cmd)
+            for (const nome of [cmd.nome, ...cmd.apelidos]) {
+                if (comandos.has(nome)) console.warn('Nome de comando repetido:', nome)
+                comandos.set(nome, cmd)
+            }
+            lista.push(cmd)
         }
-        lista.push(cmd)
     }
     return { comandos, lista }
 }
