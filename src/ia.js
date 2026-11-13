@@ -7,7 +7,7 @@ import { contextInfoDe } from './mensagem.js'
 import { hoje } from './missoes.js'
 
 export const LIMITE_DIARIO = 40 // perguntas por pessoa por dia
-export const LIMITE_PERGUNTA = 1500 // caracteres que a pessoa pode mandar numa pergunta
+export const LIMITE_PERGUNTA = 5000 // caracteres que a pessoa pode mandar numa pergunta
 const HISTORICO_MS = 6 * 3600_000 // o papo com a IA "esfria" depois de 6h
 export const CHANCE_PADRAO = 4 // % de chance de se intrometer numa mensagem
 const INTERVALO_INTROMETER = 8 * 60_000
