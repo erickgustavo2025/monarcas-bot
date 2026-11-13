@@ -93,6 +93,7 @@ const AJUDA = `kg — GPU gratuita do Kaggle pelo terminal
   cota                          mostra quanto de GPU você ainda tem na semana
   imagens "prompt 1" "prompt 2" gera imagens por IA na GPU e baixa pra dados/kaggle/
           [--arquivo prompts.txt] [--modelo stabilityai/sd-turbo] [--passos 2]
+          [--precisao fp16|bf16|fp32] [--tamanho 512] [--offload sim] [--guidance 0]  (modelos grandes: bf16, 1024, offload)
   rodar script.py [--sem-gpu]   roda qualquer script Python na nuvem e baixa o que ele salvar em /kaggle/working
   diagnostico                   confere se a sessão do Kaggle recebeu GPU e internet (rode depois de verificar o telefone)
   status | logs | baixar        acompanha ou busca o resultado do último trabalho ("imagens" ou "rodar")
@@ -117,8 +118,16 @@ else if (cmd === 'imagens') {
     if (prompts.length > 50) falhar('Máximo de 50 imagens por vez (o trabalho tem limite de tempo).')
     const modelo = flag('modelo', 'stabilityai/sd-turbo')
     if (!/^[\w.-]+\/[\w.-]+$/.test(modelo)) falhar('Nome de modelo inválido (use usuario/modelo do Hugging Face).')
+    const precisao = flag('precisao', 'fp16')
+    if (!['fp16', 'bf16', 'fp32'].includes(precisao)) falhar('Precisão inválida (use fp16, bf16 ou fp32).')
+    const tamanho = Number(flag('tamanho', 512))
+    if (!Number.isInteger(tamanho) || tamanho < 256 || tamanho > 1536 || tamanho % 64) falhar('Tamanho inválido (256 a 1536, múltiplo de 64).')
+    const guidance = Number(flag('guidance', 0))
+    if (!Number.isFinite(guidance) || guidance < 0 || guidance > 20) falhar('--guidance deve ser um número de 0 a 20.')
+    const offload = flag('offload', 'nao')
+    if (!['sim', 'nao'].includes(offload)) falhar('--offload aceita "sim" ou "nao".')
     const codigo = readFileSync(join(RAIZ, 'scripts/kaggle/template-imagens.py'), 'utf8')
-        .replaceAll('__PROMPTS__', () => JSON.stringify(prompts).replaceAll("'''", '"""')).replaceAll('__MODELO__', modelo).replaceAll('__PASSOS__', String(Number(flag('passos', 2)) || 2))
+        .replaceAll('__PROMPTS__', () => JSON.stringify(prompts).replaceAll("'''", '"""')).replaceAll('__MODELO__', modelo).replaceAll('__PASSOS__', String(Number(flag('passos', 2)) || 2)).replaceAll('__PRECISAO__', precisao).replaceAll('__TAMANHO__', String(tamanho)).replaceAll('__OFFLOAD__', offload).replaceAll('__GUIDANCE__', String(guidance))
     const preparado = preparar({ slug: 'monarcas-imagens', titulo: 'Monarcas Imagens', codigo })
     if (sem('simular')) console.log(`🧪 Simulação: arquivos prontos em ${preparado.dir} (nada foi enviado). ${prompts.length} prompt(s), modelo ${modelo}.`)
     else await executar(preparado, { timeout })
