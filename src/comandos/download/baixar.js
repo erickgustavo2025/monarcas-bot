@@ -1,10 +1,7 @@
 // Comandos de download. Todos passam pelo mesmo caminho: validar link -> reservar vaga -> info -> baixar -> enviar.
-import { validarLink, acharLink, buscarInfo, baixarMidia, buscarNoYoutube, mensagemDeErro, reservarVaga, liberarVaga, formatarDuracao, LIMITES } from '../../baixar.js'
-import { ehDono } from '../../dono.js'
+import { validarLink, acharLink, buscarNoYoutube, mensagemDeErro, LIMITES } from '../../baixar.js'
+import { baixarEEnviar } from '../../envioMidia.js'
 import { contextInfoDe } from '../../mensagem.js'
-
-const limparTitulo = (t) => String(t).replace(/[\n\r*_`~]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90)
-const mb = (b) => `${(b / 1024 / 1024).toFixed(1)} MB`
 
 // [nome, apelidos, tipo, plataformas aceitas (null = qualquer uma da lista), busca?, descrição]
 const DEFINICOES = [
@@ -46,7 +43,6 @@ const comandos = DEFINICOES.map(([nome, apelidos, tipoPadrao, plataformas, busca
         }
         if (!url && !busca) return ctx.responder(`🔗 Mande o link: *${ctx.config.prefixo}${nome} https://...* (ou responda uma mensagem que tenha o link).`)
 
-        let resultadoBusca
         if (url) {
             const v = validarLink(url)
             if (!v) return ctx.responder('🚫 Esse link não é de uma plataforma que eu aceito (YouTube, TikTok, Instagram, X, Facebook, Pinterest, SoundCloud, Reddit, Vimeo...).')
@@ -54,33 +50,15 @@ const comandos = DEFINICOES.map(([nome, apelidos, tipoPadrao, plataformas, busca
             url = v.url
         }
 
-        const bloqueio = reservarVaga(ctx.usuarioId, ehDono(ctx))
-        if (bloqueio) return ctx.responder(bloqueio)
-        ctx.reagir('⏳').catch(() => {})
-        try {
-            if (!url) {
-                resultadoBusca = (await buscarNoYoutube(args.join(' ').trim(), 1))[0]
-                if (!resultadoBusca) return ctx.responder('🔎 Não achei nada com esse nome.')
-                url = resultadoBusca.url
-            }
-            const info = await buscarInfo(url)
-            const midia = await baixarMidia(url, tipo, info)
-            const legenda = `${tipo === 'audio' ? '🎵' : '🎬'} *${limparTitulo(info.titulo)}*\n⏱️ ${formatarDuracao(info.duracao)}${info.canal ? ` · ${limparTitulo(info.canal)}` : ''} · ${mb(midia.bytes)}`
-            if (tipo === 'audio') {
-                await ctx.responder({ audio: midia.buffer, mimetype: 'audio/mpeg', fileName: `${limparTitulo(info.titulo)}.mp3` })
-                await ctx.responder(legenda)
-            } else if (midia.bytes <= 16 * 1024 * 1024) {
-                await ctx.responder({ video: midia.buffer, mimetype: 'video/mp4', caption: legenda })
-            } else {
-                // vídeo grande: o WhatsApp aceita melhor como documento
-                await ctx.responder({ document: midia.buffer, mimetype: 'video/mp4', fileName: `${limparTitulo(info.titulo)}.mp4`, caption: legenda })
-            }
-        } catch (erro) {
-            console.error(`Erro no ${nome}:`, erro.tipo ?? '', erro.message)
-            await ctx.responder(mensagemDeErro(erro))
-        } finally {
-            liberarVaga(ctx.usuarioId)
+        if (!url) {
+            // busca pelo nome: usa o primeiro resultado
+            ctx.reagir('🔎').catch(() => {})
+            let primeiro
+            try { primeiro = (await buscarNoYoutube(args.join(' ').trim(), 1))[0] } catch (erro) { return ctx.responder(mensagemDeErro(erro)) }
+            if (!primeiro) return ctx.responder('🔎 Não achei nada com esse nome.')
+            url = primeiro.url
         }
+        await baixarEEnviar(ctx, url, tipo, nome)
     }
 }))
 

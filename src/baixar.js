@@ -125,6 +125,33 @@ export async function buscarNoYoutube(termo, quantidade = 5) {
     return saida.trim().split('\n').filter(Boolean).map((l) => { const [titulo, duracao, canal, url] = l.split('\t'); return { titulo, duracao, canal, url } })
 }
 
+// Música: busca mais resultados e ordena pelos que parecem a faixa oficial (canal "- Topic", Official, VEVO,
+// "official audio"), tirando ao vivo, cover, remix, karaokê etc. (a menos que a pessoa tenha pedido isso).
+export async function buscarMusica(termo, quantidade = 8) {
+    const brutos = await buscarNoYoutube(`${termo} official audio`, 20)
+    const pediu = (palavras) => new RegExp(palavras, 'i').test(termo)
+    const normal = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    const palavras = normal(termo).split(/[^a-z0-9]+/).filter((w) => w.length >= 3)
+    const pontuar = (r) => {
+        let p = 0
+        // o título precisa ser da música pedida: canal oficial com a música ERRADA não pode ganhar
+        const titulo = normal(`${r.titulo} ${r.canal ?? ''}`) // o artista costuma estar só no nome do canal
+        const achadas = palavras.filter((w) => titulo.includes(w)).length
+        if (palavras.length) p += achadas === palavras.length ? 5 : achadas === 0 ? -6 : achadas / palavras.length * 2 - 2
+        if (/- topic$|official|vevo/i.test(r.canal ?? '')) p += 3
+        if (/official (audio|video|music)|\baudio\b|\blyrics?\b|\bletra\b/i.test(r.titulo)) p += 1
+        if (/\blive\b|ao vivo|\bcover\b|karaoke|reaction|tutorial|instrumental|\b8d\b|slowed|sped up|nightcore|1 hour|10 hours/i.test(r.titulo) && !pediu('live|ao vivo|cover|karaoke|instrumental|slowed|nightcore')) p -= 3
+        if (/remix|mashup/i.test(r.titulo) && !pediu('remix|mashup')) p -= 2
+        return p
+    }
+    const emSegundos = (d) => String(d ?? '').split(':').reverse().reduce((s, v, i) => s + Number(v) * 60 ** i, 0)
+    return brutos
+        .map((r, i) => ({ ...r, i, s: emSegundos(r.duracao) }))
+        .filter((r) => r.s >= 60 && r.s <= 12 * 60)
+        .sort((a, b) => pontuar(b) - pontuar(a) || a.i - b.i)
+        .slice(0, quantidade)
+}
+
 export async function buscarNoSoundcloud(termo, quantidade = 5) {
     const saida = await rodar(['--flat-playlist', '--print', '%(title)s\t%(duration_string)s\t%(uploader)s\t%(webpage_url)s', `scsearch${quantidade}:${termo}`], { tempoMaxMs: 45_000 })
     return saida.trim().split('\n').filter(Boolean).map((l) => { const [titulo, duracao, canal, url] = l.split('\t'); return { titulo, duracao, canal, url } })
