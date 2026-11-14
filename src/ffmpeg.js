@@ -12,25 +12,25 @@ const TEMPO_MAXIMO_MS = 60_000
 // Roda o ffmpeg num diretório temporário.
 // entrada: Buffer. args: função (arquivoEntrada, arquivoSaida) => array de argumentos. ext: extensão da saída.
 // Sempre apaga os temporários, mesmo se der erro. Retorna Buffer da saída.
-export async function converter(entrada, ext, args) {
+export async function converter(entrada, ext, args, tempoMs = TEMPO_MAXIMO_MS) {
     const dir = await mkdtemp(path.join(tmpdir(), 'monarcas-'))
     const arqEntrada = path.join(dir, 'entrada')
     const arqSaida = path.join(dir, `saida.${ext}`)
     try {
         await writeFile(arqEntrada, entrada)
-        await executar(['-y', '-hide_banner', '-loglevel', 'error', ...args(arqEntrada, arqSaida)])
+        await executar(['-y', '-hide_banner', '-loglevel', 'error', ...args(arqEntrada, arqSaida)], tempoMs)
         return await readFile(arqSaida)
     } finally {
         await rm(dir, { recursive: true, force: true })
     }
 }
 
-function executar(argumentos) {
+function executar(argumentos, tempoMs = TEMPO_MAXIMO_MS) {
     return new Promise((resolve, reject) => {
         const proc = spawn(caminhoFfmpeg, argumentos, { stdio: ['ignore', 'ignore', 'pipe'] })
         let erro = ''
         proc.stderr.on('data', (d) => { erro += d })
-        const timer = setTimeout(() => proc.kill('SIGKILL'), TEMPO_MAXIMO_MS)
+        const timer = setTimeout(() => proc.kill('SIGKILL'), tempoMs)
         proc.on('error', reject)
         proc.on('close', (codigo) => {
             clearTimeout(timer)

@@ -6,7 +6,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "kg": "node scripts/kaggle/kg.mjs"
+    "kg": "node scripts/kaggle/kg.mjs",
+    "setup:download": "bash scripts/instalar-downloader.sh"
   },
   "engines": {
     "node": ">=22.13"

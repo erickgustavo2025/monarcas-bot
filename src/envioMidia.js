@@ -8,6 +8,7 @@ const mb = (b) => `${(b / 1024 / 1024).toFixed(1)} MB`
 
 // url já validada por quem chama. tipo: 'audio' | 'video'. Retorna true se enviou.
 export async function baixarEEnviar(ctx, url, tipo, rotulo = 'download') {
+    if (/tiktok\.com\/@[^/]+\/photo\//i.test(url)) { await ctx.responder('🖼️ Esse link é de uma publicação de *fotos* do TikTok, não de um vídeo. Eu só baixo vídeos (por enquanto).'); return false }
     const bloqueio = reservarVaga(ctx.usuarioId, ehDono(ctx))
     if (bloqueio) { await ctx.responder(bloqueio); return false }
     ctx.reagir('⏳').catch(() => {})
@@ -18,11 +19,9 @@ export async function baixarEEnviar(ctx, url, tipo, rotulo = 'download') {
         if (tipo === 'audio') {
             await ctx.responder({ audio: midia.buffer, mimetype: 'audio/mpeg', fileName: `${limparTitulo(info.titulo)}.mp3` })
             await ctx.responder(legenda)
-        } else if (midia.bytes <= 16 * 1024 * 1024) {
-            await ctx.responder({ video: midia.buffer, mimetype: 'video/mp4', caption: legenda })
         } else {
-            // vídeo grande: o WhatsApp aceita melhor como documento
-            await ctx.responder({ document: midia.buffer, mimetype: 'video/mp4', fileName: `${limparTitulo(info.titulo)}.mp4`, caption: legenda })
+            // sempre como vídeo normal (o baixarMidia já garante que cabe em 16 MB)
+            await ctx.responder({ video: midia.buffer, mimetype: 'video/mp4', caption: legenda })
         }
         return true
     } catch (erro) {

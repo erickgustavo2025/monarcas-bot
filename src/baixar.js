@@ -7,15 +7,17 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lerConfigGrupo, salvarConfigGrupo } from './banco.js'
+import { converter } from './ffmpeg.js'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const YTDLP = join(RAIZ, '.venv-dl/bin/yt-dlp')
 const FFMPEG = createRequire(import.meta.url)('@ffmpeg-installer/ffmpeg').path
 
 export const LIMITES = {
-    duracaoVideoS: 10 * 60, // vídeos de até 10 min
+    duracaoVideoS: 7 * 60, // vídeos de até 7 min (acima disso, pra caber nos 16 MB a qualidade fica ruim demais)
     duracaoAudioS: 15 * 60, // áudios de até 15 min
-    bytesVideo: 45 * 1024 * 1024,
+    bytesVideo: 16 * 1024 * 1024, // limite do WhatsApp pra vídeo normal; maior que isso o bot comprime até caber
+    alvoVideo: 14 * 1024 * 1024,
     bytesAudio: 25 * 1024 * 1024,
     porDiaPorPessoa: 20,
     simultaneos: 2,
@@ -53,6 +55,10 @@ export function validarLink(texto) {
 export const acharLink = (texto) => String(texto ?? '').match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/[.,;:!?)\]]+$/, '')
 
 // ---------- execução do yt-dlp (sem shell: os argumentos nunca viram comando) ----------
+// Plataformas que barram clientes comuns: o yt-dlp precisa se passar por um navegador (precisa do curl_cffi)
+const IMITAR_NAVEGADOR = new Set(['tiktok', 'instagram', 'facebook', 'twitter', 'pinterest', 'reddit', 'vimeo'])
+const imitar = (url) => (IMITAR_NAVEGADOR.has(validarLink(url)?.plataforma) ? ['--impersonate', 'chrome'] : [])
+
 function rodar(args, { tempoMaxMs = LIMITES.tempoMaxMs } = {}) {
     return new Promise((ok, falha) => {
         const p = spawn(YTDLP, ['--no-config', '--no-warnings', '--ignore-config', '--socket-timeout', '20', '--retries', '2', '--js-runtimes', 'node', ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
@@ -68,7 +74,9 @@ function rodar(args, { tempoMaxMs = LIMITES.tempoMaxMs } = {}) {
 function classificarErro(erro) {
     if (/not a bot|sign in to confirm/i.test(erro)) return 'bloqueio'
     if (/private|members-only|login required|log in|requires authentication|cookies/i.test(erro)) return 'login'
-    if (/unavailable|removed|not exist|404|no video|unsupported url|no suitable/i.test(erro)) return 'indisponivel'
+    if (/unsupported url/i.test(erro)) return 'naosuportado'
+    if (/unexpected response|webpage request|impersonat/i.test(erro)) return 'plataforma'
+    if (/unavailable|removed|not exist|404|no video|no suitable/i.test(erro)) return 'indisponivel'
     if (/larger than max-filesize|file is larger/i.test(erro)) return 'grande'
     if (/does not pass filter|livestream|is_live/i.test(erro)) return 'filtro'
     if (/geo|country/i.test(erro)) return 'regiao'
@@ -81,7 +89,9 @@ export function mensagemDeErro(erro) {
         instalacao: '🛠️ O downloader (yt-dlp) não está instalado direito no servidor.',
         bloqueio: '🚫 A plataforma bloqueou o pedido (pediu pra provar que não sou robô). Tenta de novo mais tarde.',
         login: '🔒 Esse conteúdo é privado ou exige login, então não consigo baixar.',
-        indisponivel: '🤷 Não achei esse conteúdo (apagado, privado, ou o link não é de um vídeo).',
+        indisponivel: '🤷 Não achei esse conteúdo (apagado ou privado).',
+        naosuportado: '🔗 Esse link não é de um vídeo que eu consiga baixar (publicações só de fotos, perfis e páginas não funcionam).',
+        plataforma: '🛠️ A plataforma respondeu de um jeito que o downloader não entendeu. Tenta de novo; se continuar, o dono pode rodar *!ytdlp atualizar*.',
         grande: '📦 O arquivo é grande demais pro WhatsApp.',
         filtro: `📏 Só baixo conteúdo de até ${Math.round(LIMITES.duracaoVideoS / 60)} minutos (e que não seja transmissão ao vivo).`,
         regiao: '🌍 Esse conteúdo não está disponível na minha região.',
@@ -91,7 +101,7 @@ export function mensagemDeErro(erro) {
 
 // Informações do vídeo sem baixar (título, duração...)
 export async function buscarInfo(url) {
-    const saida = await rodar(['--no-playlist', '--skip-download', '--dump-single-json', url], { tempoMaxMs: 60_000 })
+    const saida = await rodar([...imitar(url), '--no-playlist', '--skip-download', '--dump-single-json', url], { tempoMaxMs: 60_000 })
     const d = JSON.parse(saida)
     return { titulo: d.title ?? 'sem título', duracao: d.duration ?? 0, canal: d.uploader ?? d.channel ?? '', aoVivo: Boolean(d.is_live), id: d.id }
 }
@@ -108,16 +118,35 @@ export async function baixarMidia(url, tipo, info) {
         const formato = tipo === 'audio'
             ? ['-x', '--audio-format', 'mp3', '--audio-quality', '5']
             : ['-S', 'res:480,vcodec:h264,acodec:aac,ext:mp4:m4a', '--merge-output-format', 'mp4']
-        await rodar(['--no-playlist', '--max-filesize', `${Math.round(limiteB / 1024 / 1024) + 20}M`, '--ffmpeg-location', FFMPEG, ...formato, '-o', join(dir, 'midia.%(ext)s'), url])
+        await rodar([...imitar(url), '--no-playlist', '--max-filesize', '120M', '--ffmpeg-location', FFMPEG, ...formato, '-o', join(dir, 'midia.%(ext)s'), url])
         const arquivos = (await readdir(dir)).filter((f) => !f.endsWith('.part') && !f.endsWith('.ytdl'))
         if (!arquivos.length) throw Object.assign(new Error('nada baixado'), { tipo: 'indisponivel' })
         const caminho = join(dir, arquivos[0])
         const { size } = await stat(caminho)
-        if (size > limiteB) throw Object.assign(new Error('grande'), { tipo: 'grande' })
-        return { buffer: await readFile(caminho), nome: arquivos[0], bytes: size }
+        let buffer = await readFile(caminho)
+        // Vídeo maior que o limite do WhatsApp: re-codifica com a taxa certa pra caber (mandar como documento falha no celular)
+        if (tipo === 'video' && size > LIMITES.alvoVideo) buffer = await comprimirParaCaber(buffer, info.duracao)
+        if (buffer.length > limiteB) throw Object.assign(new Error('grande'), { tipo: 'grande' })
+        return { buffer, nome: arquivos[0], bytes: buffer.length }
     } finally {
         await rm(dir, { recursive: true, force: true })
     }
+}
+
+// Re-codifica o vídeo com a taxa de bits calculada pra ficar em ~14 MB. Quanto mais longo, menor a resolução.
+export function planoDeCompressao(duracaoS) {
+    const kbpsTotal = (LIMITES.alvoVideo * 8) / 1000 / Math.max(duracaoS, 1)
+    const kbpsVideo = Math.max(150, Math.floor(kbpsTotal - 64))
+    const altura = kbpsVideo >= 700 ? 480 : kbpsVideo >= 300 ? 360 : 240
+    return { kbpsVideo, altura }
+}
+export async function comprimirParaCaber(buffer, duracaoS) {
+    const { kbpsVideo, altura } = planoDeCompressao(duracaoS)
+    return converter(buffer, 'mp4', (i, o) => [
+        '-i', i, '-vf', `scale=-2:'min(${altura},ih)'`, '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', `${kbpsVideo}k`,
+        '-maxrate', `${Math.round(kbpsVideo * 1.3)}k`, '-bufsize', `${kbpsVideo * 2}k`, '-pix_fmt', 'yuv420p',
+        '-c:a', 'aac', '-b:a', '64k', '-movflags', '+faststart', o
+    ], 6 * 60_000)
 }
 
 export async function buscarNoYoutube(termo, quantidade = 5) {
