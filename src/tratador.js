@@ -25,6 +25,20 @@ function extrairTexto(message) {
 
 // `baixar` só é trocado nos testes (pra não depender do WhatsApp)
 export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(sock, alvo) } = {}) {
+    // ids das mensagens que o próprio bot mandou: nunca viram comando (evita o bot responder a si mesmo em loop)
+    const enviadasPeloBot = new Set()
+    if (typeof sock.sendMessage === 'function') {
+        const enviarOriginal = sock.sendMessage.bind(sock)
+        sock.sendMessage = async (...args) => {
+            const resultado = await enviarOriginal(...args)
+            const id = resultado?.key?.id
+            if (id) {
+                enviadasPeloBot.add(id)
+                if (enviadasPeloBot.size > 500) enviadasPeloBot.delete(enviadasPeloBot.values().next().value)
+            }
+            return resultado
+        }
+    }
     const cooldowns = new Map() // "comando:usuario" -> timestamp de liberação
     const esperandoMenu = new Map() // "chat:usuario" -> timestamp de expiração
 
@@ -137,19 +151,35 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
     }
 
     async function tratar(m) {
-        if (m.key.fromMe || !m.message) return
+        if (!m.message) return
+        // Mensagem do próprio número do bot (digitada no celular dele): só vale se for um comando recente
+        const proprio = !!m.key.fromMe
+        if (proprio) {
+            if (enviadasPeloBot.has(m.key.id)) return
+            const idadeS = Date.now() / 1000 - Number(m.messageTimestamp ?? 0)
+            if (idadeS > 60) return
+        }
         m.message = desembrulhar(m.message)
 
         // quem falou e quando (inclui mídia sem texto): alimenta !sider e !ativos
-        if (m.key.remoteJid.endsWith('@g.us')) registrarAtividade(m.key.remoteJid, idDoRemetente(m))
+        if (!proprio && m.key.remoteJid.endsWith('@g.us')) registrarAtividade(m.key.remoteJid, idDoRemetente(m))
 
         let texto = extrairTexto(m.message).trim()
         if (!texto) return
+        if (proprio && !config.prefixos.some((p) => texto.startsWith(p))) return
 
         const ctx = criarCtx(m, texto)
+        if (proprio) {
+            // quem "falou" é o próprio bot, não o dono do chat onde a mensagem caiu
+            const ids = idsDoBot(sock)
+            ctx.idsDoUsuario = ids
+            ctx.usuarioId = ids.find((id) => id.endsWith('@lid')) ?? ids[0]
+            ctx.remetente = ids[0]
+            ctx.nome = sock.user?.name || 'Monarcas Bot'
+        }
         const chave = `${ctx.jid}:${ctx.remetente}`
 
-        if (await moderar(ctx)) return
+        if (!proprio && await moderar(ctx)) return
 
         // guarda as mensagens normais (sem comandos) pra IA conseguir ler a conversa
         if (!config.prefixos.some((p) => texto.startsWith(p))) { registrarMensagem(ctx.jid, ctx.nome, texto); observarGirias(ctx) }

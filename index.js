@@ -15,6 +15,14 @@ try { process.loadEnvFile() } catch { /* sem .env: a IA fica desligada, o resto 
 
 const logger = pino({ level: 'silent' })
 
+// A biblioteca de criptografia imprime a sessão inteira (com chaves) toda vez que troca de sessão com um contato.
+// É normal, mas é ruído e não deve ir parar em logs guardados.
+const ruidoDaCripto = /^(Closing session|Removing old closed session|Opening session|Decrypted message with closed session)/
+for (const nivel of ['info', 'warn', 'log']) {
+    const original = console[nivel].bind(console)
+    console[nivel] = (...args) => { if (typeof args[0] === 'string' && ruidoDaCripto.test(args[0])) return; original(...args) }
+}
+
 // Quando o bot encerrar (Ctrl+C, fechar o terminal, kill), a GPU do Kaggle é desligada junto.
 let encerrando = false
 async function encerrar(sinal) {
