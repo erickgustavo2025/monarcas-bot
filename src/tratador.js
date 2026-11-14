@@ -8,7 +8,7 @@ import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos, r
 import { lerLista, semAcento } from './listas.js'
 import { progredir } from './missoes.js'
 import { registrarMensagem, lembrarNome } from './conversa.js'
-import { talvezSeIntrometer, observarGirias } from './ia.js'
+import { talvezSeIntrometer, observarGirias, descreverResposta } from './ia.js'
 import { checarConquistas } from './conquistas.js'
 
 const LIMITE_AVISOS = 3
@@ -183,7 +183,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         if (!proprio && await moderar(ctx)) return
 
         // guarda as mensagens normais (sem comandos) pra IA conseguir ler a conversa
-        if (!config.prefixos.some((p) => texto.startsWith(p))) { registrarMensagem(ctx.jid, ctx.nome, texto); observarGirias(ctx) }
+        if (!config.prefixos.some((p) => texto.startsWith(p))) { registrarMensagem(ctx.jid, ctx.nome, texto, descreverResposta(ctx)); observarGirias(ctx) }
 
         // Resposta por número ("2") logo depois de abrir o menu
         if (/^\d{1,2}$/.test(texto) && (esperandoMenu.get(chave) ?? 0) > Date.now()) {

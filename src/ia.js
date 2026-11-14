@@ -2,7 +2,7 @@
 // de vez em quando e aprender as gírias de cada grupo.
 import { perguntar, extrairGirias, iaConfigurada, ErroGroq } from './groq.js'
 import { lerConfigGrupo, salvarConfigGrupo, salvarTrocaIA, historicoIA, lembrarFato, memoriasDe, giriasDe, salvarGiria } from './banco.js'
-import { conversaRecente, registrarMensagem, nomeDe } from './conversa.js'
+import { conversaRecente, registrarMensagem, nomeDe, quemFalou } from './conversa.js'
 import { idsDoBot } from './grupo.js'
 import { normalizar } from './identidade.js'
 import { contextInfoDe } from './mensagem.js'
@@ -17,7 +17,7 @@ const INTROMETER_POR_DIA = 40
 const GIRIAS_A_CADA = 50 // mensagens novas no grupo
 const GIRIAS_INTERVALO = 30 * 60_000
 
-const respostasDaIA = new Map() // chat -> ids das últimas mensagens da IA (responder a elas continua o papo)
+const respostasDaIA = new Map() // chat -> [{ id, para }] últimas mensagens da IA e a quem foram dirigidas (responder a elas continua o papo)
 const ultimaIntromissao = new Map() // grupo -> timestamp
 const contadorGirias = new Map() // grupo -> { msgs, ultima }
 
@@ -28,13 +28,14 @@ function contador(chave, limite) {
     return true
 }
 
-export const ehRespostaDaIA = (jid, id) => Boolean(id && respostasDaIA.get(jid)?.includes(id))
+const respostaDaIA = (jid, id) => (id ? respostasDaIA.get(jid)?.find((r) => r.id === id) : undefined)
+export const ehRespostaDaIA = (jid, id) => Boolean(respostaDaIA(jid, id))
 
-function guardarIdResposta(jid, enviada) {
+export function guardarIdResposta(jid, enviada, para = '') {
     const id = enviada?.key?.id
     if (!id) return
     const lista = respostasDaIA.get(jid) ?? []
-    lista.push(id)
+    lista.push({ id, para })
     if (lista.length > 30) lista.shift()
     respostasDaIA.set(jid, lista)
 }
@@ -51,11 +52,48 @@ function autorDaCitada(ctx, info) {
     return nomeDe([id]) ?? 'outra pessoa'
 }
 
+const textoDaCitada = (q) => q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || ''
+
+// "Fulano: "começo da fala"" da mensagem que esta respondeu (vazio se não respondeu nada). Vai pra linha do tempo.
+export function descreverResposta(ctx) {
+    const info = contextInfoDe(ctx.m.message)
+    const trecho = textoDaCitada(info?.quotedMessage).replace(/\s+/g, ' ').trim()
+    return trecho ? `${autorDaCitada(ctx, info)}: "${trecho.slice(0, 70)}${trecho.length > 70 ? '…' : ''}"` : ''
+}
+
+// Fatos que o código sabe e o modelo costuma embaralhar: quem escreve, a quem a mensagem citada era dirigida
+function descreverSituacao(ctx) {
+    const info = contextInfoDe(ctx.m.message)
+    const partes = []
+    if (info?.quotedMessage) {
+        const autor = autorDaCitada(ctx, info)
+        if (autor === 'Monarcas Bot') {
+            const para = respostaDaIA(ctx.jid, info.stanzaId)?.para
+            partes.push(para
+                ? `${ctx.nome} respondeu a uma mensagem SUA que tinha sido dirigida a ${para}${para === ctx.nome ? '' : ` (${ctx.nome} é outra pessoa, entrou na conversa)`}.`
+                : `${ctx.nome} respondeu a uma mensagem sua.`)
+        } else if (autor === ctx.nome) {
+            partes.push(`${ctx.nome} respondeu à própria mensagem.`)
+        } else {
+            partes.push(`${ctx.nome} respondeu a uma mensagem de ${autor} (${autor === 'outra pessoa' ? 'não identificada' : `${autor} e ${ctx.nome} são pessoas diferentes`}).`)
+        }
+    }
+    const pessoas = quemFalou(ctx.jid)
+    if (pessoas.length > 1) partes.push(`Pessoas que falaram nesta conversa (cada uma é uma pessoa diferente): ${pessoas.join(', ')}. Quem escreve agora é ${ctx.nome}.`)
+    return partes.join(' ')
+}
+
+// A resposta da IA entra na linha do tempo ligada à fala a que respondeu
+export function registrarRespostaDaIA(ctx, pergunta, resposta) {
+    const p = pergunta.replace(/\s+/g, ' ').trim()
+    registrarMensagem(ctx.jid, 'Monarcas Bot', resposta, `${ctx.nome}: "${p.slice(0, 70)}${p.length > 70 ? '…' : ''}"`)
+}
+
 async function gerar(ctx, pergunta, { citada = '', citadaAutor = '', espontaneo = false, pularConversa = 0, registrarPergunta = false } = {}) {
     const ini = Date.now()
     const conversa = conversaRecente(ctx.jid, { pular: pularConversa })
     const { texto, fatos } = await perguntar({
-        pergunta, nome: ctx.nome, citada, citadaAutor, espontaneo, conversa,
+        pergunta, nome: ctx.nome, citada, citadaAutor, espontaneo, conversa, situacao: descreverSituacao(ctx),
         // com a conversa na mão, o histórico antigo (todo mundo misturado) só atrapalha
         historico: conversa ? [] : historicoIA(ctx.jid, HISTORICO_MS),
         memorias: memoriasDe(ctx.usuarioId),
@@ -66,8 +104,8 @@ async function gerar(ctx, pergunta, { citada = '', citadaAutor = '', espontaneo 
     const resposta = texto.slice(0, 3500)
     salvarTrocaIA(ctx.jid, `${ctx.nome}: ${pergunta}`.slice(0, LIMITE_PERGUNTA + 100), resposta.slice(0, 900))
     // a linha do tempo do chat passa a ter o pedido (comandos não entram sozinhos) e a resposta da IA
-    if (registrarPergunta) registrarMensagem(ctx.jid, ctx.nome, pergunta)
-    registrarMensagem(ctx.jid, `Monarcas Bot (respondendo ${ctx.nome})`, resposta)
+    if (registrarPergunta) registrarMensagem(ctx.jid, ctx.nome, pergunta, descreverResposta(ctx))
+    registrarRespostaDaIA(ctx, pergunta, resposta)
     return novos ? `${resposta}\n\n_🧠 anotado na memória_` : resposta
 }
 
@@ -75,14 +113,13 @@ async function gerar(ctx, pergunta, { citada = '', citadaAutor = '', espontaneo 
 export async function responderComIA(ctx, pergunta, { porResposta = false } = {}) {
     if (!contador(`${ctx.usuarioId}:${hoje()}`, LIMITE_DIARIO)) return ctx.responder(`🤖 Tu já gastou as ${LIMITE_DIARIO} perguntas de hoje, fominha. Volta amanhã kkkk`)
     const info = contextInfoDe(ctx.m.message)
-    const q = info?.quotedMessage
-    const citada = (q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '')
+    const citada = textoDaCitada(info?.quotedMessage)
     const t0 = Date.now()
     ctx.reagir('🤖').catch(() => {}) // a reação não precisa atrasar a resposta
     try {
         const texto = await gerar(ctx, pergunta || 'Comenta essa mensagem aí.', { citada, citadaAutor: citada ? autorDaCitada(ctx, info) : '', pularConversa: porResposta ? 1 : 0, registrarPergunta: !porResposta })
         const tEnvio = Date.now()
-        guardarIdResposta(ctx.jid, await ctx.responder(texto))
+        guardarIdResposta(ctx.jid, await ctx.responder(texto), ctx.nome)
         if (Date.now() - t0 > 4000) console.warn(`[lento] IA total ${ms(t0)} (gerar ${tEnvio - t0}ms, enviar pro WhatsApp ${ms(tEnvio)})`)
     } catch (erro) {
         console.error('Erro na IA:', erro instanceof ErroGroq ? `${erro.status} ${erro.message}` : erro.message)
@@ -106,7 +143,7 @@ export async function talvezSeIntrometer(ctx) {
     if (!contador(`grupo:${ctx.jid}:${hoje()}`, INTROMETER_POR_DIA)) return
     ultimaIntromissao.set(ctx.jid, Date.now())
     try {
-        guardarIdResposta(ctx.jid, await ctx.responder(await gerar(ctx, ctx.texto.slice(0, 500), { espontaneo: true, pularConversa: 1 })))
+        guardarIdResposta(ctx.jid, await ctx.responder(await gerar(ctx, ctx.texto.slice(0, 500), { espontaneo: true, pularConversa: 1 })), ctx.nome)
     } catch (erro) {
         console.error('Erro na IA (espontânea):', erro.message)
     }
