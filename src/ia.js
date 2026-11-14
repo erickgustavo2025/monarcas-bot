@@ -8,7 +8,6 @@ import { normalizar } from './identidade.js'
 import { contextInfoDe } from './mensagem.js'
 import { hoje } from './missoes.js'
 
-export const LIMITE_DIARIO = 40 // perguntas por pessoa por dia
 export const LIMITE_PERGUNTA = 5000 // caracteres que a pessoa pode mandar numa pergunta
 const HISTORICO_MS = 6 * 3600_000 // o papo com a IA "esfria" depois de 6h
 export const CHANCE_PADRAO = 4 // % de chance de se intrometer numa mensagem
@@ -111,7 +110,6 @@ async function gerar(ctx, pergunta, { citada = '', citadaAutor = '', espontaneo 
 
 // Resposta a quem chamou (!ia ou respondendo a mensagem da IA)
 export async function responderComIA(ctx, pergunta, { porResposta = false } = {}) {
-    if (!contador(`${ctx.usuarioId}:${hoje()}`, LIMITE_DIARIO)) return ctx.responder(`🤖 Tu já gastou as ${LIMITE_DIARIO} perguntas de hoje, fominha. Volta amanhã kkkk`)
     const info = contextInfoDe(ctx.m.message)
     const citada = textoDaCitada(info?.quotedMessage)
     const t0 = Date.now()

@@ -1,6 +1,6 @@
 import { iaConfigurada } from '../../groq.js'
 import { memoriasDe, esquecerMemorias, limparHistoricoIA, giriasDe, esquecerGirias, salvarConfigGrupo } from '../../banco.js'
-import { responderComIA, ehRespostaDaIA, chanceDoGrupo, aprenderGirias, LIMITE_DIARIO, CHANCE_PADRAO, LIMITE_PERGUNTA } from '../../ia.js'
+import { responderComIA, ehRespostaDaIA, chanceDoGrupo, aprenderGirias, CHANCE_PADRAO, LIMITE_PERGUNTA } from '../../ia.js'
 import { contextInfoDe } from '../../mensagem.js'
 
 const ultimaVez = new Map() // freio pra quem responde a IA sem parar
@@ -8,7 +8,7 @@ const ultimaVez = new Map() // freio pra quem responde a IA sem parar
 export default {
     nome: 'ia',
     apelidos: ['ai', 'gpt', 'pergunta-ia', 'chatia'],
-    descricao: `Conversa com a IA sarcástica do grupo (Groq). Ela lê a conversa, lembra do papo, guarda fatos sobre você, aprende as gírias do grupo e às vezes se intromete sozinha. Responda a mensagem dela pra continuar. Extras: ia memoria · ia esquecer · ia limpar · ia girias · ia aleatorio on/off/% (admin). ${LIMITE_DIARIO} perguntas por dia`,
+    descricao: `Conversa com a IA sarcástica do grupo (Groq). Ela lê a conversa, lembra do papo, guarda fatos sobre você, aprende as gírias do grupo e às vezes se intromete sozinha. Responda a mensagem dela pra continuar. Extras: ia memoria · ia esquecer · ia limpar · ia girias · ia aleatorio on/off/% (admin)`,
     uso: 'ia sua pergunta',
     cooldown: 6,
     async executar(ctx) {
