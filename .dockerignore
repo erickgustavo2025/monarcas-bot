@@ -1,0 +1,13 @@
+node_modules
+.git
+.env
+auth_info_baileys
+dados
+docs-baileys
+.venv-dl
+.venv-kaggle
+scripts/kaggle/.build
+scripts/kaggle/.build-gpu
+__pycache__
+*.sqlite
+Dockerfile

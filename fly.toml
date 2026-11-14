@@ -1,0 +1,15 @@
+app = 'monarcas-bot-wa'
+primary_region = 'gru'
+
+[build]
+
+[env]
+  TZ = 'America/Sao_Paulo'
+
+[mounts]
+  source = 'dados'
+  destination = '/data'
+
+[[vm]]
+  size = 'shared-cpu-1x'
+  memory = '1gb'

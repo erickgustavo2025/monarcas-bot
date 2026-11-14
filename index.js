@@ -35,7 +35,7 @@ console.log(`${registro.lista.length} comandos carregados:`, registro.lista.map(
 
 async function conectar() {
     // Sessão salva nessa pasta (fica no .gitignore, é como chave privada)
-    const { state, saveCreds } = await useMultiFileAuthState('auth_info_baileys')
+    const { state, saveCreds } = await useMultiFileAuthState(process.env.MONARCAS_AUTH ?? 'auth_info_baileys')
 
     const sock = makeWASocket({
         auth: state,
