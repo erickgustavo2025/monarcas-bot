@@ -39,6 +39,30 @@ function executar(argumentos, tempoMs = TEMPO_MAXIMO_MS) {
     })
 }
 
+// Descobre os codecs do arquivo (o ffmpeg imprime isso no erro quando não se pede saída). Ex: { video: 'h264', audio: 'aac', heAac: false }
+export async function sondar(entrada) {
+    const dir = await mkdtemp(path.join(tmpdir(), 'monarcas-'))
+    const arq = path.join(dir, 'entrada')
+    try {
+        await writeFile(arq, entrada)
+        const texto = await new Promise((resolve) => {
+            const proc = spawn(caminhoFfmpeg, ['-hide_banner', '-i', arq], { stdio: ['ignore', 'ignore', 'pipe'] })
+            let saida = ''
+            proc.stderr.on('data', (d) => { saida += d })
+            const timer = setTimeout(() => proc.kill('SIGKILL'), 15_000)
+            proc.on('error', () => resolve(''))
+            proc.on('close', () => { clearTimeout(timer); resolve(saida) })
+        })
+        return {
+            video: texto.match(/Video: (\w+)/)?.[1] ?? null,
+            audio: texto.match(/Audio: (\w+)/)?.[1] ?? null,
+            heAac: /Audio: aac \(HE-AAC/.test(texto)
+        }
+    } finally {
+        await rm(dir, { recursive: true, force: true })
+    }
+}
+
 // ---- receitas prontas ----
 
 // Vídeo/GIF -> figurinha animada WebP 512x512 (achatada), máx. 8s, ~15fps

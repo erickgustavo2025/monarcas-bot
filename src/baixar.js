@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lerConfigGrupo, salvarConfigGrupo } from './banco.js'
-import { converter } from './ffmpeg.js'
+import { converter, sondar } from './ffmpeg.js'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 export const YTDLP = join(RAIZ, '.venv-dl/bin/yt-dlp')
@@ -117,7 +117,7 @@ export async function baixarMidia(url, tipo, info) {
     try {
         const formato = tipo === 'audio'
             ? ['-x', '--audio-format', 'mp3', '--audio-quality', '5']
-            : ['-S', 'res:480,vcodec:h264,acodec:aac,ext:mp4:m4a', '--merge-output-format', 'mp4']
+            : ['-S', 'res:720,vcodec:h264,acodec:aac,ext:mp4:m4a', '--merge-output-format', 'mp4']
         await rodar([...imitar(url), '--no-playlist', '--max-filesize', '120M', '--ffmpeg-location', FFMPEG, ...formato, '-o', join(dir, 'midia.%(ext)s'), url])
         const arquivos = (await readdir(dir)).filter((f) => !f.endsWith('.part') && !f.endsWith('.ytdl'))
         if (!arquivos.length) throw Object.assign(new Error('nada baixado'), { tipo: 'indisponivel' })
@@ -125,7 +125,12 @@ export async function baixarMidia(url, tipo, info) {
         const { size } = await stat(caminho)
         let buffer = await readFile(caminho)
         // Vídeo maior que o limite do WhatsApp: re-codifica com a taxa certa pra caber (mandar como documento falha no celular)
-        if (tipo === 'video' && size > LIMITES.alvoVideo) buffer = await comprimirParaCaber(buffer, info.duracao)
+        if (tipo === 'video') {
+            // O celular só toca H.264 + AAC comum. Instagram e outros entregam VP9/AV1/HE-AAC: converte.
+            const c = await sondar(buffer)
+            const compativel = c.video === 'h264' && (c.audio === 'aac' || c.audio === null) && !c.heAac
+            if (size > LIMITES.alvoVideo || !compativel) buffer = await comprimirParaCaber(buffer, info.duracao, size <= LIMITES.alvoVideo)
+        }
         if (buffer.length > limiteB) throw Object.assign(new Error('grande'), { tipo: 'grande' })
         return { buffer, nome: arquivos[0], bytes: buffer.length }
     } finally {
@@ -140,8 +145,10 @@ export function planoDeCompressao(duracaoS) {
     const altura = kbpsVideo >= 700 ? 480 : kbpsVideo >= 300 ? 360 : 240
     return { kbpsVideo, altura }
 }
-export async function comprimirParaCaber(buffer, duracaoS) {
-    const { kbpsVideo, altura } = planoDeCompressao(duracaoS)
+export async function comprimirParaCaber(buffer, duracaoS, soConverter = false) {
+    // soConverter: o arquivo já cabe, só troca o formato (mantém a altura e usa uma taxa generosa, limitada ao alvo)
+    const plano = planoDeCompressao(duracaoS)
+    const { kbpsVideo, altura } = soConverter ? { kbpsVideo: Math.min(plano.kbpsVideo, 1500), altura: 720 } : plano
     return converter(buffer, 'mp4', (i, o) => [
         '-i', i, '-vf', `scale=-2:'min(${altura},ih)'`, '-c:v', 'libx264', '-preset', 'veryfast', '-b:v', `${kbpsVideo}k`,
         '-maxrate', `${Math.round(kbpsVideo * 1.3)}k`, '-bufsize', `${kbpsVideo * 2}k`, '-pix_fmt', 'yuv420p',
