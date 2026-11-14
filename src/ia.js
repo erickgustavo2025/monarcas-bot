@@ -2,7 +2,9 @@
 // de vez em quando e aprender as gírias de cada grupo.
 import { perguntar, extrairGirias, iaConfigurada, ErroGroq } from './groq.js'
 import { lerConfigGrupo, salvarConfigGrupo, salvarTrocaIA, historicoIA, lembrarFato, memoriasDe, giriasDe, salvarGiria } from './banco.js'
-import { conversaRecente } from './conversa.js'
+import { conversaRecente, registrarMensagem, nomeDe } from './conversa.js'
+import { idsDoBot } from './grupo.js'
+import { normalizar } from './identidade.js'
 import { contextInfoDe } from './mensagem.js'
 import { hoje } from './missoes.js'
 
@@ -39,12 +41,23 @@ function guardarIdResposta(jid, enviada) {
 
 const ms = (ini) => `${Date.now() - ini}ms`
 
-async function gerar(ctx, pergunta, { citada = '', espontaneo = false, pularConversa = 0 } = {}) {
+// De quem é a mensagem que a pessoa respondeu (a própria IA, alguém conhecido ou "outra pessoa")
+function autorDaCitada(ctx, info) {
+    if (ehRespostaDaIA(ctx.jid, info?.stanzaId)) return 'Monarcas Bot'
+    const id = info?.participant ? normalizar(info.participant) : undefined
+    if (!id) return 'outra pessoa'
+    if (idsDoBot(ctx.sock).includes(id)) return 'Monarcas Bot'
+    if (id === ctx.usuarioId) return ctx.nome
+    return nomeDe([id]) ?? 'outra pessoa'
+}
+
+async function gerar(ctx, pergunta, { citada = '', citadaAutor = '', espontaneo = false, pularConversa = 0, registrarPergunta = false } = {}) {
     const ini = Date.now()
+    const conversa = conversaRecente(ctx.jid, { pular: pularConversa })
     const { texto, fatos } = await perguntar({
-        pergunta, nome: ctx.nome, citada, espontaneo,
-        conversa: conversaRecente(ctx.jid, { pular: pularConversa }),
-        historico: historicoIA(ctx.jid, HISTORICO_MS),
+        pergunta, nome: ctx.nome, citada, citadaAutor, espontaneo, conversa,
+        // com a conversa na mão, o histórico antigo (todo mundo misturado) só atrapalha
+        historico: conversa ? [] : historicoIA(ctx.jid, HISTORICO_MS),
         memorias: memoriasDe(ctx.usuarioId),
         girias: ctx.ehGrupo ? giriasDe(ctx.jid).slice(0, 25) : []
     })
@@ -52,18 +65,22 @@ async function gerar(ctx, pergunta, { citada = '', espontaneo = false, pularConv
     const novos = espontaneo ? 0 : fatos.filter((f) => lembrarFato(ctx.usuarioId, f)).length
     const resposta = texto.slice(0, 3500)
     salvarTrocaIA(ctx.jid, `${ctx.nome}: ${pergunta}`.slice(0, LIMITE_PERGUNTA + 100), resposta.slice(0, 900))
+    // a linha do tempo do chat passa a ter o pedido (comandos não entram sozinhos) e a resposta da IA
+    if (registrarPergunta) registrarMensagem(ctx.jid, ctx.nome, pergunta)
+    registrarMensagem(ctx.jid, `Monarcas Bot (respondendo ${ctx.nome})`, resposta)
     return novos ? `${resposta}\n\n_🧠 anotado na memória_` : resposta
 }
 
 // Resposta a quem chamou (!ia ou respondendo a mensagem da IA)
 export async function responderComIA(ctx, pergunta, { porResposta = false } = {}) {
     if (!contador(`${ctx.usuarioId}:${hoje()}`, LIMITE_DIARIO)) return ctx.responder(`🤖 Tu já gastou as ${LIMITE_DIARIO} perguntas de hoje, fominha. Volta amanhã kkkk`)
-    const q = contextInfoDe(ctx.m.message)?.quotedMessage
-    const citada = porResposta ? '' : (q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '')
+    const info = contextInfoDe(ctx.m.message)
+    const q = info?.quotedMessage
+    const citada = (q?.conversation || q?.extendedTextMessage?.text || q?.imageMessage?.caption || q?.videoMessage?.caption || '')
     const t0 = Date.now()
     ctx.reagir('🤖').catch(() => {}) // a reação não precisa atrasar a resposta
     try {
-        const texto = await gerar(ctx, pergunta || 'Comenta essa mensagem aí.', { citada, pularConversa: porResposta ? 1 : 0 })
+        const texto = await gerar(ctx, pergunta || 'Comenta essa mensagem aí.', { citada, citadaAutor: citada ? autorDaCitada(ctx, info) : '', pularConversa: porResposta ? 1 : 0, registrarPergunta: !porResposta })
         const tEnvio = Date.now()
         guardarIdResposta(ctx.jid, await ctx.responder(texto))
         if (Date.now() - t0 > 4000) console.warn(`[lento] IA total ${ms(t0)} (gerar ${tEnvio - t0}ms, enviar pro WhatsApp ${ms(tEnvio)})`)

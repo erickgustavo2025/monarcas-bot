@@ -29,3 +29,15 @@ export function conversaRecente(jid, { maxChars = 2500, maxIdadeMs = 3 * 3600_00
 }
 
 export const esquecerConversa = (jid) => conversas.delete(jid)
+
+// Quem é quem: id (já normalizado) -> nome que a pessoa usa no WhatsApp. Serve pra dizer à IA de quem é a mensagem citada.
+const nomes = new Map()
+export function lembrarNome(ids, nome) {
+    if (!nome || nome === 'Visitante') return
+    for (const id of ids) {
+        nomes.delete(id)
+        nomes.set(id, nome)
+    }
+    while (nomes.size > 2000) nomes.delete(nomes.keys().next().value)
+}
+export const nomeDe = (ids) => ids.map((id) => nomes.get(id)).find(Boolean)

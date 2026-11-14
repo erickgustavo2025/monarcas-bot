@@ -7,7 +7,7 @@ import { metadados, ehAdmin, botEhAdmin, idsDoBot, acharParticipante, jidsMencio
 import { obterUsuario, ganharXp, lerConfigGrupo, adicionarAviso, limparAvisos, registrarAtividade } from './banco.js'
 import { lerLista, semAcento } from './listas.js'
 import { progredir } from './missoes.js'
-import { registrarMensagem } from './conversa.js'
+import { registrarMensagem, lembrarNome } from './conversa.js'
 import { talvezSeIntrometer, observarGirias } from './ia.js'
 import { checarConquistas } from './conquistas.js'
 
@@ -178,6 +178,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             ctx.nome = sock.user?.name || 'Monarcas Bot'
         }
         const chave = `${ctx.jid}:${ctx.remetente}`
+        if (!proprio) lembrarNome(ctx.idsDoUsuario, ctx.nome)
 
         if (!proprio && await moderar(ctx)) return
 
