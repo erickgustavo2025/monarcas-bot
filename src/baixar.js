@@ -1,0 +1,152 @@
+// Busca e download de vídeo/áudio de várias plataformas, usando o yt-dlp (instalado em .venv-dl, fora do Git).
+// Só aceita links de plataformas conhecidas (nunca um endereço qualquer: evita mandarem o bot acessar a sua rede interna).
+import { spawn } from 'node:child_process'
+import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { lerConfigGrupo, salvarConfigGrupo } from './banco.js'
+
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+export const YTDLP = join(RAIZ, '.venv-dl/bin/yt-dlp')
+const FFMPEG = createRequire(import.meta.url)('@ffmpeg-installer/ffmpeg').path
+
+export const LIMITES = {
+    duracaoVideoS: 10 * 60, // vídeos de até 10 min
+    duracaoAudioS: 15 * 60, // áudios de até 15 min
+    bytesVideo: 45 * 1024 * 1024,
+    bytesAudio: 25 * 1024 * 1024,
+    porDiaPorPessoa: 20,
+    simultaneos: 2,
+    tempoMaxMs: 4 * 60_000
+}
+
+// plataforma -> domínios aceitos (o domínio exato ou um subdomínio dele)
+const PLATAFORMAS = {
+    youtube: ['youtube.com', 'youtu.be', 'youtube-nocookie.com'],
+    tiktok: ['tiktok.com'],
+    instagram: ['instagram.com'],
+    twitter: ['twitter.com', 'x.com'],
+    facebook: ['facebook.com', 'fb.watch', 'fb.com'],
+    pinterest: ['pinterest.com', 'pin.it'],
+    soundcloud: ['soundcloud.com'],
+    reddit: ['reddit.com', 'redd.it'],
+    vimeo: ['vimeo.com'],
+    twitch: ['clips.twitch.tv'],
+    bluesky: ['bsky.app']
+}
+
+// Valida o link e diz de qual plataforma é. Retorna { url, plataforma } ou null.
+export function validarLink(texto) {
+    let u
+    try { u = new URL(String(texto).trim()) } catch { return null }
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return null
+    if (u.username || u.password || (u.port && !['80', '443'].includes(u.port))) return null
+    const host = u.hostname.toLowerCase()
+    for (const [plataforma, dominios] of Object.entries(PLATAFORMAS)) {
+        if (dominios.some((d) => host === d || host.endsWith(`.${d}`))) return { url: u.toString(), plataforma }
+    }
+    return null
+}
+
+export const acharLink = (texto) => String(texto ?? '').match(/https?:\/\/[^\s<>"']+/i)?.[0]?.replace(/[.,;:!?)\]]+$/, '')
+
+// ---------- execução do yt-dlp (sem shell: os argumentos nunca viram comando) ----------
+function rodar(args, { tempoMaxMs = LIMITES.tempoMaxMs } = {}) {
+    return new Promise((ok, falha) => {
+        const p = spawn(YTDLP, ['--no-config', '--no-warnings', '--ignore-config', '--socket-timeout', '20', '--retries', '2', '--js-runtimes', 'node', ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+        let saida = ''; let erro = ''
+        p.stdout.on('data', (d) => { if (saida.length < 2_000_000) saida += d })
+        p.stderr.on('data', (d) => { if (erro.length < 20_000) erro += d })
+        const timer = setTimeout(() => { p.kill('SIGKILL'); falha(Object.assign(new Error('demorou demais'), { tipo: 'tempo' })) }, tempoMaxMs)
+        p.on('error', (e) => { clearTimeout(timer); falha(Object.assign(e, { tipo: 'instalacao' })) })
+        p.on('close', (codigo) => { clearTimeout(timer); codigo === 0 ? ok(saida) : falha(Object.assign(new Error(erro.trim().split('\n').pop() ?? 'erro'), { tipo: classificarErro(erro), bruto: erro })) })
+    })
+}
+
+function classificarErro(erro) {
+    if (/not a bot|sign in to confirm/i.test(erro)) return 'bloqueio'
+    if (/private|members-only|login required|log in|requires authentication|cookies/i.test(erro)) return 'login'
+    if (/unavailable|removed|not exist|404|no video|unsupported url|no suitable/i.test(erro)) return 'indisponivel'
+    if (/larger than max-filesize|file is larger/i.test(erro)) return 'grande'
+    if (/does not pass filter|livestream|is_live/i.test(erro)) return 'filtro'
+    if (/geo|country/i.test(erro)) return 'regiao'
+    return 'desconhecido'
+}
+
+export function mensagemDeErro(erro) {
+    return ({
+        tempo: '⏱️ Demorou demais pra baixar. Tenta um vídeo menor.',
+        instalacao: '🛠️ O downloader (yt-dlp) não está instalado direito no servidor.',
+        bloqueio: '🚫 A plataforma bloqueou o pedido (pediu pra provar que não sou robô). Tenta de novo mais tarde.',
+        login: '🔒 Esse conteúdo é privado ou exige login, então não consigo baixar.',
+        indisponivel: '🤷 Não achei esse conteúdo (apagado, privado, ou o link não é de um vídeo).',
+        grande: '📦 O arquivo é grande demais pro WhatsApp.',
+        filtro: `📏 Só baixo conteúdo de até ${Math.round(LIMITES.duracaoVideoS / 60)} minutos (e que não seja transmissão ao vivo).`,
+        regiao: '🌍 Esse conteúdo não está disponível na minha região.',
+        desconhecido: '❌ Não consegui baixar isso agora.'
+    })[erro.tipo] ?? '❌ Não consegui baixar isso agora.'
+}
+
+// Informações do vídeo sem baixar (título, duração...)
+export async function buscarInfo(url) {
+    const saida = await rodar(['--no-playlist', '--skip-download', '--dump-single-json', url], { tempoMaxMs: 60_000 })
+    const d = JSON.parse(saida)
+    return { titulo: d.title ?? 'sem título', duracao: d.duration ?? 0, canal: d.uploader ?? d.channel ?? '', aoVivo: Boolean(d.is_live), id: d.id }
+}
+
+// Baixa e devolve { buffer, nome, bytes }. tipo: 'video' | 'audio'
+export async function baixarMidia(url, tipo, info) {
+    const limiteS = tipo === 'audio' ? LIMITES.duracaoAudioS : LIMITES.duracaoVideoS
+    const limiteB = tipo === 'audio' ? LIMITES.bytesAudio : LIMITES.bytesVideo
+    if (info.aoVivo) throw Object.assign(new Error('ao vivo'), { tipo: 'filtro' })
+    if (info.duracao > limiteS) throw Object.assign(new Error('longo demais'), { tipo: 'filtro' })
+
+    const dir = await mkdtemp(join(tmpdir(), 'monarcas-dl-'))
+    try {
+        const formato = tipo === 'audio'
+            ? ['-x', '--audio-format', 'mp3', '--audio-quality', '5']
+            : ['-S', 'res:480,vcodec:h264,acodec:aac,ext:mp4:m4a', '--merge-output-format', 'mp4']
+        await rodar(['--no-playlist', '--max-filesize', `${Math.round(limiteB / 1024 / 1024) + 20}M`, '--ffmpeg-location', FFMPEG, ...formato, '-o', join(dir, 'midia.%(ext)s'), url])
+        const arquivos = (await readdir(dir)).filter((f) => !f.endsWith('.part') && !f.endsWith('.ytdl'))
+        if (!arquivos.length) throw Object.assign(new Error('nada baixado'), { tipo: 'indisponivel' })
+        const caminho = join(dir, arquivos[0])
+        const { size } = await stat(caminho)
+        if (size > limiteB) throw Object.assign(new Error('grande'), { tipo: 'grande' })
+        return { buffer: await readFile(caminho), nome: arquivos[0], bytes: size }
+    } finally {
+        await rm(dir, { recursive: true, force: true })
+    }
+}
+
+export async function buscarNoYoutube(termo, quantidade = 5) {
+    const saida = await rodar(['--flat-playlist', '--print', '%(title)s\t%(duration_string)s\t%(channel)s\t%(webpage_url)s', `ytsearch${quantidade}:${termo}`], { tempoMaxMs: 45_000 })
+    return saida.trim().split('\n').filter(Boolean).map((l) => { const [titulo, duracao, canal, url] = l.split('\t'); return { titulo, duracao, canal, url } })
+}
+
+export async function buscarNoSoundcloud(termo, quantidade = 5) {
+    const saida = await rodar(['--flat-playlist', '--print', '%(title)s\t%(duration_string)s\t%(uploader)s\t%(webpage_url)s', `scsearch${quantidade}:${termo}`], { tempoMaxMs: 45_000 })
+    return saida.trim().split('\n').filter(Boolean).map((l) => { const [titulo, duracao, canal, url] = l.split('\t'); return { titulo, duracao, canal, url } })
+}
+
+// ---------- controle de uso ----------
+const ativos = new Set() // usuários com download em andamento
+let rodando = 0
+
+export function reservarVaga(usuarioId, ehDono) {
+    if (ativos.has(usuarioId)) return '⏳ Você já tem um download em andamento. Espera ele terminar.'
+    if (rodando >= LIMITES.simultaneos) return '⏳ Já tem downloads demais rodando agora. Tenta de novo em um minutinho.'
+    if (!ehDono) {
+        const dia = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+        const chave = `${usuarioId}:${dia}`
+        const usado = Number(lerConfigGrupo('uso_download', chave) ?? 0)
+        if (usado >= LIMITES.porDiaPorPessoa) return `📦 Você já fez ${LIMITES.porDiaPorPessoa} downloads hoje. Volta amanhã!`
+        salvarConfigGrupo('uso_download', chave, usado + 1)
+    }
+    ativos.add(usuarioId); rodando++
+    return null
+}
+export function liberarVaga(usuarioId) { if (ativos.delete(usuarioId)) rodando-- }
+
+export const formatarDuracao = (s) => { const m = Math.floor(s / 60); return `${m}:${String(Math.round(s % 60)).padStart(2, '0')}` }

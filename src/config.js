@@ -21,6 +21,7 @@ export const categorias = {
     diversao: { emoji: '🎉', nome: 'brincadeiras', descricao: 'Medidores, interações e zoeira' },
     figurinhas: { emoji: '🖼️', nome: 'figurinhas', descricao: 'Criar e editar figurinhas' },
     imagem: { emoji: '🎨', nome: 'imagem', descricao: 'Efeitos em fotos' },
+    download: { emoji: '⬇️', nome: 'downloads', descricao: 'Baixar vídeos e músicas' },
     midia: { emoji: '🎧', nome: 'áudio e vídeo', descricao: 'Converter e aplicar efeitos' },
     pesquisas: { emoji: '🔎', nome: 'pesquisas', descricao: 'CEP, wiki, pokémon, países...' },
     ia: { emoji: '🤖', nome: 'ia', descricao: 'Inteligência artificial' },
