@@ -83,25 +83,36 @@ export function videoParaFigurinha(buffer, { modo = 'achatar', duracao = 8, inic
 // Limite testado no WhatsApp (celular real, nov/2026): animada de 1.039.184 bytes aparece, de 1.113.198 não.
 // Com som também passou com ~1.030.000. Fica uma folga pro nome do pacote que entra depois.
 export const LIMITE_ANIMADA = 1_025_000
-// Fluidez primeiro, mas sem qualidade feia: pega o MAIOR fps que ainda cabe com qualidade >= QUALIDADE_MIN e depois
-// sobe a qualidade o quanto der nesse fps. Se nem 12 fps cabe, encurta a figurinha. As tentativas de cada etapa
-// rodam em paralelo. Retorna { webp, duracao, fps, qualidade }.
+// Fluidez primeiro, mas SEM qualidade feia (nunca abaixo de QUALIDADE_MIN, senão aparece mosaico).
+// 1) mede numa amostra de 3 s quanto cada fps custa por segundo na qualidade mínima;
+// 2) mantém a duração pedida com o maior fps que cabe; se nem 12 fps cabe, ENCURTA a figurinha;
+// 3) com (duração, fps) escolhidos, sobe a qualidade o quanto der. Tentativas de cada etapa em paralelo.
+// Retorna { webp, duracao, fps, qualidade }.
 const QUALIDADE_MIN = 40
 const FPS_OPCOES = [30, 24, 20, 15, 12]
-const QUALIDADES_ACIMA = [90, 80, 70, 60, 50]
+const QUALIDADES_ACIMA = [90, 80, 70, 60, 50, 40]
+const DURACAO_MIN = 3
 export async function figurinhaAnimadaQueCabe(video, { modo = 'achatar', duracao = 8, inicio = 0 } = {}) {
     const gerar = (d, fps, qualidade) => videoParaFigurinha(video, { modo, duracao: d, inicio, fps, qualidade }).then((webp) => ({ webp, duracao: d, fps, qualidade }))
-    const cabe = (r) => r.webp.length <= LIMITE_ANIMADA
-    const curtas = [...new Set([Math.round(duracao * 0.75), Math.max(3, Math.round(duracao / 2))])].filter((d) => d < duracao)
-    for (const d of [duracao, ...curtas]) {
-        const base = (await Promise.all(FPS_OPCOES.map((fps) => gerar(d, fps, QUALIDADE_MIN)))).find(cabe)
-        if (!base) continue
-        const melhor = (await Promise.all(QUALIDADES_ACIMA.map((q) => gerar(d, base.fps, q)))).find(cabe)
-        return melhor ?? base
+    const amostra = Math.min(3, duracao)
+    const custo = await Promise.all(FPS_OPCOES.map(async (fps) => ({ fps, porSegundo: (await gerar(amostra, fps, QUALIDADE_MIN)).webp.length / amostra })))
+    const maxDuracao = ({ porSegundo }) => (LIMITE_ANIMADA * 0.93) / porSegundo // 7% de folga: o custo varia ao longo do vídeo
+    let escolha = custo.find((c) => maxDuracao(c) >= duracao) // maior fps que aguenta a duração inteira
+    let d = duracao
+    if (!escolha) {
+        // encurta: prefere 15 fps se ficar com pelo menos 60% do tempo pedido; senão 12 fps
+        const c15 = custo.find((c) => c.fps === 15), c12 = custo.find((c) => c.fps === 12)
+        escolha = maxDuracao(c15) >= duracao * 0.6 ? c15 : c12
+        d = Math.max(DURACAO_MIN, Math.floor(maxDuracao(escolha)))
     }
-    // vídeo pesadíssimo: aceita qualidade menor no menor tamanho
-    const d = curtas.at(-1) ?? duracao
-    return (await Promise.all([[12, 25], [10, 15], [8, 5]].map(([fps, q]) => gerar(d, fps, q)))).find(cabe) ?? gerar(d, 8, 1)
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+        const resultados = await Promise.all(QUALIDADES_ACIMA.map((q) => gerar(d, escolha.fps, q)))
+        const cabe = resultados.find((r) => r.webp.length <= LIMITE_ANIMADA)
+        if (cabe) return cabe
+        if (d <= DURACAO_MIN) break
+        d = Math.max(DURACAO_MIN, Math.floor(d * 0.85)) // a estimativa errou: encurta mais um pouco
+    }
+    return gerar(DURACAO_MIN, 12, 1) // vídeo absurdo: melhor uma figurinha curta do que nenhuma
 }
 
 // FIG_DEBUG=1 no ambiente: registra a escolha de cada figurinha e guarda o vídeo original em dados/figdebug (só no seu computador)
