@@ -1,28 +1,9 @@
 import { comMetadados } from '../../figurinha.js'
-import { videoParaFigurinha, audioParaFigurinha } from '../../ffmpeg.js'
+import { figurinhaAnimadaQueCabe, audioParaFigurinha } from '../../ffmpeg.js'
 import { enviarFigurinhaComSom } from '../../somfigurinha.js'
 import { LIMITE_MIDIA } from '../../midia.js'
 
 const DURACAO = 6 // segundos de figurinha e de som (o WhatsApp repete o som 3 vezes)
-const LIMITE_WEBP = 500 * 1024 // acima disso o WhatsApp costuma recusar figurinha animada
-const DEGRAUS = [{ qualidade: 45, fps: 15 }, { qualidade: 30, fps: 12 }, { qualidade: 20, fps: 10 }, { qualidade: 12, fps: 8 }]
-
-// "5", "0:05" ou "1:02" -> segundos (ou null)
-export function lerInicio(texto) {
-    const m = (texto ?? '').match(/^(?:(\d{1,3}):)?(\d{1,2})$/)
-    return m ? Number(m[1] ?? 0) * 60 + Number(m[2]) : null
-}
-
-// Tenta cada degrau de qualidade até a figurinha caber
-export async function figurinhaQueCabe(video, opcoes) {
-    let webp
-    for (const degrau of DEGRAUS) {
-        webp = await videoParaFigurinha(video, { ...opcoes, ...degrau })
-        if (webp.length <= LIMITE_WEBP) return webp
-    }
-    return webp
-}
-
 export default {
     nome: 'ss',
     apelidos: ['somfig', 'figsom', 'figurinhacomsom'],
@@ -40,11 +21,12 @@ export default {
 
         ctx.reagir('⏳').catch(() => {})
         const video = await ctx.baixar(alvo)
-        const webp = comMetadados(await figurinhaQueCabe(video, { duracao: DURACAO, inicio }), ctx.config.nomeBot, ctx.config.autorFigurinha)
+        const animada = await figurinhaAnimadaQueCabe(video, { duracao: DURACAO, inicio })
+        const webp = comMetadados(animada.webp, ctx.config.nomeBot, ctx.config.autorFigurinha)
 
         let ogg
         try {
-            ogg = await audioParaFigurinha(video, { duracao: DURACAO, inicio })
+            ogg = await audioParaFigurinha(video, { duracao: animada.duracao, inicio }) // o som acompanha a duração que coube
         } catch {
             await ctx.responder({ sticker: webp })
             return ctx.responder('🔇 Esse vídeo não tem áudio nesse trecho, então mandei a figurinha sem som.')

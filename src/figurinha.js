@@ -1,8 +1,9 @@
 import sharp from 'sharp'
 import { randomUUID } from 'node:crypto'
 
-const LIMITE_BYTES = 100 * 1024 // figurinha estática pesada demora a carregar no WhatsApp
-const QUALIDADES = [80, 60, 40, 25]
+// Testado no celular (nov/2026): estática sem perda de até 768 KB aparece normal. 512x512 sem perda quase nunca passa disso.
+const LIMITE_BYTES = 1_000_000
+const QUALIDADES = [100, 90, 80, 60]
 
 // Como encaixar a imagem no quadrado 512x512:
 //  achatar -> estica a imagem pra preencher TUDO, sem borda e sem cortar (padrão)
@@ -17,7 +18,9 @@ export async function imagemParaFigurinha(buffer, { modo = 'achatar' } = {}) {
         background: { r: 0, g: 0, b: 0, alpha: 0 }
     })
 
-    let webp
+    // melhor qualidade possível: sem perda; se passar do limite, cai pra com perda
+    let webp = await base.clone().webp({ lossless: true }).toBuffer()
+    if (webp.length <= LIMITE_BYTES) return webp
     for (const quality of QUALIDADES) {
         webp = await base.clone().webp({ quality }).toBuffer()
         if (webp.length <= LIMITE_BYTES) break

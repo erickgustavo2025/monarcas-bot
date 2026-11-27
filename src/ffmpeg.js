@@ -78,6 +78,27 @@ export function videoParaFigurinha(buffer, { modo = 'achatar', duracao = 8, inic
     ])
 }
 
+// Limite testado no WhatsApp (celular real, nov/2026): animada de 1.039.184 bytes aparece, de 1.113.198 não.
+// Com som também passou com ~1.030.000. Fica uma folga pro nome do pacote que entra depois.
+export const LIMITE_ANIMADA = 1_025_000
+// Fluidez primeiro (pedido do Erick): mantém 30 ou 24 fps com qualidade boa; se não couber, encurta a figurinha
+// antes de baixar o fps. Cada etapa testa as combinações em paralelo e fica com a primeira da lista que cabe
+// (a lista já está em ordem de preferência: mais longa > mais fps > mais qualidade).
+// Retorna { webp, duracao, fps, qualidade }.
+const FPS_FLUIDOS = [30, 24]
+const QUALIDADES_BOAS = [75, 60, 45]
+export async function figurinhaAnimadaQueCabe(video, { modo = 'achatar', duracao = 8, inicio = 0 } = {}) {
+    const gerar = ([d, fps, qualidade]) => videoParaFigurinha(video, { modo, duracao: d, inicio, fps, qualidade }).then((webp) => ({ webp, duracao: d, fps, qualidade }))
+    const primeiraQueCabe = async (combos) => (await Promise.all(combos.map(gerar))).find((r) => r.webp.length <= LIMITE_ANIMADA)
+    const fluidas = (duracoes) => duracoes.flatMap((d) => FPS_FLUIDOS.flatMap((f) => QUALIDADES_BOAS.map((q) => [d, f, q])))
+    const curtas = [...new Set([Math.round(duracao * 0.75), Math.max(3, Math.round(duracao / 2))])].filter((d) => d < duracao)
+    const menor = curtas.at(-1) ?? duracao
+    return (await primeiraQueCabe(fluidas([duracao])))
+        ?? (await primeiraQueCabe(fluidas(curtas)))
+        ?? (await primeiraQueCabe([[menor, 20, 35], [menor, 15, 25], [menor, 15, 12], [menor, 10, 8]]))
+        ?? gerar([menor, 10, 1])
+}
+
 // Áudio da figurinha com som: Ogg/Opus mono (como mensagem de voz), só o trecho pedido. Dá erro se o vídeo não tem áudio.
 export const audioParaFigurinha = (buffer, { duracao = 6, inicio = 0 } = {}) =>
     converter(buffer, 'ogg', (i, o) => [
