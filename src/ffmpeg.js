@@ -66,17 +66,24 @@ export async function sondar(entrada) {
 // ---- receitas prontas ----
 
 // Vídeo/GIF -> figurinha animada WebP 512x512 (achatada), máx. 8s, ~15fps
-export function videoParaFigurinha(buffer, { modo = 'achatar' } = {}) {
+export function videoParaFigurinha(buffer, { modo = 'achatar', duracao = 8, inicio = 0, qualidade = 45, fps = 15 } = {}) {
     const filtro = modo === 'achatar'
         ? 'scale=512:512'
         : modo === 'cortar'
             ? 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512'
             : 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba'
     return converter(buffer, 'webp', (i, o) => [
-        '-i', i, '-t', '8', '-vf', `fps=15,${filtro}`,
-        '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', '45', '-loop', '0', '-an', '-vsync', '0', o
+        ...(inicio ? ['-ss', String(inicio)] : []), '-i', i, '-t', String(duracao), '-vf', `fps=${fps},${filtro}`,
+        '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', String(qualidade), '-loop', '0', '-an', '-vsync', '0', o
     ])
 }
+
+// Áudio da figurinha com som: Ogg/Opus mono (como mensagem de voz), só o trecho pedido. Dá erro se o vídeo não tem áudio.
+export const audioParaFigurinha = (buffer, { duracao = 6, inicio = 0 } = {}) =>
+    converter(buffer, 'ogg', (i, o) => [
+        ...(inicio ? ['-ss', String(inicio)] : []), '-i', i, '-vn', '-map', '0:a:0', '-t', String(duracao),
+        '-c:a', 'libopus', '-ac', '1', '-ar', '48000', '-b:a', '32k', '-avoid_negative_ts', 'make_zero', o
+    ])
 
 // Qualquer áudio/vídeo -> MP3
 export const paraMp3 = (buffer) =>
