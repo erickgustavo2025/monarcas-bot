@@ -1,5 +1,5 @@
 import { comMetadados } from '../../figurinha.js'
-import { figurinhaAnimadaQueCabe, audioParaFigurinha } from '../../ffmpeg.js'
+import { figurinhaAnimadaQueCabe, audioParaFigurinha, depurarFigurinha } from '../../ffmpeg.js'
 import { enviarFigurinhaComSom } from '../../somfigurinha.js'
 import { LIMITE_MIDIA } from '../../midia.js'
 
@@ -22,6 +22,7 @@ export default {
         ctx.reagir('⏳').catch(() => {})
         const video = await ctx.baixar(alvo)
         const animada = await figurinhaAnimadaQueCabe(video, { duracao: DURACAO, inicio })
+        await depurarFigurinha('ss', video, animada)
         const webp = comMetadados(animada.webp, ctx.config.nomeBot, ctx.config.autorFigurinha)
 
         let ogg

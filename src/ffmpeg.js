@@ -74,29 +74,44 @@ export function videoParaFigurinha(buffer, { modo = 'achatar', duracao = 8, inic
             : 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba'
     return converter(buffer, 'webp', (i, o) => [
         ...(inicio ? ['-ss', String(inicio)] : []), '-i', i, '-t', String(duracao), '-vf', `fps=${fps},${filtro}`,
-        '-c:v', 'libwebp_anim', '-lossless', '0', '-q:v', String(qualidade), '-loop', '0', '-an', '-vsync', '0', o
+        // libwebp (cada quadro inteiro). O libwebp_anim só redesenha o que mudou e, com perda, deixa blocos velhos
+        // parados na tela (mosaico de "TV com defeito"). Testado lado a lado no mesmo tamanho: quadro inteiro fica limpo.
+        '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(qualidade), '-loop', '0', '-an', '-vsync', '0', o
     ])
 }
 
 // Limite testado no WhatsApp (celular real, nov/2026): animada de 1.039.184 bytes aparece, de 1.113.198 não.
 // Com som também passou com ~1.030.000. Fica uma folga pro nome do pacote que entra depois.
 export const LIMITE_ANIMADA = 1_025_000
-// Fluidez primeiro (pedido do Erick): mantém 30 ou 24 fps com qualidade boa; se não couber, encurta a figurinha
-// antes de baixar o fps. Cada etapa testa as combinações em paralelo e fica com a primeira da lista que cabe
-// (a lista já está em ordem de preferência: mais longa > mais fps > mais qualidade).
-// Retorna { webp, duracao, fps, qualidade }.
-const FPS_FLUIDOS = [30, 24]
-const QUALIDADES_BOAS = [75, 60, 45]
+// Fluidez primeiro, mas sem qualidade feia: pega o MAIOR fps que ainda cabe com qualidade >= QUALIDADE_MIN e depois
+// sobe a qualidade o quanto der nesse fps. Se nem 12 fps cabe, encurta a figurinha. As tentativas de cada etapa
+// rodam em paralelo. Retorna { webp, duracao, fps, qualidade }.
+const QUALIDADE_MIN = 40
+const FPS_OPCOES = [30, 24, 20, 15, 12]
+const QUALIDADES_ACIMA = [90, 80, 70, 60, 50]
 export async function figurinhaAnimadaQueCabe(video, { modo = 'achatar', duracao = 8, inicio = 0 } = {}) {
-    const gerar = ([d, fps, qualidade]) => videoParaFigurinha(video, { modo, duracao: d, inicio, fps, qualidade }).then((webp) => ({ webp, duracao: d, fps, qualidade }))
-    const primeiraQueCabe = async (combos) => (await Promise.all(combos.map(gerar))).find((r) => r.webp.length <= LIMITE_ANIMADA)
-    const fluidas = (duracoes) => duracoes.flatMap((d) => FPS_FLUIDOS.flatMap((f) => QUALIDADES_BOAS.map((q) => [d, f, q])))
+    const gerar = (d, fps, qualidade) => videoParaFigurinha(video, { modo, duracao: d, inicio, fps, qualidade }).then((webp) => ({ webp, duracao: d, fps, qualidade }))
+    const cabe = (r) => r.webp.length <= LIMITE_ANIMADA
     const curtas = [...new Set([Math.round(duracao * 0.75), Math.max(3, Math.round(duracao / 2))])].filter((d) => d < duracao)
-    const menor = curtas.at(-1) ?? duracao
-    return (await primeiraQueCabe(fluidas([duracao])))
-        ?? (await primeiraQueCabe(fluidas(curtas)))
-        ?? (await primeiraQueCabe([[menor, 20, 35], [menor, 15, 25], [menor, 15, 12], [menor, 10, 8]]))
-        ?? gerar([menor, 10, 1])
+    for (const d of [duracao, ...curtas]) {
+        const base = (await Promise.all(FPS_OPCOES.map((fps) => gerar(d, fps, QUALIDADE_MIN)))).find(cabe)
+        if (!base) continue
+        const melhor = (await Promise.all(QUALIDADES_ACIMA.map((q) => gerar(d, base.fps, q)))).find(cabe)
+        return melhor ?? base
+    }
+    // vídeo pesadíssimo: aceita qualidade menor no menor tamanho
+    const d = curtas.at(-1) ?? duracao
+    return (await Promise.all([[12, 25], [10, 15], [8, 5]].map(([fps, q]) => gerar(d, fps, q)))).find(cabe) ?? gerar(d, 8, 1)
+}
+
+// FIG_DEBUG=1 no ambiente: registra a escolha de cada figurinha e guarda o vídeo original em dados/figdebug (só no seu computador)
+export async function depurarFigurinha(comando, video, escolha) {
+    if (process.env.FIG_DEBUG !== '1') return
+    const { mkdir, writeFile } = await import('node:fs/promises')
+    await mkdir('dados/figdebug', { recursive: true })
+    const nome = `${Date.now()}-${comando}`
+    await writeFile(`dados/figdebug/${nome}.mp4`, video)
+    console.log(`[figurinha] ${nome}: ${escolha.duracao}s a ${escolha.fps} fps, q${escolha.qualidade} -> ${escolha.webp.length} bytes (vídeo salvo em dados/figdebug/)`)
 }
 
 // Áudio da figurinha com som: Ogg/Opus mono (como mensagem de voz), só o trecho pedido. Dá erro se o vídeo não tem áudio.
