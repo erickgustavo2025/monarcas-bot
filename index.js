@@ -6,6 +6,7 @@ import { carregarComandos } from './src/carregador.js'
 import { criarTratador } from './src/tratador.js'
 import { registrarEventos } from './src/eventos.js'
 import { iniciarLembretes } from './src/lembretes.js'
+import { iniciarEnquetes, registrarVoto } from './src/enquetes.js'
 import { metadadosParaBaileys, aquecerGrupos } from './src/grupo.js'
 import { desligarGpu, matarTudoSincrono, gpuAtiva } from './src/gpu.js'
 import { codigoDono, temDono } from './src/dono.js'
@@ -55,6 +56,7 @@ async function conectar() {
     const tratar = criarTratador(sock, registro)
     registrarEventos(sock)
     iniciarLembretes(sock)
+    iniciarEnquetes(sock)
 
     sock.ev.on('connection.update', ({ connection, lastDisconnect, qr }) => {
         if (qr) qrcode.generate(qr, { small: true })
@@ -80,6 +82,11 @@ async function conectar() {
     sock.ev.on('messages.upsert', ({ messages, type }) => {
         if (type !== 'notify') return
         for (const m of messages) {
+            // voto em enquete: o bot conta (a biblioteca não decifra mais) e não precisa passar pelo tratador
+            if (m.message?.pollUpdateMessage) {
+                try { registrarVoto(sock, m) } catch (erro) { console.error('Erro ao registrar voto:', erro.message) }
+                continue
+            }
             const chat = m.key.remoteJid
             const recebido = Date.now()
             const anterior = filas.get(chat) ?? Promise.resolve()

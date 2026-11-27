@@ -210,6 +210,51 @@ export const lembretesVencidos = (agora = Date.now()) =>
     db.prepare('SELECT * FROM lembretes WHERE quando <= ? ORDER BY quando LIMIT 20').all(agora)
 export const apagarLembrete = (id) => db.prepare('DELETE FROM lembretes WHERE id = ?').run(id)
 
+// ---------- enquetes (o bot guarda a enquete e conta os votos; o WhatsApp não faz isso sozinho) ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS enquetes (
+        id TEXT PRIMARY KEY,          -- id da mensagem da enquete
+        jid TEXT NOT NULL,
+        criador TEXT NOT NULL,        -- quem pediu (id do usuário)
+        segredo TEXT NOT NULL,        -- chave que decifra os votos (base64)
+        pergunta TEXT NOT NULL,
+        opcoes TEXT NOT NULL,         -- JSON
+        multi INTEGER NOT NULL DEFAULT 0,
+        criada INTEGER NOT NULL,
+        fim INTEGER,                  -- NULL = sem prazo
+        encerrada INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS enquete_votos (
+        enquete TEXT NOT NULL,
+        votante TEXT NOT NULL,
+        selecionadas TEXT NOT NULL,   -- JSON: hashes (hex) das opções escolhidas
+        ts INTEGER NOT NULL,
+        PRIMARY KEY (enquete, votante)
+    );
+`)
+export const criarEnquete = (e) =>
+    db.prepare('INSERT INTO enquetes (id, jid, criador, segredo, pergunta, opcoes, multi, criada, fim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(e.id, e.jid, e.criador, e.segredo, e.pergunta, JSON.stringify(e.opcoes), e.multi ? 1 : 0, Date.now(), e.fim ?? null)
+const lerEnquete = (r) => (r ? { ...r, opcoes: JSON.parse(r.opcoes), multi: Boolean(r.multi) } : undefined)
+export const buscarEnquete = (id) => lerEnquete(db.prepare('SELECT * FROM enquetes WHERE id = ?').get(id))
+export const ultimaEnqueteDoChat = (jid) => lerEnquete(db.prepare('SELECT * FROM enquetes WHERE jid = ? ORDER BY criada DESC LIMIT 1').get(jid))
+export const enquetesVencidas = (agora = Date.now()) =>
+    db.prepare('SELECT * FROM enquetes WHERE encerrada = 0 AND fim IS NOT NULL AND fim <= ? ORDER BY fim LIMIT 10').all(agora).map(lerEnquete)
+export const encerrarEnquete = (id) => db.prepare('UPDATE enquetes SET encerrada = 1 WHERE id = ?').run(id)
+// Cada pessoa tem um voto por enquete (o último vale). ids = todos os ids conhecidos dela, pra não contar duas vezes (LID e número).
+export function salvarVoto(enquete, votante, ids, selecionadas, ts) {
+    transacao(() => {
+        for (const id of ids) db.prepare('DELETE FROM enquete_votos WHERE enquete = ? AND votante = ?').run(enquete, id)
+        db.prepare('INSERT OR REPLACE INTO enquete_votos (enquete, votante, selecionadas, ts) VALUES (?, ?, ?, ?)').run(enquete, votante, JSON.stringify(selecionadas), ts)
+    })
+}
+export const votosDaEnquete = (id) => db.prepare('SELECT votante, selecionadas FROM enquete_votos WHERE enquete = ?').all(id).map((r) => ({ votante: r.votante, selecionadas: JSON.parse(r.selecionadas) }))
+export function limparEnquetesAntigas(maxIdadeMs = 30 * 86_400_000) {
+    const corte = Date.now() - maxIdadeMs
+    db.prepare('DELETE FROM enquete_votos WHERE enquete IN (SELECT id FROM enquetes WHERE criada < ?)').run(corte)
+    db.prepare('DELETE FROM enquetes WHERE criada < ?').run(corte)
+}
+
 // ---------- banco (dinheiro guardado não pode ser roubado) ----------
 export function depositar(id, valor) {
     return db.prepare('UPDATE usuarios SET moedas = moedas - ?, banco = banco + ? WHERE id = ? AND moedas >= ?').run(valor, valor, id, valor).changes === 1
