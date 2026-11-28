@@ -1,6 +1,8 @@
 export const config = {
     nomeBot: 'Monarcas Bot',
-    autorFigurinha: 'Monarcas Bot', // autor gravado nas figurinhas (não usa o nome de quem pediu)
+    // nome do pacote e autor gravados nas figurinhas. Vazios = figurinha sai sem marcação nenhuma (o !rename ainda põe, se quiserem)
+    pacoteFigurinha: '',
+    autorFigurinha: '',
     prefixo: '!', // o que aparece nas mensagens do bot
     prefixos: ['!', '-'], // todos aceitos pra chamar um comando
     // quanto tempo (ms) o bot espera a pessoa responder o menu com um número

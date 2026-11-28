@@ -23,7 +23,7 @@ export default {
         const video = await ctx.baixar(alvo)
         const animada = await figurinhaAnimadaQueCabe(video, { duracao: DURACAO, inicio })
         await depurarFigurinha('ss', video, animada)
-        const webp = comMetadados(animada.webp, ctx.config.nomeBot, ctx.config.autorFigurinha)
+        const webp = comMetadados(animada.webp, ctx.config.pacoteFigurinha, ctx.config.autorFigurinha)
 
         let ogg
         try {

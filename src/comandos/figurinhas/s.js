@@ -34,6 +34,6 @@ export default {
         const figurinha = alvo.tipo === 'videoMessage'
             ? await animada(midia, modo)
             : await imagemParaFigurinha(midia, { modo })
-        await ctx.responder({ sticker: comMetadados(figurinha, ctx.config.nomeBot, ctx.config.autorFigurinha) })
+        await ctx.responder({ sticker: comMetadados(figurinha, ctx.config.pacoteFigurinha, ctx.config.autorFigurinha) })
     }
 }

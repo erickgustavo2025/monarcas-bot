@@ -23,6 +23,6 @@ export default {
         const svg = `<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">${linhas.map((l, i) =>
             `<text x="256" y="${y0 + i * altura}" font-family="DejaVu Sans, sans-serif" font-weight="bold" font-size="${tamanho}" text-anchor="middle" fill="#fff" stroke="#000" stroke-width="${Math.max(3, tamanho / 9)}" paint-order="stroke">${escapar(l)}</text>`).join('')}</svg>`
         const webp = await sharp(Buffer.from(svg)).webp({ quality: 85 }).toBuffer()
-        await ctx.responder({ sticker: comMetadados(webp, ctx.config.nomeBot, ctx.config.autorFigurinha) })
+        await ctx.responder({ sticker: comMetadados(webp, ctx.config.pacoteFigurinha, ctx.config.autorFigurinha) })
     }
 }

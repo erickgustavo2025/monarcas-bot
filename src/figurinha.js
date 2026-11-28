@@ -87,6 +87,11 @@ function dimensoes({ fourcc, dados }) {
 // Grava o nome do pacote e do autor dentro do WebP (chunk EXIF). Funciona com figurinha estática e animada.
 export function comMetadados(webp, pacote, autor) {
     const chunks = lerChunks(webp).filter((c) => c.fourcc !== 'EXIF')
+    // sem pacote nem autor: tira qualquer marcação e devolve
+    if (!pacote && !autor) {
+        if (chunks[0].fourcc === 'VP8X') chunks[0].dados[0] &= ~0x08
+        return montar(chunks)
+    }
     if (chunks[0].fourcc === 'VP8X') {
         chunks[0].dados[0] |= 0x08
     } else {

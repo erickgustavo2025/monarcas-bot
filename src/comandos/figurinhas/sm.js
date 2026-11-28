@@ -31,7 +31,6 @@ export function capaGenerica(titulo) {
         <rect width="512" height="512" rx="56" fill="url(#g)"/>
         <g fill="#fff" opacity="0.95"><rect x="270" y="70" width="16" height="130" rx="4"/><path d="M286 70 q60 20 50 80 q-10 -40 -50 -40 z"/><ellipse cx="248" cy="200" rx="40" ry="30"/></g>
         ${texto}
-        <text x="256" y="480" font-size="22" text-anchor="middle" fill="#fff" opacity="0.7" font-family="sans-serif">Monarcas Bot</text>
     </svg>`)).png().toBuffer()
 }
 
@@ -104,7 +103,7 @@ export default {
         } catch (erro) {
             console.error('Erro na capa do !sm:', erro.message)
         }
-        webp = comMetadados(webp ?? await figurinhaDaCapa(await capaGenerica(titulo)), ctx.config.nomeBot, ctx.config.autorFigurinha)
+        webp = comMetadados(webp ?? await figurinhaDaCapa(await capaGenerica(titulo)), ctx.config.pacoteFigurinha, ctx.config.autorFigurinha)
 
         let musica
         try {
