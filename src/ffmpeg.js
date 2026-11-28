@@ -67,17 +67,19 @@ export async function sondar(entrada) {
 // ---- receitas prontas ----
 
 // Vídeo/GIF -> figurinha animada WebP 512x512 (achatada), máx. 8s, ~15fps
-export function videoParaFigurinha(buffer, { modo = 'achatar', duracao = 8, inicio = 0, qualidade = 45, fps = 15 } = {}) {
+export function videoParaFigurinha(buffer, { modo = 'achatar', duracao = 8, inicio = 0, qualidade = 45, fps = 15, interno = 512, nivel = 4 } = {}) {
     const filtro = modo === 'achatar'
         ? 'scale=512:512'
         : modo === 'cortar'
             ? 'scale=512:512:force_original_aspect_ratio=increase,crop=512:512'
             : 'scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=0x00000000,format=rgba'
+    // interno < 512: o quadro é desenhado menor e esticado de volta (arquivo bem menor, aparência ainda boa em figurinha)
+    const suavizar = interno < 512 ? `,scale=${interno}:${interno},scale=512:512:flags=bicubic` : ''
     return converter(buffer, 'webp', (i, o) => [
-        ...(inicio ? ['-ss', String(inicio)] : []), '-i', i, '-t', String(duracao), '-vf', `fps=${fps},${filtro}`,
+        ...(inicio ? ['-ss', String(inicio)] : []), '-i', i, '-t', String(duracao), '-vf', `fps=${fps},${filtro}${suavizar}`,
         // libwebp (cada quadro inteiro). O libwebp_anim só redesenha o que mudou e, com perda, deixa blocos velhos
         // parados na tela (mosaico de "TV com defeito"). Testado lado a lado no mesmo tamanho: quadro inteiro fica limpo.
-        '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(qualidade), '-loop', '0', '-an', '-vsync', '0', o
+        '-c:v', 'libwebp', '-lossless', '0', '-q:v', String(qualidade), '-compression_level', String(nivel), '-loop', '0', '-an', '-vsync', '0', o
     ])
 }
 
@@ -114,6 +116,41 @@ export async function figurinhaAnimadaQueCabe(video, { modo = 'achatar', duracao
         d = Math.max(DURACAO_MIN, Math.floor(d * 0.85)) // a estimativa errou: encurta mais um pouco
     }
     return gerar(DURACAO_MIN, 12, 1) // vídeo absurdo: melhor uma figurinha curta do que nenhuma
+}
+
+// Figurinha LONGA (!ss): a DURAÇÃO vem primeiro. Do melhor perfil pro mais econômico, usa o primeiro que faz o vídeo
+// inteiro caber em ~1 MB; só encurta se nem o último (4 fps, qualidade 30) segurar. Depois sobe a qualidade o quanto der.
+// Medido em vídeo real: 5 fps com quadro interno de 320 px e q30 fica visualmente igual ao 512 px q40, por ~70% do peso.
+const PERFIS_LONGOS = [
+    { fps: 15, interno: 512, q: 40 }, { fps: 12, interno: 512, q: 40 }, { fps: 10, interno: 448, q: 40 },
+    { fps: 8, interno: 384, q: 35 }, { fps: 6, interno: 352, q: 35 }, { fps: 5, interno: 320, q: 30 }, { fps: 4, interno: 320, q: 30 }
+]
+export async function figurinhaLongaQueCabe(video, { modo = 'achatar', duracao, inicio = 0 } = {}) {
+    const gerar = (d, perfil, qualidade, ini = inicio) => videoParaFigurinha(video, { modo, duracao: d, inicio: ini, fps: perfil.fps, interno: perfil.interno, qualidade, nivel: 6 })
+        .then((webp) => ({ webp, duracao: d, fps: perfil.fps, qualidade, interno: perfil.interno }))
+    // custo por segundo de cada perfil, medido em 3 trechos espalhados (vídeos têm partes calmas e partes pesadas)
+    const amostra = Math.min(3, duracao)
+    const pontos = [0.1, 0.5, 0.85].map((f) => inicio + Math.max(0, Math.min(duracao - amostra, duracao * f)))
+    const custo = await Promise.all(PERFIS_LONGOS.map(async (perfil) => {
+        const tamanhos = await Promise.all(pontos.map((ini) => gerar(amostra, perfil, perfil.q, ini).then((r) => r.webp.length / amostra)))
+        return { perfil, porSegundo: Math.max(...tamanhos) } // o trecho mais pesado manda
+    }))
+    const maxDuracao = ({ porSegundo }) => (LIMITE_ANIMADA * 0.93) / porSegundo
+    let escolha = custo.find((c) => maxDuracao(c) >= duracao)
+    let d = duracao
+    if (!escolha) {
+        escolha = custo[custo.length - 1]
+        d = Math.max(DURACAO_MIN, Math.floor(maxDuracao(escolha)))
+    }
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+        const qualidades = [90, 80, 70, 60, 50, 40, 35, 30].filter((q) => q >= escolha.perfil.q)
+        const resultados = await Promise.all(qualidades.map((q) => gerar(d, escolha.perfil, q)))
+        const cabe = resultados.find((r) => r.webp.length <= LIMITE_ANIMADA)
+        if (cabe) return cabe
+        if (d <= DURACAO_MIN) break
+        d = Math.max(DURACAO_MIN, Math.floor(d * 0.85))
+    }
+    return gerar(DURACAO_MIN, PERFIS_LONGOS[PERFIS_LONGOS.length - 1], 1)
 }
 
 // FIG_DEBUG=1 no ambiente: registra a escolha de cada figurinha e guarda o vídeo original em dados/figdebug (só no seu computador)
