@@ -118,13 +118,12 @@ export async function figurinhaAnimadaQueCabe(video, { modo = 'achatar', duracao
     return gerar(DURACAO_MIN, 12, 1) // vídeo absurdo: melhor uma figurinha curta do que nenhuma
 }
 
-// Figurinha LONGA (!ss): a DURAÇÃO vem primeiro, mas NUNCA abaixo de 10 fps (menos que isso fica travado, o Erick achou
-// agoniante). Pra durar mais, cede a resolução interna (quadro desenhado menor e esticado) e a qualidade; só encurta
-// se nem o último perfil (10 fps, 256 px, q25) segurar. Depois sobe a qualidade o quanto der.
+// Figurinha LONGA (!ss): a DURAÇÃO vem primeiro, mas SEMPRE a 15 fps (menos que isso fica travado). Pra durar mais, cede a resolução interna (quadro desenhado menor e esticado) e a qualidade; só encurta
+// se nem o último perfil (15 fps, 256 px, q25) segurar. Depois sobe a qualidade o quanto der.
 // Medido lado a lado em vídeo real: 256 px q25 esticado fica quase igual ao 320 px q30, com ~85% do peso.
 const PERFIS_LONGOS = [
-    { fps: 15, interno: 512, q: 40 }, { fps: 15, interno: 384, q: 35 }, { fps: 12, interno: 320, q: 30 },
-    { fps: 10, interno: 288, q: 25 }, { fps: 10, interno: 256, q: 25 }
+    { fps: 15, interno: 512, q: 40 }, { fps: 15, interno: 384, q: 35 }, { fps: 15, interno: 320, q: 30 },
+    { fps: 15, interno: 288, q: 25 }, { fps: 15, interno: 256, q: 25 }
 ]
 export async function figurinhaLongaQueCabe(video, { modo = 'achatar', duracao, inicio = 0 } = {}) {
     const gerar = (d, perfil, qualidade, ini = inicio) => videoParaFigurinha(video, { modo, duracao: d, inicio: ini, fps: perfil.fps, interno: perfil.interno, qualidade, nivel: 6 })

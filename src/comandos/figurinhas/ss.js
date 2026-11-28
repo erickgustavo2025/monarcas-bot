@@ -3,7 +3,7 @@ import { figurinhaLongaQueCabe, audioParaFigurinha, depurarFigurinha, sondar } f
 import { enviarFigurinhaComSom } from '../../somfigurinha.js'
 import { LIMITE_MIDIA } from '../../midia.js'
 
-const DURACAO_MAX = 120 // vídeos acima de 2 min são recusados; até lá a duração vem primeiro (resolução e qualidade cedem, fps fica >= 10)
+const DURACAO_MAX = 120 // vídeos acima de 2 min são recusados; até lá a duração vem primeiro (resolução e qualidade cedem, fps fica em 15)
 export default {
     nome: 'ss',
     apelidos: ['somfig', 'figsom', 'figurinhacomsom'],
