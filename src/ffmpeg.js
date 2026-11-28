@@ -118,12 +118,13 @@ export async function figurinhaAnimadaQueCabe(video, { modo = 'achatar', duracao
     return gerar(DURACAO_MIN, 12, 1) // vídeo absurdo: melhor uma figurinha curta do que nenhuma
 }
 
-// Figurinha LONGA (!ss): a DURAÇÃO vem primeiro. Do melhor perfil pro mais econômico, usa o primeiro que faz o vídeo
-// inteiro caber em ~1 MB; só encurta se nem o último (4 fps, qualidade 30) segurar. Depois sobe a qualidade o quanto der.
-// Medido em vídeo real: 5 fps com quadro interno de 320 px e q30 fica visualmente igual ao 512 px q40, por ~70% do peso.
+// Figurinha LONGA (!ss): a DURAÇÃO vem primeiro, mas NUNCA abaixo de 10 fps (menos que isso fica travado, o Erick achou
+// agoniante). Pra durar mais, cede a resolução interna (quadro desenhado menor e esticado) e a qualidade; só encurta
+// se nem o último perfil (10 fps, 256 px, q25) segurar. Depois sobe a qualidade o quanto der.
+// Medido lado a lado em vídeo real: 256 px q25 esticado fica quase igual ao 320 px q30, com ~85% do peso.
 const PERFIS_LONGOS = [
-    { fps: 15, interno: 512, q: 40 }, { fps: 12, interno: 512, q: 40 }, { fps: 10, interno: 448, q: 40 },
-    { fps: 8, interno: 384, q: 35 }, { fps: 6, interno: 352, q: 35 }, { fps: 5, interno: 320, q: 30 }, { fps: 4, interno: 320, q: 30 }
+    { fps: 15, interno: 512, q: 40 }, { fps: 15, interno: 384, q: 35 }, { fps: 12, interno: 320, q: 30 },
+    { fps: 10, interno: 288, q: 25 }, { fps: 10, interno: 256, q: 25 }
 ]
 export async function figurinhaLongaQueCabe(video, { modo = 'achatar', duracao, inicio = 0 } = {}) {
     const gerar = (d, perfil, qualidade, ini = inicio) => videoParaFigurinha(video, { modo, duracao: d, inicio: ini, fps: perfil.fps, interno: perfil.interno, qualidade, nivel: 6 })
@@ -139,11 +140,18 @@ export async function figurinhaLongaQueCabe(video, { modo = 'achatar', duracao, 
     let escolha = custo.find((c) => maxDuracao(c) >= duracao)
     let d = duracao
     if (!escolha) {
+        // nem o último perfil segura o vídeo todo: a estimativa usa o trecho mais pesado e costuma encurtar demais,
+        // então testa várias durações de verdade (em paralelo) e fica com a MAIS LONGA que cabe
         escolha = custo[custo.length - 1]
-        d = Math.max(DURACAO_MIN, Math.floor(maxDuracao(escolha)))
+        const base = maxDuracao(escolha)
+        const opcoes = [...new Set([2, 1.7, 1.45, 1.25, 1.1, 1].map((f) => Math.max(DURACAO_MIN, Math.min(duracao, Math.floor(base * f)))))]
+        const testes = await Promise.all(opcoes.map((dd) => gerar(dd, escolha.perfil, escolha.perfil.q)))
+        const melhor = testes.filter((r) => r.webp.length <= LIMITE_ANIMADA).sort((x, y) => y.duracao - x.duracao)[0]
+        if (melhor) return melhor
+        d = Math.max(DURACAO_MIN, Math.floor(base * 0.85))
     }
     for (let tentativa = 0; tentativa < 4; tentativa++) {
-        const qualidades = [90, 80, 70, 60, 50, 40, 35, 30].filter((q) => q >= escolha.perfil.q)
+        const qualidades = [90, 80, 70, 60, 50, 40, 35, 30, 25].filter((q) => q >= escolha.perfil.q)
         const resultados = await Promise.all(qualidades.map((q) => gerar(d, escolha.perfil, q)))
         const cabe = resultados.find((r) => r.webp.length <= LIMITE_ANIMADA)
         if (cabe) return cabe

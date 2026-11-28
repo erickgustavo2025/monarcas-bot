@@ -3,7 +3,7 @@ import { figurinhaLongaQueCabe, audioParaFigurinha, depurarFigurinha, sondar } f
 import { enviarFigurinhaComSom } from '../../somfigurinha.js'
 import { LIMITE_MIDIA } from '../../midia.js'
 
-const DURACAO_MAX = 120 // vídeos acima de 2 min são recusados; até lá a duração vem primeiro (o fps e a qualidade cedem)
+const DURACAO_MAX = 120 // vídeos acima de 2 min são recusados; até lá a duração vem primeiro (resolução e qualidade cedem, fps fica >= 10)
 export default {
     nome: 'ss',
     apelidos: ['somfig', 'figsom', 'figurinhacomsom'],
@@ -14,7 +14,7 @@ export default {
     async executar(ctx) {
         const p = ctx.config.prefixo
         const alvo = ctx.localizarMidia(['videoMessage'])
-        if (!alvo) return ctx.responder(`🔊 Manda um vídeo com a legenda *${p}ss*, ou responde um vídeo com *${p}ss*.\n_Pega o vídeo inteiro (até 2 min), com o som. Se for longo, a figurinha fica com menos quadros por segundo; se nem assim couber, usa o começo. Pra escolher o começo: *${p}ss 0:05*._`)
+        if (!alvo) return ctx.responder(`🔊 Manda um vídeo com a legenda *${p}ss*, ou responde um vídeo com *${p}ss*.\n_Pega o vídeo inteiro (até 2 min), com o som. Se for longo, a imagem perde um pouco de nitidez (nunca fica travada); se nem assim couber, usa o começo. Pra escolher o começo: *${p}ss 0:05*._`)
         if (Number(alvo.conteudo.fileLength) > LIMITE_MIDIA * 3) return ctx.responder('📦 Esse arquivo é grande demais (máx. 30 MB).')
         const inicio = ctx.args[0] ? lerInicio(ctx.args[0]) : 0
         if (inicio === null) return ctx.responder(`🔊 Não entendi o começo "${ctx.args[0]}". Use algo como *${p}ss 5* ou *${p}ss 0:05*.`)
