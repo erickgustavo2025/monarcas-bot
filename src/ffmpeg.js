@@ -56,7 +56,8 @@ export async function sondar(entrada) {
         return {
             video: texto.match(/Video: (\w+)/)?.[1] ?? null,
             audio: texto.match(/Audio: (\w+)/)?.[1] ?? null,
-            heAac: /Audio: aac \(HE-AAC/.test(texto)
+            heAac: /Audio: aac \(HE-AAC/.test(texto),
+            duracao: (([, h, m, s]) => (h ? Number(h) * 3600 + Number(m) * 60 + Number(s) : 0))(texto.match(/Duration: (\d+):(\d+):([\d.]+)/) ?? [])
         }
     } finally {
         await rm(dir, { recursive: true, force: true })
@@ -131,6 +132,34 @@ export const audioParaFigurinha = (buffer, { duracao = 6, inicio = 0 } = {}) =>
         ...(inicio ? ['-ss', String(inicio)] : []), '-i', i, '-vn', '-map', '0:a:0', '-t', String(duracao),
         '-c:a', 'libopus', '-ac', '1', '-ar', '48000', '-b:a', '32k', '-avoid_negative_ts', 'make_zero', o
     ])
+
+// Capa embutida no arquivo de música (MP3 com foto do álbum). Retorna o PNG ou null.
+export async function extrairCapa(buffer) {
+    try {
+        return await converter(buffer, 'png', (i, o) => ['-i', i, '-an', '-frames:v', '1', o])
+    } catch {
+        return null
+    }
+}
+
+// Música inteira pro áudio da figurinha com som: Opus com a MAIOR taxa que cabe no limite.
+// Testado no celular (nov/2026): o limite é o tamanho do arquivo (967 KB passou, 1,31 MB falhou); duração não (22 min passou).
+export const LIMITE_AUDIO_FIGURINHA = 950_000
+export const DURACAO_MAX_MUSICA = 20 * 60
+export async function musicaParaFigurinha(buffer) {
+    const { duracao: total } = await sondar(buffer)
+    const duracao = Math.min(total || DURACAO_MAX_MUSICA, DURACAO_MAX_MUSICA)
+    let kbps = Math.max(6, Math.min(96, Math.floor((LIMITE_AUDIO_FIGURINHA * 8 * 0.97) / duracao / 1000)))
+    for (let tentativa = 0; tentativa < 4; tentativa++) {
+        const canais = kbps >= 40 ? 2 : 1 // abaixo disso, estéreo divide pouco espaço entre dois canais: mono soa melhor
+        const ogg = await converter(buffer, 'ogg', (i, o) => [
+            '-i', i, '-vn', '-map', '0:a:0', '-t', String(duracao), '-c:a', 'libopus', '-b:a', `${kbps}k`,
+            '-ac', String(canais), '-ar', '48000', '-avoid_negative_ts', 'make_zero', o
+        ], 5 * 60_000)
+        if (ogg.length <= LIMITE_AUDIO_FIGURINHA || kbps <= 6) return { ogg, kbps, duracao, cortado: total > duracao }
+        kbps = Math.max(6, Math.floor(kbps * 0.88))
+    }
+}
 
 // Qualquer áudio/vídeo -> MP3
 export const paraMp3 = (buffer) =>

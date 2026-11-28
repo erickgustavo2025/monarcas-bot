@@ -103,7 +103,7 @@ export function mensagemDeErro(erro) {
 export async function buscarInfo(url) {
     const saida = await rodar([...imitar(url), '--no-playlist', '--skip-download', '--dump-single-json', url], { tempoMaxMs: 60_000 })
     const d = JSON.parse(saida)
-    return { titulo: d.title ?? 'sem título', duracao: d.duration ?? 0, canal: d.uploader ?? d.channel ?? '', aoVivo: Boolean(d.is_live), id: d.id }
+    return { titulo: d.title ?? 'sem título', duracao: d.duration ?? 0, canal: d.uploader ?? d.channel ?? '', aoVivo: Boolean(d.is_live), id: d.id, miniatura: d.thumbnail ?? null }
 }
 
 // Baixa e devolve { buffer, nome, bytes }. tipo: 'video' | 'audio'
