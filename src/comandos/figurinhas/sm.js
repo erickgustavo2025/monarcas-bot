@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { comMetadados } from '../../figurinha.js'
-import { extrairCapa, musicaParaFigurinha, DURACAO_MAX_MUSICA } from '../../ffmpeg.js'
+import { converter, extrairCapa, musicaParaFigurinha, DURACAO_MAX_MUSICA } from '../../ffmpeg.js'
 import { enviarFigurinhaComSom } from '../../somfigurinha.js'
 import { LIMITE_MIDIA } from '../../midia.js'
 import { acharLink, validarLink, buscarInfo, baixarMidia, buscarMusica, buscarNoYoutube, mensagemDeErro, reservarVaga, liberarVaga, formatarDuracao } from '../../baixar.js'
@@ -34,10 +34,11 @@ export function capaGenerica(titulo) {
     </svg>`)).png().toBuffer()
 }
 
-// Figurinha "animada" de 2 quadros iguais com a capa (o formato com som precisa ser animado)
+// Figurinha "animada" com a capa parada (o formato com som precisa ser animado). Feita pelo ffmpeg/libwebp, igual
+// à do !ss: a versão feita pelo sharp (WebPAnimEncoder) não tocava no iPhone.
 async function figurinhaDaCapa(png, { cortar = false } = {}) {
     const capa = await sharp(png).rotate().resize(512, 512, { fit: cortar ? 'cover' : 'fill' }).png().toBuffer()
-    return sharp([capa, capa], { join: { animated: true } }).webp({ quality: 90, loop: 0, delay: 1000 }).toBuffer()
+    return converter(capa, 'webp', (i, o) => ['-loop', '1', '-i', i, '-t', '2', '-vf', 'fps=2', '-c:v', 'libwebp', '-lossless', '0', '-q:v', '90', '-loop', '0', '-an', '-vsync', '0', o])
 }
 
 const ehAudioOuVideo = (alvo) => alvo && (alvo.tipo !== 'documentMessage' || /^(audio|video)\//.test(alvo.conteudo.mimetype ?? ''))

@@ -195,7 +195,7 @@ export async function musicaParaFigurinha(buffer) {
     const duracao = Math.min(total || DURACAO_MAX_MUSICA, DURACAO_MAX_MUSICA)
     let kbps = Math.max(6, Math.min(96, Math.floor((LIMITE_AUDIO_FIGURINHA * 8 * 0.97) / duracao / 1000)))
     for (let tentativa = 0; tentativa < 4; tentativa++) {
-        const canais = kbps >= 40 ? 2 : 1 // abaixo disso, estéreo divide pouco espaço entre dois canais: mono soa melhor
+        const canais = 1 // mono, igual ao !ss (estéreo não tocava no iPhone)
         const ogg = await converter(buffer, 'ogg', (i, o) => [
             '-i', i, '-vn', '-map', '0:a:0', '-t', String(duracao), '-c:a', 'libopus', '-b:a', `${kbps}k`,
             '-ac', String(canais), '-ar', '48000', '-avoid_negative_ts', 'make_zero', o
