@@ -1,4 +1,4 @@
-import makeWASocket, { DisconnectReason, useMultiFileAuthState } from '@whiskeysockets/baileys'
+import makeWASocket, { DisconnectReason, useMultiFileAuthState, fetchLatestWaWebVersion } from '@whiskeysockets/baileys'
 import { Boom } from '@hapi/boom'
 import qrcode from 'qrcode-terminal'
 import pino from 'pino'
@@ -46,7 +46,11 @@ async function conectar() {
     // Sessão salva nessa pasta (fica no .gitignore, é como chave privada)
     const { state, saveCreds } = await useMultiFileAuthState(process.env.MONARCAS_AUTH ?? 'auth_info_baileys')
 
+    // A versão do WhatsApp Web embutida no Baileys envelhece e o WhatsApp passa a recusar (erro 405).
+    // Pega a versão atual direto do WhatsApp Web; se falhar, usa a do Baileys.
+    const { version } = await fetchLatestWaWebVersion().catch(() => ({}))
     const sock = makeWASocket({
+        ...(version ? { version } : {}),
         auth: state,
         logger,
         cachedGroupMetadata: metadadosParaBaileys, // envio em grupo sem consultar o WhatsApp a cada mensagem
