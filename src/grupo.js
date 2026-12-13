@@ -58,6 +58,12 @@ export const ehAdmin = (meta, ids) => participanteEhAdmin(acharParticipante(meta
 export const idsDoBot = (sock) => [sock.user?.id, sock.user?.lid].filter(Boolean).map(normalizar)
 export const botEhAdmin = (sock, meta) => ehAdmin(meta, idsDoBot(sock))
 
+// Os participantes do grupo tirando o próprio bot (pra !marcar e !admins não mencionarem o bot)
+export function semOBot(sock, meta) {
+    const bot = acharParticipante(meta, idsDoBot(sock))
+    return meta.participants.filter((p) => p !== bot)
+}
+
 // Quem foi mencionado na mensagem (@fulano). Se ninguém, usa quem foi respondido.
 export function jidsMencionados(m) {
     const info = contextInfoDe(m.message)
