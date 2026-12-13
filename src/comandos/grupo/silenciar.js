@@ -3,7 +3,7 @@ import { adicionarNaLista, removerDaLista, lerLista } from '../../listas.js'
 export default {
     nome: 'silenciar',
     apelidos: ['mute', 'calar'],
-    descricao: 'Silencia alguém: o bot apaga todas as mensagens da pessoa até você usar !desilenciar',
+    descricao: 'Silencia alguém: o bot apaga as mensagens da pessoa. Vale até usar !desilenciar',
     uso: 'silenciar @pessoa',
     soAdmin: true,
     botAdmin: true,
