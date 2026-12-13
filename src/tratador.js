@@ -27,6 +27,8 @@ export function extrairTexto(message) {
 }
 
 // `baixar` só é trocado nos testes (pra não depender do WhatsApp)
+const XP_A_CADA = 30_000
+
 export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(sock, alvo) } = {}) {
     // ids das mensagens que o próprio bot mandou: nunca viram comando (evita o bot responder a si mesmo em loop)
     const enviadasPeloBot = new Set()
@@ -48,6 +50,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         }
     }
     const cooldowns = new Map() // "comando:usuario" -> timestamp de liberação
+    const ultimoXp = new Map() // usuario -> quando ganhou XP por usar o bot pela última vez
     const esperandoMenu = new Map() // "chat:usuario" -> timestamp de expiração
 
     function criarCtx(m, texto) {
@@ -244,16 +247,20 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             return
         }
 
-        // Usar o bot dá XP
+        // Usar o bot dá XP, no máximo uma vez a cada 30s por pessoa (senão dá pra subir de nível mandando !ping sem parar,
+        // e o "subiu de nível" aparecia até depois de uma mensagem de "Use: ...")
         obterUsuario(ctx.usuarioId, ctx.nome)
-        const { subiu, nivel } = ganharXp(ctx.usuarioId, sortear(3, 8))
-        if (subiu) await ctx.enviar(`🆙 *${ctx.nome}* subiu pro *nível ${nivel}*! 🎉`)
+        if (Date.now() - (ultimoXp.get(ctx.usuarioId) ?? 0) >= XP_A_CADA) {
+            ultimoXp.set(ctx.usuarioId, Date.now())
+            const { subiu, nivel } = ganharXp(ctx.usuarioId, sortear(3, 8))
+            if (subiu) await ctx.enviar(`🆙 *${ctx.nome}* subiu pro *nível ${nivel}*! 🎉`)
+        }
         try {
             for (const msg of checarConquistas(ctx.usuarioId)) await ctx.enviar(msg)
         } catch (erro) { console.error('Erro nas conquistas:', erro) }
     }
 
     // usado nos testes automáticos
-    tratar.limparCooldowns = () => cooldowns.clear()
+    tratar.limparCooldowns = () => { cooldowns.clear(); ultimoXp.clear() }
     return tratar
 }
