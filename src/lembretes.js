@@ -1,10 +1,11 @@
-import { lembretesVencidos, apagarLembrete } from './banco.js'
+import { lembretesVencidos, apagarLembrete, configsVencidas, apagarConfigGrupo } from './banco.js'
+import { esquecerGrupo } from './grupo.js'
 import { textoMencao } from './grupo.js'
 
 let sockAtual
 let timer
 
-// Checa a cada 15s se algum lembrete venceu. Como o bot reconecta criando um socket novo,
+// Checa a cada 15s se algum lembrete venceu (e se algum grupo fechado com "!fechar 30m" já pode reabrir). Como o bot reconecta criando um socket novo,
 // guardamos só o socket mais recente e mantemos um único relógio.
 export function iniciarLembretes(sock) {
     sockAtual = sock
@@ -25,6 +26,22 @@ export function iniciarLembretes(sock) {
                 break
             }
         }
+        await reabrirGrupos()
     }, 15_000)
     timer.unref?.()
+}
+
+// Grupos fechados por um tempo (!fechar 30m): a hora de reabrir fica no banco, então vale mesmo se o bot reiniciar
+export async function reabrirGrupos(sock = sockAtual) {
+    for (const { grupo, valor } of configsVencidas('reabrir_em')) {
+        try {
+            await sock.groupSettingUpdate(grupo, 'not_announcement')
+            apagarConfigGrupo(grupo, 'reabrir_em')
+            esquecerGrupo(grupo)
+            await sock.sendMessage(grupo, { text: '🔓 Acabou o tempo: grupo *aberto* de novo. Todo mundo pode falar.' })
+        } catch {
+            // sem conexão ou sem admin: tenta no próximo ciclo; depois de 1 dia desiste
+            if (Date.now() - Number(valor) > 24 * 3600 * 1000) apagarConfigGrupo(grupo, 'reabrir_em')
+        }
+    }
 }

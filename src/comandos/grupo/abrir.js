@@ -1,3 +1,5 @@
+import { apagarConfigGrupo } from '../../banco.js'
+
 export default {
     nome: 'abrir',
     apelidos: ['open'],
@@ -7,6 +9,7 @@ export default {
 
     async executar(ctx) {
         await ctx.sock.groupSettingUpdate(ctx.jid, 'not_announcement')
+        apagarConfigGrupo(ctx.jid, 'reabrir_em') // se tinha um !fechar com tempo, não reabre de novo depois
         ctx.esquecerGrupo()
         await ctx.responder('🔓 Grupo *aberto*. Todo mundo pode falar.')
     }

@@ -186,6 +186,9 @@ export const salvarConfigGrupo = (grupo, chave, valor) =>
     `).run(grupo, chave, String(valor))
 export const apagarConfigGrupo = (grupo, chave) =>
     db.prepare('DELETE FROM config_grupo WHERE grupo = ? AND chave = ?').run(grupo, chave)
+// grupos em que a config `chave` guarda uma hora (ms) que já passou (ex.: reabrir_em do !fechar 30m)
+export const configsVencidas = (chave, agora = Date.now()) =>
+    db.prepare('SELECT grupo, valor FROM config_grupo WHERE chave = ? AND CAST(valor AS INTEGER) <= ?').all(chave, agora)
 
 export function adicionarAviso(grupo, usuario) {
     db.prepare(`
