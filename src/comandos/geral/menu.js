@@ -1,5 +1,6 @@
 const NUMEROS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟']
 const numero = (i) => NUMEROS[i] ?? `*${i + 1}.*`
+const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1)
 const SEM_ACENTO = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 
 function saudacao() {
@@ -52,7 +53,7 @@ function listaDeCategorias(ctx, visiveis) {
         botao: '📂 Ver categorias',
         secoes: [{
             titulo: 'Categorias',
-            linhas: visiveis.map(({ info, cmds }, i) => ({ id: `${ctx.config.prefixo}menu ${i + 1}`, titulo: `${info.emoji} ${info.nome}` }))
+            linhas: visiveis.map(({ info, cmds }, i) => ({ id: `${ctx.config.prefixo}menu ${i + 1}`, titulo: `${info.emoji} ${maiuscula(info.nome)}`, descricao: `${cmds.length} ${cmds.length === 1 ? "comando" : "comandos"}` }))
         }]
     }
 }
@@ -60,7 +61,7 @@ function listaDeCategorias(ctx, visiveis) {
 // Lista com os comandos da categoria: tocar num comando mostra o !ajuda dele
 function listaDeComandos(ctx, { info, cmds }) {
     const linhas = cmds.map((c) => ({ id: `${ctx.config.prefixo}ajuda ${c.nome}`, titulo: `${ctx.config.prefixo}${c.nome}`, descricao: c.descricao }))
-    return { botao: '📜 Ver comandos', secoes: [{ titulo: info.nome, linhas }] }
+    return { botao: '📜 Ver comandos', secoes: [{ titulo: `${info.emoji} ${maiuscula(info.nome)}`, linhas }] }
 }
 
 export default {
