@@ -76,6 +76,8 @@ function rodar(args, { tempoMaxMs = LIMITES.tempoMaxMs } = {}) {
 
 function classificarErro(erro) {
     if (/not a bot|sign in to confirm/i.test(erro)) return 'bloqueio'
+    // link de página de som do TikTok (/music/...): o yt-dlp só baixa vídeos
+    if (/no working app info/i.test(erro)) return 'tiktoksom'
     if (/private|members-only|login required|log in|requires authentication|cookies/i.test(erro)) return 'login'
     if (/unsupported url/i.test(erro)) return 'naosuportado'
     if (/unexpected response|webpage request|impersonat/i.test(erro)) return 'plataforma'
@@ -94,6 +96,7 @@ export function mensagemDeErro(erro) {
         login: '🔒 Esse conteúdo é privado ou exige login, então não consigo baixar.',
         indisponivel: '🤷 Não achei esse conteúdo (apagado ou privado).',
         naosuportado: '🔗 Esse link não é de um vídeo que eu consiga baixar (publicações só de fotos, perfis e páginas não funcionam).',
+        tiktoksom: '🎵 Esse link parece ser de um *som* do TikTok, não de um vídeo. Manda o link de um vídeo (no app: Compartilhar → Copiar link, dentro do vídeo).',
         plataforma: '🛠️ A plataforma respondeu de um jeito que o downloader não entendeu. Tenta de novo; se continuar, o dono pode rodar *!ytdlp atualizar*.',
         grande: '📦 O arquivo é grande demais pro WhatsApp.',
         filtro: `📏 Só baixo conteúdo de até ${Math.round(LIMITES.duracaoVideoS / 60)} minutos (e que não seja transmissão ao vivo).`,
