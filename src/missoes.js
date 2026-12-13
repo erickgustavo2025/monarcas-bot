@@ -5,8 +5,8 @@ import { missoesDoDia, criarMissao, avancarMissao, darItem, lerConfigGrupo, salv
 
 // tipo: [emoji, texto, [mín, máx], recompensa]
 export const TIPOS = {
-    batalha: ['⚔️', 'Vença {n} batalhas (!batalhar)', [3, 5], 350],
-    historia: ['📖', 'Vença {n} fase(s) da história (!historia)', [1, 3], 450],
+    batalha: ['⚔️', 'Vença {n} monstro{s} caçando (!rpg)', [3, 5], 350],
+    historia: ['📖', 'Vença {n} missão{oes} da história (!rpg)', [1, 3], 450],
     pvp: ['🤺', 'Jogue {n} PvP (!pvp)', [1, 2], 400],
     aposta: ['🎰', 'Faça {n} apostas no cassino', [3, 6], 300],
     trabalho: ['💼', 'Trabalhe {n} vezes (!trabalhar)', [2, 3], 250],
@@ -29,7 +29,8 @@ export function garantirMissoes(usuario) {
     return missoesDoDia(usuario, dia)
 }
 
-export const textoMissao = (m) => TIPOS[m.tipo][1].replace('{n}', m.alvo)
+// {s} e {oes} viram o plural quando o alvo passa de 1 ("1 missão", "3 missões")
+export const textoMissao = (m) => TIPOS[m.tipo][1].replace('{n}', m.alvo).replace('{s}', m.alvo > 1 ? 's' : '').replace('missão{oes}', m.alvo > 1 ? 'missões' : 'missão')
 
 // Avança a missão do tipo (se a pessoa tiver ela hoje). Retorna mensagens pra mandar no chat.
 export function progredir(usuario, tipo, qtd = 1) {
