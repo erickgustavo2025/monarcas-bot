@@ -20,9 +20,16 @@ const ACOES = {
     consolar: ['🫂', ['consolo'], ['consolou', 'deu um ombro amigo pra']]
 }
 
+// o que aparece no menu/ajuda: "Abraça alguém do grupo"
+const VERBOS = {
+    abracar: 'Abraça', beijar: 'Dá um beijo em', tapa: 'Dá um tapa em', cafune: 'Faz cafuné em', matar: 'Mata (de brincadeira)',
+    morder: 'Morde', chutar: 'Chuta', cutucar: 'Cutuca', elogiar: 'Elogia', aplaudir: 'Aplaude', dancar: 'Dança com',
+    mimar: 'Mima', zoar: 'Zoa', cumprimentar: 'Cumprimenta', parabenizar: 'Dá os parabéns pra', consolar: 'Consola'
+}
+
 const comandos = Object.entries(ACOES).map(([nome, [emoji, apelidos, textos]]) => ({
     nome, apelidos,
-    descricao: `${emoji} ${nome[0].toUpperCase() + nome.slice(1)} em quem você marcar`,
+    descricao: `${emoji} ${VERBOS[nome] ?? nome} alguém do grupo (marque a pessoa)`,
     uso: `${nome} @pessoa`,
     soGrupo: true,
     async executar(ctx) {

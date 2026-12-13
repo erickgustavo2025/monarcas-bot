@@ -37,8 +37,10 @@ const TRAVA = [
 ]
 const ultimaCharada = new Map() // chat -> resposta
 
+const DESCRICOES = { verdade: 'Sorteia uma pergunta de verdade', desafio: 'Sorteia um desafio', eununca: 'Sorteia um "eu nunca"', travalingua: 'Manda um trava-língua' }
+
 const lista = (nome, apelidos, emoji, titulo, itens) => ({
-    nome, apelidos, descricao: `${emoji} ${titulo} aleatório(a)`,
+    nome, apelidos, descricao: `${emoji} ${DESCRICOES[nome] ?? titulo}`,
     async executar(ctx) { await ctx.responder(`${emoji} *${titulo.toUpperCase()}*\n\n${escolher(itens)}`) }
 })
 
