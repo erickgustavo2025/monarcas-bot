@@ -1,6 +1,6 @@
 import { clanDe, buscarClan, membrosDoClan, criarClan, entrarNoClan, sairDoClan, dissolverClan, passarLideranca, depositarNoClan, sacarDoClan, obterUsuario, topClans, garantirUsuario } from '../../banco.js'
 import { nivelDoClan } from '../../rpg.js'
-import { criarPedido, temPedido } from '../../pedidos.js'
+import { criarPedido, temPedido, botoesDoPedido } from '../../pedidos.js'
 import { formatarMoedas, lerQuantia } from '../../util.js'
 
 const CUSTO = 5000
@@ -105,7 +105,7 @@ export default {
                     await c.responder({ text: `🛡️ ${c.textoMencao(alvo.jid)} entrou para *[${meu.tag}] ${meu.nome}*! Bem-vindo(a)!`, mentions: [alvo.jid] })
                 }
             })
-            return ctx.responder({ text: `✉️ ${ctx.textoMencao(alvo.jid)}, você foi convidado(a) para o clã *[${meu.tag}] ${meu.nome}*!\nResponda *${p}aceitar* ou *${p}recusar* (2 min).`, mentions: [alvo.jid] })
+            return ctx.responderComBotoes(`✉️ ${ctx.textoMencao(alvo.jid)}, você foi convidado(a) para o clã *[${meu.tag}] ${meu.nome}*!\nResponda *${p}aceitar* ou *${p}recusar* (2 min).`, botoesDoPedido(p), { mencoes: [alvo.jid] })
         }
 
         if (sub === 'expulsar' || sub === 'lider') {
