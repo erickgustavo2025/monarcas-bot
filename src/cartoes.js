@@ -109,9 +109,9 @@ ${texto(40, 395, `Arma: ${h.arma}`, { tam: 20, op: 0.9 })}
 ${texto(40, 422, `Armadura: ${h.armadura}${h.acessorio ? `  ·  ${h.acessorio}` : ''}`, { tam: 20, op: 0.9 })}`)
 }
 
-// i: { emoji, nome, descricao, raridade, preco, bonus, etiqueta, corEtiqueta }
+// i: { emoji, nome, descricao, raridade, preco, bonus, etiqueta, corEtiqueta, cor (fundo; senão, a da raridade) }
 export async function svgItem(i) {
-    const cor = CORES_RARIDADE[i.raridade] ?? '#566573'
+    const cor = i.cor ?? CORES_RARIDADE[i.raridade] ?? '#566573'
     const linhas = quebrarLinhas(i.descricao, 30, 4)
     return moldura(cor, `${await emojiGrande(i.emoji)}
 ${i.preco !== undefined ? etiqueta(L - 40, 36, `${Number(i.preco).toLocaleString('pt-BR')} moedas`) : ''}
