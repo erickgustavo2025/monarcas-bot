@@ -12,6 +12,7 @@ import { BAUS } from '../../baus.js'
 import { progredir } from '../../missoes.js'
 import { cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
+import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
 
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)]
 
@@ -39,6 +40,7 @@ function botoesDoLugar(p, h, lugar) {
 // Mensagem do lugar onde o herói está (o "início" do !rpg)
 async function mostrarLugar(ctx, h, aviso = '') {
     const d = dadosDoLugar(h, ctx.nome)
+    if (emTutorial(h)) d.objetivo = { texto: PASSOS[h.tutorial].objetivo }
     const { lugar } = d
     const imagem = await cartaoLugar(d)
     const texto = [
@@ -106,7 +108,7 @@ async function cacarAqui(ctx, h) {
     const s = statsDe(h)
     if (h.hp < s.hpMax * 0.25) return ctx.responderComBotoes(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} de vida). Cure-se na vila ou espere regenerar.`, [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }])
     const nivelAntes = h.nivel
-    const r = cacar(h, lugar)
+    const r = cacar(h, lugar, { facil: h.tutorial === 1 })
     if (!r) return ctx.responder(`⚡ Sem energia! Ela enche em ${dadosDoHeroi(h, ctx.nome).energiaCheia}. Um *energético* (${p}loja) recupera 5.`)
     const heroi = dadosDoHeroi(h, ctx.nome)
     const recompensa = r.venceu ? `+${r.xp} XP · +${r.moedas} moedas` : `-${r.perda} moedas`
@@ -234,6 +236,39 @@ async function curandeira(ctx, h) {
     return ctx.responderComBotoes(`💬 *${npc.nome}:* "${fala}"\n❤️ ${h.hp}/${s.hpMax}`, [...(falta > 0 ? [{ id: `${p}curar`, texto: '🩹 Curar' }] : []), { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem })
 }
 
+// ---- tutorial do Ancião ----
+async function falaDoAnciao(ctx, fala, botoes) {
+    const npc = LUGAR.vila.npc
+    const imagem = await cartaoNpc({ cenario: LUGAR.vila.cenario, cor: LUGAR.vila.cor, npc, fala })
+    return ctx.enviarComBotoes(`💬 *${npc.nome}:* "${fala}"`, botoes, { imagem })
+}
+
+const botoesDoPasso = (p, passo) => [...passo.botoes(p), { id: `${p}rpg pular`, texto: '⏭️ Já sei jogar' }]
+
+async function tutorial(ctx, h) {
+    const p = ctx.config.prefixo
+    if (!emTutorial(h)) return ctx.responderComBotoes('🎓 Você já terminou o tutorial. Boa aventura!', [{ id: `${p}rpg`, texto: '▶️ Jogar' }])
+    const passo = PASSOS[h.tutorial]
+    return falaDoAnciao(ctx, passo.fala, botoesDoPasso(p, passo))
+}
+
+async function pular(ctx, h) {
+    h.tutorial = FIM
+    guardar(h)
+    return mostrarLugar(ctx, h, '🎓 Tutorial pulado. Qualquer dúvida, *!rpg falar* na vila.')
+}
+
+// Confere se o passo do tutorial foi cumprido; se foi, o Ancião dá o prêmio e diz o próximo
+async function conferirTutorial(ctx, acao) {
+    const h = carregarHeroi(ctx.usuarioId)
+    const r = h && avancar(h, { acao })
+    if (!r) return
+    guardar(h)
+    const p = ctx.config.prefixo
+    if (!r.proximo) return falaDoAnciao(ctx, r.parabens, [{ id: `${p}bau`, texto: '🎁 Abrir o baú' }, { id: `${p}rpg`, texto: '▶️ Continuar' }])
+    return falaDoAnciao(ctx, `${r.parabens} ${r.proximo.fala}`, botoesDoPasso(p, r.proximo))
+}
+
 // Ainda sem herói: o Ancião recebe e chama pra criar
 async function semHeroi(ctx) {
     const p = ctx.config.prefixo
@@ -249,7 +284,8 @@ const ACOES = {
     vila: (ctx, h) => { h.local = 'vila'; guardar(h); return mostrarLugar(ctx, h) },
     mural: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     ranking: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
-    arena: (ctx) => arena(ctx)
+    arena: (ctx) => arena(ctx),
+    tutorial, pular
 }
 
 export default {
@@ -264,9 +300,15 @@ export default {
         const dia = contarDia(h)
         guardar(h)
         const aviso = dia ? `🔥 *${dia.dias}º dia seguido!* +${formatarMoedas(dia.moedas)}${dia.bau ? ` e um ${BAUS[dia.bau].emoji} *${BAUS[dia.bau].nome}*` : ''}` : ''
-        const acao = ACOES[ctx.args[0]?.toLowerCase()]
-        if (!acao) return mostrarLugar(ctx, h, aviso)
-        if (aviso) await ctx.responder(aviso)
-        return acao(ctx, h)
+        const nome = ctx.args[0]?.toLowerCase()
+        const acao = ACOES[nome]
+        // o passo do tutorial pode ter sido feito fora do !rpg (ex.: equipar a arma)
+        if (emTutorial(h) && nome !== 'pular') { await conferirTutorial(ctx); Object.assign(h, carregarHeroi(ctx.usuarioId)) }
+        if (!acao) await mostrarLugar(ctx, h, aviso)
+        else {
+            if (aviso) await ctx.responder(aviso)
+            await acao(ctx, h)
+        }
+        if (emTutorial(carregarHeroi(ctx.usuarioId))) await conferirTutorial(ctx, nome)
     }
 }
