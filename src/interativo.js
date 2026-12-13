@@ -1,8 +1,10 @@
 // Botões no WhatsApp (Baileys 7.2+). O que os testes no celular mostraram (dez/2026, conta comercial):
 // - respostas rápidas e botões de link/copiar APARECEM, desde que a mensagem vá com o nó <biz> "native_flow"
 //   de nome "mixed" (v 9). Com o nó que o Baileys põe sozinho (nome "quick_reply"), as respostas rápidas somem;
-// - listas (listMessage ou single_select) NÃO aparecem em nenhum formato testado. Por isso uma "lista" aqui vira
-//   respostas rápidas, em páginas de até 9 opções + o botão "Mais" (que é o comando !mais);
+// - lista (botão single_select que abre a lista) APARECE sem embrulho e com o mesmo nó "mixed" (sozinha ou junto
+//   com respostas rápidas).
+//   Embrulhada em viewOnce, ou no formato antigo (listMessage), não aparece. Quem vê a resposta de outra pessoa
+//   a uma lista recebe o aviso de "atualize o WhatsApp", mas o bot recebe a escolha normalmente;
 // - mensagem com botões NÃO pode ser editada (nenhum formato funcionou): só texto comum se edita.
 // Regras:
 // - o texto da mensagem sempre explica também o jeito digitado (o comando continua funcionando);
@@ -16,7 +18,8 @@ import { lerConfigGrupo } from './banco.js'
 import { config } from './config.js'
 
 const MAX_BOTOES = 10 // respostas rápidas por mensagem (limite do WhatsApp)
-const POR_PAGINA = 9 // numa lista longa: 9 opções + "Mais"
+const MAX_LINHAS = 10 // linhas numa lista (limite do WhatsApp)
+const POR_PAGINA = 9 // numa lista longa: 9 linhas + "Mais"
 const MAX_LINKS = 3 // botões de link/copiar por mensagem
 const MAX_CARTOES = 10 // cartões num carrossel
 const PAGINAS_VALEM = 30 * 60_000
@@ -76,43 +79,59 @@ export function conteudoComLinks(texto, links, { rodape, mencoes } = {}) {
     }
 }
 
-// ---- listas viram botões em páginas ----
+// ---- listas (um botão que abre a lista; o WhatsApp aceita até 10 linhas) ----
 
-// páginas guardadas pro botão "Mais": token -> { opcoes, titulo, criada }
+// páginas guardadas pra linha "Mais": token -> { linhas, titulo, botao, criada }
 const paginas = new Map()
 
-function guardarPaginas(opcoes, titulo) {
+function guardarPaginas(linhas, titulo, botao) {
     if (paginas.size > 300) paginas.delete(paginas.keys().next().value)
     const token = randomBytes(3).toString('hex')
-    paginas.set(token, { opcoes, titulo, criada: Date.now() })
+    paginas.set(token, { linhas, titulo, botao, criada: Date.now() })
     return token
 }
 
-// As opções da página `pagina` (começa em 0), com o botão "Mais" se ainda tiver mais
-function botoesDaPagina(opcoes, pagina, token) {
-    const total = Math.ceil(opcoes.length / POR_PAGINA)
-    const daqui = opcoes.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA)
-    if (pagina + 1 < total) daqui.push({ id: `${config.prefixo}mais ${token} ${pagina + 2}`, texto: `➡️ Mais (${pagina + 2}/${total})` })
+// A página `pagina` (começa em 0) de uma lista longa: 9 linhas + a linha "Mais" se ainda tiver mais
+function linhasDaPagina(linhas, pagina, token) {
+    const total = Math.ceil(linhas.length / POR_PAGINA)
+    const daqui = linhas.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA)
+    if (pagina + 1 < total) daqui.push({ secao: 'Mais', id: `${config.prefixo}mais ${token} ${pagina + 2}`, titulo: `➡️ Mais (${pagina + 2}/${total})`, descricao: 'Mostra o resto da lista' })
     return daqui
 }
 
-// secoes: [{ titulo, linhas: [{ id, titulo, descricao? }] }] -> botões (com páginas se passar de 10)
-export function conteudoComLista(texto, { titulo, secoes, rodape, mencoes } = {}) {
-    const opcoes = secoes.flatMap((s) => s.linhas).map((l) => ({ id: l.id, texto: l.titulo }))
-    if (!opcoes.length) return null
-    if (opcoes.length <= MAX_BOTOES) return conteudoComBotoes(texto, opcoes, { rodape, mencoes })
-    const token = guardarPaginas(opcoes, titulo ?? corta(texto.split('\n').find((l) => l.trim()) ?? 'Opções', 60))
-    return conteudoComBotoes(texto, botoesDaPagina(opcoes, 0, token), { rodape, mencoes })
+// linhas soltas ({ secao, id, titulo, descricao }) -> o botão single_select, com as seções na ordem em que aparecem
+function botaoDeLista(botao, linhas) {
+    const secoes = []
+    for (const l of linhas) {
+        const nome = corta(l.secao ?? 'Opções', 24)
+        if (secoes.at(-1)?.title !== nome) secoes.push({ title: nome, rows: [] })
+        secoes.at(-1).rows.push({ id: l.id, title: corta(l.titulo, 24), ...(l.descricao ? { description: corta(l.descricao, 72) } : {}) })
+    }
+    return { type: 'single_select', title: corta(botao ?? '📂 Ver opções', 20), sections: secoes }
+}
+
+const listaInterativa = (texto, botao, linhas, { rodape, mencoes } = {}) => ({
+    interactive: { body: texto, ...(rodape ? { footer: rodape } : {}), nativeFlow: { buttons: [botaoDeLista(botao, linhas)] } },
+    ...(mencoes?.length ? { mentions: mencoes } : {})
+})
+
+// secoes: [{ titulo, linhas: [{ id, titulo, descricao? }] }] -> uma lista (com páginas se passar de 10 linhas)
+export function conteudoComLista(texto, { titulo, secoes, rodape, mencoes, botao } = {}) {
+    const linhas = (secoes ?? []).flatMap((s) => s.linhas.map((l) => ({ ...l, secao: s.titulo })))
+    if (!linhas.length) return null
+    if (linhas.length <= MAX_LINHAS) return listaInterativa(texto, botao, linhas, { rodape, mencoes })
+    const token = guardarPaginas(linhas, titulo ?? corta(texto.split('\n').find((l) => l.trim()) ?? 'Opções', 60), botao)
+    return listaInterativa(texto, botao, linhasDaPagina(linhas, 0, token), { rodape, mencoes })
 }
 
 // Usado pelo !mais: a página pedida de uma lista longa (ou null se ela expirou)
 export function conteudoDaPagina(token, numero) {
     const p = paginas.get(token)
     if (!p || Date.now() - p.criada > PAGINAS_VALEM) { paginas.delete(token); return null }
-    const total = Math.ceil(p.opcoes.length / POR_PAGINA)
+    const total = Math.ceil(p.linhas.length / POR_PAGINA)
     const pagina = Math.min(Math.max(1, Number(numero) || 2), total) - 1
     const texto = `${p.titulo}\n_Página ${pagina + 1} de ${total}_`
-    return { texto, conteudo: conteudoComBotoes(texto, botoesDaPagina(p.opcoes, pagina, token)) }
+    return { texto, conteudo: listaInterativa(texto, p.botao, linhasDaPagina(p.linhas, pagina, token)) }
 }
 
 // ---- carrossel ----
