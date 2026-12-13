@@ -41,7 +41,7 @@ export function textoDaResposta(message) {
 
 // ---- montagem do conteúdo ----
 
-// botoes: [{ id, texto }] (respostas rápidas, até 10)
+// botoes: [{ id, texto }] (respostas rápidas, até 10). Também aceita { url, texto } e { copiar, texto } no meio.
 // imagem (opcional): buffer ou { url } que vai em cima dos botões
 export function conteudoComBotoes(texto, botoes, { rodape, mencoes, imagem, titulo } = {}) {
     if (!botoes?.length) return null
@@ -51,7 +51,7 @@ export function conteudoComBotoes(texto, botoes, { rodape, mencoes, imagem, titu
             body: texto,
             ...(rodape ? { footer: rodape } : {}),
             nativeFlow: {
-                buttons: botoes.slice(0, MAX_BOTOES).map((b) => ({ type: 'quick_reply', id: b.id, text: corta(b.texto, 24) }))
+                buttons: botoes.slice(0, MAX_BOTOES).map(botaoDeCartao)
             }
         },
         ...(mencoes?.length ? { mentions: mencoes } : {})
@@ -116,7 +116,7 @@ export function conteudoDaPagina(token, numero) {
 
 // ---- carrossel ----
 
-// Um botão de cartão: { id, texto } (resposta rápida), { url, texto } (link) ou { copiar, texto }
+// Um botão: { id, texto } (resposta rápida), { url, texto } (link) ou { copiar, texto }
 const botaoDeCartao = (b) => b.url ? { type: 'cta_url', text: corta(b.texto, 24), url: b.url }
     : b.copiar !== undefined ? { type: 'cta_copy', text: corta(b.texto, 24), code: String(b.copiar) }
         : { type: 'quick_reply', id: b.id, text: corta(b.texto, 24) }
