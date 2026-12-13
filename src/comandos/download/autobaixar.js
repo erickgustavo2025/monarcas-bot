@@ -3,6 +3,7 @@
 import { acharLink, validarLink } from '../../baixar.js'
 import { lerConfigGrupo, salvarConfigGrupo, apagarConfigGrupo } from '../../banco.js'
 import { botoesLigados } from '../../interativo.js'
+import { configurado as instaConfigurado, usuarioDe } from '../../insta.js'
 
 const NOMES = {
     youtube: 'YouTube', tiktok: 'TikTok', instagram: 'Instagram', twitter: 'X/Twitter', facebook: 'Facebook', pinterest: 'Pinterest',
@@ -44,6 +45,14 @@ export default {
         for (const [k, quando] of oferecidos) if (agora - quando > MESMO_LINK_MS) oferecidos.delete(k)
 
         const p = ctx.config.prefixo
+        // link de perfil ou de story do Instagram: não é vídeo pra baixar, oferece ver pela conta do bot
+        const perfilIg = v.plataforma === 'instagram' ? usuarioDe(v.url) : null
+        if (perfilIg) {
+            if (!instaConfigurado() || lerConfigGrupo(ctx.jid, 'insta_off') === '1') return false
+            await ctx.responderComBotoes(`📸 Perfil do Instagram: *@${perfilIg}*. Quer ver?`, [
+                { id: `${p}stories @${perfilIg}`, texto: '📸 Stories' }, { id: `${p}perfilig @${perfilIg}`, texto: '👤 Perfil' }])
+            return true
+        }
         const botoes = [
             ...(SO_AUDIO.has(v.plataforma) ? [] : [{ id: `${p}baixar ${v.url}`, texto: '🎬 Vídeo' }]),
             { id: `${p}baixar audio ${v.url}`, texto: '🎵 Áudio' }
