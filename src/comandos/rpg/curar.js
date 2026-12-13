@@ -4,6 +4,7 @@ import { formatarMoedas } from '../../util.js'
 
 export default {
     nome: 'curar',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['heal', 'curarse'],
     descricao: 'Paga uma curandeira pra recuperar toda a vida do herói (1 moeda a cada 2 HP perdidos)',
     async executar(ctx) {

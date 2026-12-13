@@ -9,6 +9,7 @@ const barra = (parte, total, n = 10) => '█'.repeat(Math.max(0, Math.min(n, Mat
 
 export default {
     nome: 'rpgperfil',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['perfilrpg', 'heroi'],
     descricao: 'Ficha completa do seu herói: atributos, equipamentos, habilidade, história, PvP e energia',
     async executar(ctx) {

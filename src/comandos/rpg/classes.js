@@ -2,6 +2,7 @@ import { CLASSES } from '../../rpg.js'
 
 export default {
     nome: 'classes',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['classe', 'rpgajuda'],
     descricao: 'Mostra as classes do RPG e como começar',
     async executar(ctx) {

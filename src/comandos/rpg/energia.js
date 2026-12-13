@@ -3,6 +3,7 @@ import { formatarTempo } from '../../util.js'
 
 export default {
     nome: 'energia',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['stamina', 'en'],
     descricao: `Mostra sua energia (máx. ${ENERGIA_MAX}, +1 a cada 10 min). Batalha gasta 1, história 1, masmorra 3`,
     async executar(ctx) {

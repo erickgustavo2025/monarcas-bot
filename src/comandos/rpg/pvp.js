@@ -99,6 +99,7 @@ export default {
 
 export const extras = [{
     nome: 'rankpvp',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['toppvp', 'rankingpvp', 'arena'],
     descricao: 'Ranking de PvP (rating Elo)',
     async executar(ctx) {
