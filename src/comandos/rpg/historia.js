@@ -30,6 +30,7 @@ function status(ctx, h) {
 
 export default {
     nome: 'historia',
+    cooldown: 3, // segundos: evita tocar nos botões várias vezes seguidas
     oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['história', 'campanha', 'story'],
     descricao: 'Modo história: 5 capítulos com chefes, recompensas e Novo Jogo+. Luta por turnos ("jogar") ou automática ("auto"). Cada fase gasta 1 de energia',
