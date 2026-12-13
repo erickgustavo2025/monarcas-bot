@@ -2,7 +2,8 @@
 // - respostas rápidas e botões de link/copiar APARECEM, desde que a mensagem vá com o nó <biz> "native_flow"
 //   de nome "mixed" (v 9). Com o nó que o Baileys põe sozinho (nome "quick_reply"), as respostas rápidas somem;
 // - listas (listMessage ou single_select) NÃO aparecem em nenhum formato testado. Por isso uma "lista" aqui vira
-//   respostas rápidas, em páginas de até 9 opções + o botão "Mais" (que é o comando !mais).
+//   respostas rápidas, em páginas de até 9 opções + o botão "Mais" (que é o comando !mais);
+// - mensagem com botões NÃO pode ser editada (nenhum formato funcionou): só texto comum se edita.
 // Regras:
 // - o texto da mensagem sempre explica também o jeito digitado (o comando continua funcionando);
 // - o id de cada botão é o próprio texto que a pessoa digitaria ("!pedir", "!menu 3", "A"...). Quando alguém toca,
@@ -155,10 +156,9 @@ export function textoDoCarrossel(texto, cartoes) {
 const textoPuro = (texto, mencoes) => ({ text: texto, ...(mencoes?.length ? { mentions: mencoes } : {}) })
 
 // Monta a mensagem como o sendMessage faria, mas manda com o nó <biz> "mixed" (o que faz os botões aparecerem)
-// Edição: `editar` = chave da mensagem original. A edição também precisa do nó, senão o celular pede pra atualizar.
-async function enviarComBiz(sock, jid, conteudo, opcoes, editar) {
-    const msg = await generateWAMessage(jid, editar ? { ...conteudo, edit: editar } : conteudo, { userJid: sock.user.id, upload: sock.waUploadToServer, logger: silencioso, quoted: opcoes?.quoted })
-    await sock.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: [BIZ], ...(editar ? { additionalAttributes: { edit: '1' } } : {}) })
+async function enviarComBiz(sock, jid, conteudo, opcoes) {
+    const msg = await generateWAMessage(jid, conteudo, { userJid: sock.user.id, upload: sock.waUploadToServer, logger: silencioso, quoted: opcoes?.quoted })
+    await sock.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: [BIZ] })
     sock.lembrarEnviada?.(msg.key.id)
     return msg
 }
@@ -173,22 +173,14 @@ export async function enviarInterativo(sock, jid, conteudo, { texto, mencoes, op
     }
 }
 
-// Edita uma mensagem com botões que o bot mandou. Devolve a chave que vale dali pra frente (a mesma, ou a de uma
-// mensagem nova se a edição falhar ou os botões estiverem desligados).
-export async function editarInterativo(sock, jid, chave, conteudo, { texto, mencoes } = {}) {
-    if (chave && conteudo && botoesLigados(jid)) {
-        try {
-            await enviarComBiz(sock, jid, conteudo, undefined, chave)
-            return chave
-        } catch (erro) {
-            console.warn('[botões] não consegui editar a mensagem; mandando uma nova:', erro.message)
-        }
-    } else if (chave && texto) {
-        // botões desligados: edita só o texto
-        try { await sock.sendMessage(jid, { text: texto, edit: chave, ...(mencoes?.length ? { mentions: mencoes } : {}) }); return chave } catch { /* manda nova abaixo */ }
+// Edita uma mensagem de TEXTO que o bot mandou (mensagem com botões não dá pra editar: o celular mostra
+// "atualize o WhatsApp" e a original fica igual). Devolve a chave que vale dali pra frente.
+export async function editarTexto(sock, jid, chave, texto, { mencoes } = {}) {
+    const conteudo = { text: texto, ...(mencoes?.length ? { mentions: mencoes } : {}) }
+    if (chave) {
+        try { await sock.sendMessage(jid, { ...conteudo, edit: chave }); return chave } catch (erro) { console.warn('[edição] não consegui editar; mandando uma nova:', erro.message) }
     }
-    const nova = await enviarInterativo(sock, jid, conteudo, { texto, mencoes })
-    return nova?.key ?? chave
+    return (await sock.sendMessage(jid, conteudo))?.key ?? chave
 }
 
 // Funções que o tratador põe no ctx. `quoted` = responder citando a mensagem de quem pediu.
@@ -205,8 +197,8 @@ export function criarEnvios(sock, jid, m) {
         // extra.reserva: texto próprio pra quando o carrossel não puder ir (senão, os cartões numerados)
         responderComCarrossel: (texto, cartoes, extra) => envia(conteudoCarrossel(texto, cartoes, extra), extra?.reserva ?? textoDoCarrossel(texto, cartoes), extra, true),
         enviarComCarrossel: (texto, cartoes, extra) => envia(conteudoCarrossel(texto, cartoes, extra), extra?.reserva ?? textoDoCarrossel(texto, cartoes), extra, false),
-        // troca o conteúdo de uma mensagem que o bot mandou (chave = o .key que o envio devolveu)
-        editarComBotoes: (chave, texto, botoes, extra) => editarInterativo(sock, jid, chave, conteudoComBotoes(texto, botoes, extra), { texto, mencoes: extra?.mencoes }),
+        // troca o texto de uma mensagem de texto que o bot mandou (chave = o .key que o envio devolveu)
+        editarTexto: (chave, texto, extra) => editarTexto(sock, jid, chave, texto, extra),
         responderPagina: async (token, numero) => {
             const p = conteudoDaPagina(token, numero)
             if (!p) return sock.sendMessage(jid, { text: '⌛ Essa lista expirou. Peça de novo.' }, { quoted: m })
