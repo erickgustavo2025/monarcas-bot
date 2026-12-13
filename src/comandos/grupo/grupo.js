@@ -69,7 +69,7 @@ export default {
         await ctx.responder([
             '╭─❮ 👥 *INFO DO GRUPO* ❯',
             `│ 📛 *${meta.subject}*`,
-            `│ 📅 Criado em ${criado}`,
+            ...(meta.creation ? [`│ 📅 Criado em ${criado}`] : []),
             `│ 👤 ${meta.participants.length} membros · 🛡️ ${admins} admins`,
             `│ 💬 Mensagens: ${meta.announce ? '🔒 só admins' : '🔓 todos'}`,
             `│ ✏️ Nome e foto: ${meta.restrict ? '🔐 só admins' : '🔓 todos'}`,

@@ -57,7 +57,7 @@ export default {
     async executar(ctx) {
         if (rodadas.has(ctx.jid)) return ctx.responder('❓ Já tem uma pergunta rolando! Responde com A, B, C ou D.')
         const outro = jogoAtivo(ctx.jid)
-        if (outro) return ctx.responder(`🎮 Já tem um *${outro}* rolando nesse grupo.`)
+        if (outro) return ctx.responder(`🎮 Já tem uma partida de *${outro}* rolando nesse grupo. Termine ela primeiro.`)
 
         const [pergunta, certa, erradas] = escolher(PERGUNTAS)
         const opcoes = embaralhar([certa, ...erradas])
