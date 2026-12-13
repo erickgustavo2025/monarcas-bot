@@ -16,6 +16,6 @@ export default {
         await ctx.sock.groupParticipantsUpdate(ctx.jid, remover.map((a) => a.jid), 'remove')
         ctx.esquecerGrupo()
         const jids = remover.map((a) => a.jid)
-        await ctx.responder({ text: `👢 Removido(s): ${jids.map(ctx.textoMencao).join(', ')}`, mentions: jids })
+        await ctx.responder({ text: `👢 ${jids.length === 1 ? 'Removido' : 'Removidos'}: ${jids.map(ctx.textoMencao).join(', ')}`, mentions: jids })
     }
 }
