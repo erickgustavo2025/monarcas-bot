@@ -1,7 +1,7 @@
 export default {
     nome: 'guia',
     apelidos: ['tutorial', 'comecar', 'começar'],
-    descricao: 'Guia rápido de como jogar: economia, herói, história, PvP, clãs e apostas',
+    descricao: 'Guia rápido de como jogar: economia, RPG, PvP, clãs e apostas',
     async executar(ctx) {
         const p = ctx.config.prefixo
         await ctx.responderComBotoes([
@@ -10,14 +10,13 @@ export default {
             `┃ ${p}daily todo dia (dias seguidos rendem mais) · ${p}trabalhar · ${p}missoes`,
             `┃ Guarde no ${p}banco (não pode ser roubado) e rende com ${p}rendimento`,
             '┃',
-            '┃ *2. Herói*',
-            `┃ ${p}rpgcriar guerreiro|mago|arqueiro|ladino|clerigo`,
-            `┃ ${p}batalhar e ${p}treinar pra subir de nível · ${p}lojarpg pra equipamentos`,
-            `┃ ⚡ Energia: ${p}energia (recupera sozinha) · 🧪 poções na ${p}loja`,
+            '┃ *2. RPG* (tudo pelos botões)',
+            `┃ ${p}rpg — crie seu herói e o Ancião te ensina, com prêmios`,
+            '┃ Cace monstros, faça as missões e vença o chefe de cada região',
+            `┃ ⚡ Energia recupera sozinha · 🧪 poções na ${p}loja · ⚒️ armas no ${p}lojarpg`,
             '┃',
-            '┃ *3. História* (5 capítulos + Novo Jogo+)',
-            `┃ ${p}historia · ${p}historia jogar (por turnos) · ${p}historia auto`,
-            `┃ Na luta: ${p}atacar ${p}defender ${p}hab ${p}pocao ${p}auto`,
+            '┃ *3. Chefes e baús*',
+            '┃ O chefe é por turnos: atacar, defender, habilidade, poção ou automático',
             `┃ Chefes dão baús: ${p}bau · acessórios: ${p}equipar`,
             '┃',
             '┃ *4. PvP e apostas*',
@@ -32,8 +31,7 @@ export default {
             '╰━━━━━━━━━━━━━━━━⬣'
         ].join('\n'), [
             { id: `${p}daily`, texto: '💰 Daily' },
-            { id: `${p}rpgcriar`, texto: '🐉 Criar herói' },
-            { id: `${p}historia`, texto: '📖 História' },
+            { id: `${p}rpg`, texto: '🐉 RPG' },
             { id: `${p}missoes`, texto: '🎯 Missões' },
             { id: `${p}menu`, texto: '📂 Menu' }
         ])
