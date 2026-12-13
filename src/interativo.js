@@ -227,8 +227,9 @@ export function criarEnvios(sock, jid, m) {
     return {
         responderComBotoes: (texto, botoes, extra) => envia(conteudoComBotoes(texto, botoes, extra), texto, extra, true),
         enviarComBotoes: (texto, botoes, extra) => envia(conteudoComBotoes(texto, botoes, extra), texto, extra, false),
-        responderComLista: (texto, lista) => envia(conteudoComLista(texto, lista), texto, lista, true),
-        enviarComLista: (texto, lista) => envia(conteudoComLista(texto, lista), texto, lista, false),
+        // lista.reserva: texto próprio pra quando a lista não puder ir (botões desligados ou o WhatsApp recusou)
+        responderComLista: (texto, lista) => envia(conteudoComLista(texto, lista), lista?.reserva ?? texto, lista, true),
+        enviarComLista: (texto, lista) => envia(conteudoComLista(texto, lista), lista?.reserva ?? texto, lista, false),
         responderComLinks: (texto, links, extra) => envia(conteudoComLinks(texto, links, extra), texto, extra, true),
         // página seguinte de uma lista longa (comando !mais)
         // extra.reserva: texto próprio pra quando o carrossel não puder ir (senão, os cartões numerados)
