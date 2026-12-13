@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Instala o downloader (yt-dlp) e o instagrapi (pro !insta) num ambiente isolado em .venv-dl. Rode uma vez depois de clonar o projeto.
+# Instala o downloader (yt-dlp) e o instagrapi (pro !stories) num ambiente isolado em .venv-dl. Rode uma vez depois de clonar o projeto.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -m venv .venv-dl
