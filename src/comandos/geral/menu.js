@@ -24,7 +24,7 @@ function menuPrincipal(ctx, visiveis) {
     visiveis.forEach(({ info, cmds }, i) => linhas.push(`┃ ${numero(i)} ${info.emoji} ${info.nome} (${cmds.length})`))
     linhas.push(
         '┃',
-        `┃ 💡 Responda com o *número* ou use *${config.prefixo}menu <categoria>*`,
+        `┃ 💡 Toque numa categoria, responda com o *número* ou use *${config.prefixo}menu <categoria>*`,
         `┃ 🔎 *${config.prefixo}ajuda <comando>* mostra os detalhes`,
         '╰━━━━━━━━━━━━━━━━⬣'
     )
@@ -39,10 +39,29 @@ function menuCategoria(ctx, { info, cmds }) {
         ...cmds.map((c) => `┃ 🔥 ${c.nome}`),
         '┃',
         `┃ 💀 Use o prefixo *${ctx.config.prefixo}* antes do comando`,
-        `┃ 🔎 *${ctx.config.prefixo}ajuda <comando>* explica cada um`,
+        `┃ 🔎 Toque num comando ou use *${ctx.config.prefixo}ajuda <comando>*`,
         `┃ ↩️ *${ctx.config.prefixo}menu* volta pro início`,
         '╰━━━━━━━━━━━━━━━━⬣'
     ].join('\n')
+}
+
+// Botões com as categorias (em páginas): tocar é o mesmo que mandar "!menu N"
+function listaDeCategorias(ctx, visiveis) {
+    return {
+        botao: 'Ver categorias',
+        secoes: [{
+            titulo: 'Categorias',
+            linhas: visiveis.map(({ info, cmds }, i) => ({ id: `${ctx.config.prefixo}menu ${i + 1}`, titulo: `${info.emoji} ${info.nome}` }))
+        }]
+    }
+}
+
+// Lista com os comandos da categoria: tocar num comando mostra o !ajuda dele
+function listaDeComandos(ctx, { info, cmds }) {
+    const linhas = cmds.map((c) => ({ id: `${ctx.config.prefixo}ajuda ${c.nome}`, titulo: `${ctx.config.prefixo}${c.nome}`, descricao: c.descricao }))
+    const secoes = []
+    for (let i = 0; i < linhas.length; i += 10) secoes.push({ titulo: linhas.length > 10 ? `${info.nome} ${i / 10 + 1}` : info.nome, linhas: linhas.slice(i, i + 10) })
+    return { botao: 'Ver comandos', secoes }
 }
 
 export default {
@@ -62,7 +81,7 @@ export default {
         const pedido = args.join(' ').toLowerCase().trim()
         if (!pedido) {
             ctx.esperarNumeroDoMenu()
-            return ctx.responder(menuPrincipal(ctx, visiveis))
+            return ctx.responderComLista(menuPrincipal(ctx, visiveis), listaDeCategorias(ctx, visiveis))
         }
 
         const chave = SEM_ACENTO(pedido)
@@ -76,6 +95,6 @@ export default {
         }
 
         ctx.pararDeEsperarMenu()
-        return ctx.responder(menuCategoria(ctx, escolhida))
+        return ctx.responderComLista(menuCategoria(ctx, escolhida), listaDeComandos(ctx, escolhida))
     }
 }
