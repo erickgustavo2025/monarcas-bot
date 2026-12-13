@@ -53,7 +53,6 @@ export default {
     nome: 'quiz',
     apelidos: ['pergunta', 'trivia'],
     descricao: `Pergunta de conhecimentos gerais. Responde com A, B, C ou D em até 30s: o primeiro a acertar ganha ${RECOMPENSA} moedas`,
-    cooldown: 10,
 
     async executar(ctx) {
         if (rodadas.has(ctx.jid)) return ctx.responder('❓ Já tem uma pergunta rolando! Responde com A, B, C ou D.')

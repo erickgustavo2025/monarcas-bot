@@ -5,7 +5,6 @@ export default {
     uso: 'add 5511999999999',
     soAdmin: true,
     botAdmin: true,
-    cooldown: 10,
 
     async executar(ctx) {
         const numeros = ctx.args.map((a) => a.replace(/\D/g, '')).filter((n) => n.length >= 10 && n.length <= 15)

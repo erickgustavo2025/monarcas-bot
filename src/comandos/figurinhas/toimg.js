@@ -4,7 +4,6 @@ export default {
     nome: 'toimg',
     apelidos: ['paraimagem', 'foto', 'img'],
     descricao: 'Transforma uma figurinha em foto. Responde a figurinha com !toimg',
-    cooldown: 5,
 
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['stickerMessage'])

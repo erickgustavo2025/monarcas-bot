@@ -5,7 +5,6 @@ export default {
     apelidos: ['setbio'],
     descricao: 'Define a frase que aparece no seu perfil (até 60 caracteres)',
     uso: 'bio sua frase',
-    cooldown: 10,
 
     async executar(ctx) {
         obterUsuario(ctx.usuarioId, ctx.nome)

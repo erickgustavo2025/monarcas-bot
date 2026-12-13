@@ -48,7 +48,6 @@ export default {
     apelidos: ['musicafig', 'figmusica', 'stickermusica'],
     descricao: 'Música vira figurinha COM SOM (a música inteira, até 20 min). Responda um áudio/vídeo com !sm, ou escreva o nome ou link da música. Mande !sm na legenda de uma foto pra usar ela de capa; sem foto ele usa a capa do MP3, a miniatura do vídeo ou uma capa genérica',
     uso: 'sm [nome ou link da música]',
-    cooldown: 15,
 
     async executar(ctx) {
         const p = ctx.config.prefixo

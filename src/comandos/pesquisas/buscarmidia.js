@@ -19,7 +19,7 @@ function guardar(ctx, itens, padrao, enviada) {
 // emoji, título, função de busca, ação padrão do número ('video' | 'audio'), nome do comando
 function criarBusca({ nome, apelidos, emoji, titulo, funcao, padrao, quantidade, descricao }) {
     return {
-        nome, apelidos, descricao, uso: `${nome} o que procurar`, cooldown: 6,
+        nome, apelidos, descricao, uso: `${nome} o que procurar`,
         async executar(ctx) {
             const termo = ctx.args.join(' ').trim()
             if (!termo) return ctx.responder(`${emoji} O que procurar? *${ctx.config.prefixo}${nome} nome ${padrao === 'audio' ? 'da música' : 'do vídeo'}*`)

@@ -9,7 +9,6 @@ export default {
     apelidos: ['caraoucoroa', 'cc'],
     descricao: 'Cara ou coroa. Dá pra apostar moedas: dobra se acertar',
     uso: 'moeda [cara|coroa] [valor|tudo]',
-    cooldown: 3,
 
     async executar(ctx) {
         const resultado = Math.random() < 0.5 ? 'cara' : 'coroa'

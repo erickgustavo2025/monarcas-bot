@@ -5,7 +5,6 @@ export default {
     apelidos: ['pacote', 'take', 'swm'],
     descricao: 'Troca o nome do pacote e do autor de uma figurinha. Responde a figurinha com !rename pacote | autor',
     uso: 'rename pacote | autor',
-    cooldown: 5,
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['stickerMessage'])
         if (!alvo) return ctx.responder(`🏷️ Responde uma figurinha com *${ctx.config.prefixo}rename Meu Pacote | Meu Nome*`)

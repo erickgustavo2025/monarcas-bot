@@ -5,7 +5,6 @@ export default {
     apelidos: ['rules'],
     descricao: 'Mostra as regras do grupo',
     soGrupo: true,
-    cooldown: 10,
 
     async executar(ctx) {
         const regras = lerConfigGrupo(ctx.jid, 'regras')

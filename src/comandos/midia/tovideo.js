@@ -4,7 +4,6 @@ export default {
     nome: 'tovideo',
     apelidos: ['togif', 'tomp4', 'paravideo'],
     descricao: 'Transforma uma figurinha animada em vídeo (GIF). Responde a figurinha com !tovideo',
-    cooldown: 8,
 
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['stickerMessage'])

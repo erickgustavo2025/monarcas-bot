@@ -10,7 +10,6 @@ export default {
     apelidos: ['roulette'],
     descricao: 'Aposta em vermelho/preto (2x), verde (14x) ou num número de 0 a 36 (36x)',
     uso: 'roleta vermelho|preto|verde|número valor',
-    cooldown: 6,
 
     async executar(ctx) {
         const escolha = ctx.args[0]?.toLowerCase()

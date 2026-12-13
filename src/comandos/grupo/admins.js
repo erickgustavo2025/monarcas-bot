@@ -5,7 +5,6 @@ export default {
     apelidos: ['adms', 'administradores'],
     descricao: 'Lista e chama os admins do grupo',
     soGrupo: true,
-    cooldown: 15,
 
     async executar(ctx) {
         const meta = await ctx.grupo()

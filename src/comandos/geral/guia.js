@@ -2,7 +2,6 @@ export default {
     nome: 'guia',
     apelidos: ['tutorial', 'comecar', 'começar', 'rpg'],
     descricao: 'Guia rápido de como jogar: economia, herói, história, PvP, clãs e apostas',
-    cooldown: 5,
     async executar(ctx) {
         const p = ctx.config.prefixo
         await ctx.responderComBotoes([

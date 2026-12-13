@@ -6,7 +6,6 @@ export default {
     apelidos: ['dep', 'guardar'],
     descricao: 'Guarda moedas no banco, protegidas de roubo',
     uso: 'depositar valor|tudo',
-    cooldown: 3,
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const valor = lerQuantia(ctx.args[0], u.moedas)

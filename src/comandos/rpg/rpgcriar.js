@@ -7,7 +7,6 @@ export default {
     apelidos: ['criarguerreiro', 'criarheroi', 'rpgstart'],
     descricao: 'Cria seu herói do RPG escolhendo a classe (guerreiro, mago, arqueiro, ladino, clerigo)',
     uso: 'rpgcriar classe',
-    cooldown: 1,
     async executar(ctx) {
         obterUsuario(ctx.usuarioId, ctx.nome)
         if (buscarHeroi(ctx.usuarioId)) return ctx.responder(`🐉 Você já tem um herói! Veja com *${ctx.config.prefixo}rpgperfil*.`)

@@ -5,7 +5,6 @@ export default {
     apelidos: ['probabilidade', 'sera'],
     descricao: 'Diz a chance (em %) de algo acontecer',
     uso: 'chance de eu ficar rico',
-    cooldown: 4,
     async executar(ctx) {
         const frase = ctx.args.join(' ')
         if (!frase) return ctx.responder(`🎲 Use: *${ctx.config.prefixo}chance de chover amanhã*`)

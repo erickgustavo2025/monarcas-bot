@@ -10,7 +10,6 @@ export default {
     apelidos: ['ai', 'gpt', 'pergunta-ia', 'chatia'],
     descricao: `Conversa com a IA sarcástica do grupo (Groq). Ela lê a conversa, lembra do papo, guarda fatos sobre você, aprende as gírias do grupo e às vezes se intromete sozinha. Responda a mensagem dela pra continuar. Extras: ia memoria · ia esquecer · ia limpar · ia girias · ia aleatorio on/off/% (admin)`,
     uso: 'ia sua pergunta',
-    cooldown: 6,
     async executar(ctx) {
         if (!iaConfigurada()) return ctx.responder('🤖 A IA ainda não foi configurada (falta a chave do Groq no .env).')
         const p = ctx.config.prefixo

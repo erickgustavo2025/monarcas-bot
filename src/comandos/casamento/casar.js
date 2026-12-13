@@ -7,7 +7,6 @@ export default {
     descricao: 'Pede alguém em casamento. A pessoa responde com !aceitar ou !recusar',
     uso: 'casar @pessoa',
     soGrupo: true,
-    cooldown: 10,
     async executar(ctx) {
         const [alvo] = await ctx.alvos()
         if (!alvo) return ctx.responder(`💍 Marca (ou responde) quem você ama: *${ctx.config.prefixo}casar @pessoa*`)
@@ -38,7 +37,6 @@ export const extras = [
         nome: 'aceitar',
         apelidos: ['sim', 'accept'],
         descricao: 'Aceita o pedido que você recebeu (casamento, duelo...)',
-        cooldown: 2,
         async executar(ctx) {
             const p = pegarPedido(ctx.usuarioId)
             if (!p) return ctx.responder('🤷 Você não tem nenhum pedido pendente.')
@@ -50,7 +48,6 @@ export const extras = [
         nome: 'recusar',
         apelidos: ['nao', 'recusa', 'decline'],
         descricao: 'Recusa o pedido que você recebeu',
-        cooldown: 2,
         async executar(ctx) {
             const p = pegarPedido(ctx.usuarioId)
             if (!p) return ctx.responder('🤷 Você não tem nenhum pedido pendente.')
@@ -62,7 +59,6 @@ export const extras = [
         nome: 'divorciar',
         apelidos: ['divorcio', 'terminar'],
         descricao: 'Termina o seu casamento',
-        cooldown: 10,
         async executar(ctx) {
             if (!casalDe(ctx.usuarioId)) return ctx.responder('🤷 Você nem está casado(a).')
             divorciar(ctx.usuarioId)
@@ -73,7 +69,6 @@ export const extras = [
         nome: 'casamento',
         apelidos: ['parceiro', 'meucasamento'],
         descricao: 'Mostra com quem você é casado(a) e há quanto tempo',
-        cooldown: 5,
         async executar(ctx) {
             const c = casalDe(ctx.usuarioId)
             if (!c) return ctx.responder(`💔 Você está solteiro(a). Use *${ctx.config.prefixo}casar @pessoa*!`)

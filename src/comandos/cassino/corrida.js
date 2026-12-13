@@ -8,7 +8,6 @@ export default {
     apelidos: ['cavalos', 'horse'],
     descricao: 'Corrida de cavalos: escolhe o número (1 a 5) e aposta. Acertar o vencedor paga 4,5x',
     uso: 'corrida cavalo(1-5) valor',
-    cooldown: 8,
     async executar(ctx) {
         const escolha = Number(ctx.args[0])
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
