@@ -34,7 +34,7 @@ export function montarFase(ctx, h, { auto = false } = {}) {
         ...(fase === 1 ? [`_${cap.abertura}_`] : []),
         `_${texto}_`
     ].join('\n')
-    const titulo = `📖 *Cap. ${capitulo}* — fase ${fase}/5${dados.chefe ? ' 👑 CHEFE' : ''}: ${dados.emoji} ${dados.nome}`
+    const titulo = `📖 *Cap. ${capitulo}* — missão ${fase}/5${dados.chefe ? ' 👑 CHEFE' : ''}: ${dados.emoji} ${dados.nome}`
     return { bat, dados, introducao, titulo, capitulo, fase, ciclo }
 }
 
