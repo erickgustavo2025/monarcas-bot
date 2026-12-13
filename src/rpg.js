@@ -28,7 +28,7 @@ export const acharEquip = (texto) => {
 }
 
 // [nome, emoji, hp, atk, def, xp, moedas]
-const MONSTROS = [
+export const MONSTROS = [
     ['Slime', '🟢', 40, 7, 1, 18, 30], ['Rato Gigante', '🐀', 50, 9, 2, 22, 38], ['Goblin', '👺', 70, 12, 4, 32, 55],
     ['Lobo Sombrio', '🐺', 95, 16, 6, 46, 80], ['Esqueleto', '💀', 120, 19, 8, 60, 105], ['Orc', '👹', 160, 24, 11, 85, 150],
     ['Troll', '🧌', 220, 30, 15, 120, 220], ['Vampiro', '🧛', 280, 38, 19, 170, 320], ['Golem de Pedra', '🗿', 380, 46, 28, 240, 450],
