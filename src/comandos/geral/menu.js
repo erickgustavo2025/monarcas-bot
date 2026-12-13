@@ -26,6 +26,7 @@ function menuPrincipal(ctx, visiveis) {
         '┃',
         `┃ 💡 Toque numa categoria, responda com o *número* ou use *${config.prefixo}menu <categoria>*`,
         `┃ 🔎 *${config.prefixo}ajuda <comando>* mostra os detalhes`,
+        `┃ 🐉 *${config.prefixo}rpg* — o RPG inteiro num lugar só`,
         '╰━━━━━━━━━━━━━━━━⬣'
     )
     return linhas.join('\n')
@@ -73,9 +74,9 @@ export default {
     async executar(ctx) {
         const { registro, categorias, args } = ctx
 
-        // só mostra categoria que tem comando
+        // só mostra categoria que tem comando (os ocultos continuam funcionando, só não aparecem aqui)
         const visiveis = Object.entries(categorias)
-            .map(([id, info]) => ({ id, info, cmds: registro.lista.filter((c) => c.categoria === id) }))
+            .map(([id, info]) => ({ id, info, cmds: registro.lista.filter((c) => c.categoria === id && !c.oculto) }))
             .filter((c) => c.cmds.length > 0)
 
         const pedido = args.join(' ').toLowerCase().trim()
