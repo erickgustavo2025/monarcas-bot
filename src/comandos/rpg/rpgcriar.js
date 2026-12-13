@@ -13,9 +13,16 @@ export default {
         if (buscarHeroi(ctx.usuarioId)) return ctx.responder(`🐉 Você já tem um herói! Veja com *${ctx.config.prefixo}rpgperfil*.`)
         const classe = ctx.args[0]?.toLowerCase().replace('é', 'e').replace('í', 'i')
         if (!Object.hasOwn(CLASSES, classe ?? '')) {
-            return ctx.responder(`🐉 Escolha sua classe: *${ctx.config.prefixo}rpgcriar mago*\n\n${Object.entries(CLASSES).map(([n, c]) => `${c.emoji} *${n}* — ${c.perk}\n    ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`).join('\n')}`)
+            const texto = `🐉 Escolha sua classe: *${ctx.config.prefixo}rpgcriar mago*\n\n${Object.entries(CLASSES).map(([n, c]) => `${c.emoji} *${n}* — ${c.perk}\n    ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`).join('\n')}`
+            // lista das classes: tocar cria o herói, igual a digitar "!rpgcriar mago"
+            return ctx.responderComLista(texto, {
+                botao: 'Escolher classe',
+                secoes: [{ titulo: 'Classes', linhas: Object.entries(CLASSES).map(([n, c]) => ({ id: `${ctx.config.prefixo}rpgcriar ${n}`, titulo: `${c.emoji} ${n}`, descricao: `${c.perk} · ❤️${c.hp} ⚔️${c.atk} 🛡️${c.def}` })) }]
+            })
         }
         criarHeroi(ctx.usuarioId, classe, CLASSES[classe].hp)
-        await ctx.responder(`🐉 *HERÓI CRIADO!*\n\n${CLASSES[classe].emoji} *${ctx.nome}*, o ${classe}\n\nPróximos passos:\n• *${ctx.config.prefixo}batalhar* — luta contra um monstro\n• *${ctx.config.prefixo}lojarpg* — equipamentos\n• *${ctx.config.prefixo}rpgperfil* — seus status`)
+        const p = ctx.config.prefixo
+        await ctx.responderComBotoes(`🐉 *HERÓI CRIADO!*\n\n${CLASSES[classe].emoji} *${ctx.nome}*, o ${classe}\n\nPróximos passos:\n• *${ctx.config.prefixo}batalhar* — luta contra um monstro\n• *${ctx.config.prefixo}lojarpg* — equipamentos\n• *${ctx.config.prefixo}rpgperfil* — seus status`,
+            [{ id: `${p}batalhar`, texto: '⚔️ Batalhar' }, { id: `${p}historia`, texto: '📖 História' }, { id: `${p}lojarpg`, texto: '🛒 Loja RPG' }])
     }
 }
