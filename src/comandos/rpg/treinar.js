@@ -2,6 +2,7 @@ import { carregarHeroi, ganharXpHeroi, guardar, sortear, statsDe } from '../../r
 
 export default {
     nome: 'treinar',
+    cooldown: 3, // segundos: evita tocar nos botões várias vezes seguidas
     oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['treino', 'train'],
     descricao: 'Treina no campo e ganha um pouco de XP sem arriscar a vida',
