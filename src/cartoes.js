@@ -2,7 +2,8 @@
 // Monta um SVG e o sharp transforma em PNG. O desenho grande da esquerda é um sprite de src/sprites (pixel art do
 // Dungeon Crawl, CC0) quando existe um pra aquilo; senão, o emoji pelo Twemoji (SVG), porque a fonte do SVG não
 // desenha emoji colorido; ficam guardados em dados/cache/twemoji. Se algo falhar (sem internet, sem sharp, como no
-// Termux), as funções devolvem null e a mensagem vai sem imagem.
+// Termux, se também não houver rsvg-convert), as funções devolvem null e a mensagem vai sem imagem.
+import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -155,13 +156,25 @@ ${m.recompensa ? texto(340, 380, m.recompensa, { tam: 24, peso: 'bold', cor: '#f
 
 // ---- SVG -> PNG (com cache) ----
 
+// Sem o sharp (no Termux ele não instala), tenta o rsvg-convert do sistema (pkg install librsvg)
+function rsvgConvert(svg) {
+    return new Promise((resolve, reject) => {
+        const p = spawn('rsvg-convert', ['--format', 'png'], { stdio: ['pipe', 'pipe', 'ignore'] })
+        const partes = []
+        p.stdout.on('data', (d) => partes.push(d))
+        p.on('error', reject)
+        p.on('close', (codigo) => (codigo === 0 ? resolve(Buffer.concat(partes)) : reject(new Error(`rsvg-convert saiu com ${codigo}`))))
+        p.stdin.end(svg)
+    })
+}
+
 let sharp
 const cache = new Map()
 export async function svgParaPng(svg) {
     const chave = createHash('sha1').update(svg).digest('hex')
     if (cache.has(chave)) return cache.get(chave)
-    sharp ??= (await import('sharp')).default
-    const png = await sharp(Buffer.from(svg)).png({ compressionLevel: 8 }).toBuffer()
+    sharp ??= await import('sharp').then((m) => m.default, () => null)
+    const png = sharp ? await sharp(Buffer.from(svg)).png({ compressionLevel: 8 }).toBuffer() : await rsvgConvert(svg)
     if (cache.size >= 150) cache.delete(cache.keys().next().value)
     cache.set(chave, png)
     return png
