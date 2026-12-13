@@ -10,16 +10,19 @@ import { progredir } from './missoes.js'
 import { registrarMensagem, lembrarNome } from './conversa.js'
 import { talvezSeIntrometer, observarGirias, descreverResposta } from './ia.js'
 import { checarConquistas } from './conquistas.js'
+import { textoDaResposta, criarEnvios } from './interativo.js'
 
 const LIMITE_AVISOS = 3
 const LINK_CONVITE = /chat\.whatsapp\.com\/[A-Za-z0-9]{10,}/i
 const LINK_QUALQUER = /(https?:\/\/|www\.)\S+|chat\.whatsapp\.com\/\S+/i
 
-function extrairTexto(message) {
+export function extrairTexto(message) {
     return message?.conversation
         || message?.extendedTextMessage?.text
         || message?.imageMessage?.caption
         || message?.videoMessage?.caption
+        // toque num botão ou numa linha de lista: vale o id, que é o texto que a pessoa digitaria ("!pedir", "A"...)
+        || textoDaResposta(message)
         || ''
 }
 
@@ -27,6 +30,11 @@ function extrairTexto(message) {
 export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(sock, alvo) } = {}) {
     // ids das mensagens que o próprio bot mandou: nunca viram comando (evita o bot responder a si mesmo em loop)
     const enviadasPeloBot = new Set()
+    // mensagens mandadas por fora do sendMessage (botões: interativo.js) também entram aqui
+    sock.lembrarEnviada = (id) => {
+        enviadasPeloBot.add(id)
+        if (enviadasPeloBot.size > 500) enviadasPeloBot.delete(enviadasPeloBot.values().next().value)
+    }
     if (typeof sock.sendMessage === 'function') {
         const enviarOriginal = sock.sendMessage.bind(sock)
         sock.sendMessage = async (...args) => {
@@ -57,6 +65,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             args: [],
             enviar,
             responder: (conteudo) => enviar(conteudo, { quoted: m }),
+            // botões e listas (ver interativo.js): responderComBotoes, enviarComBotoes, responderComLista...
+            ...criarEnvios(sock, jid, m),
             reagir: (emoji) => sock.sendMessage(jid, { react: { text: emoji, key: m.key } }),
             localizarMidia: (tipos) => localizarMidia(m, tipos),
             esperarNumeroDoMenu: () => esperandoMenu.set(chave, Date.now() + config.tempoRespostaMenu),
