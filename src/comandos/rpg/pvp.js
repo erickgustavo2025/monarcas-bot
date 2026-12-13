@@ -1,4 +1,4 @@
-import { carregarHeroi, guardar, recompensar, pocoesDe, CLASSES } from '../../rpg.js'
+import { carregarHeroi, guardar, recompensar, pocoesDe } from '../../rpg.js'
 import { combatenteDoHeroi, novaBatalha } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
 import { criarPedido, temPedido, botoesDoPedido } from '../../pedidos.js'
@@ -59,8 +59,8 @@ export default {
                     if (!mudarMoedas(alvo.usuarioId, -aposta)) { mudarMoedas(meuId, aposta); return c.responder(`💸 Você precisa de ${formatarMoedas(aposta)} pra aceitar.`) }
                 }
                 const h1 = carregarHeroi(meuId); const h2 = carregarHeroi(alvo.usuarioId)
-                const a = combatenteDoHeroi(h1, { nome: `${CLASSES[h1.classe].emoji} ${meuNome}`, jid: meuJid, usuarioId: meuId, pocoes: pocoesDe(meuId), limitePocoes: 2, hpCheio: true, pvp: true })
-                const b = combatenteDoHeroi(h2, { nome: `${CLASSES[h2.classe].emoji} ${c.nome}`, jid: alvo.jid, usuarioId: alvo.usuarioId, pocoes: pocoesDe(alvo.usuarioId), limitePocoes: 2, hpCheio: true, pvp: true })
+                const a = combatenteDoHeroi(h1, { nome: meuNome, jid: meuJid, usuarioId: meuId, pocoes: pocoesDe(meuId), limitePocoes: 2, hpCheio: true, pvp: true })
+                const b = combatenteDoHeroi(h2, { nome: c.nome, jid: alvo.jid, usuarioId: alvo.usuarioId, pocoes: pocoesDe(alvo.usuarioId), limitePocoes: 2, hpCheio: true, pvp: true })
                 await iniciarLuta({
                     bat: novaBatalha(a, b), jid: c.jid, enviar: c.enviar, enviarComBotoes: c.enviarComBotoes,
                     titulo: `🤺 *PvP*: ${a.nome} (nv ${h1.nivel}) x ${b.nome} (nv ${h2.nivel})${aposta ? ` — valendo ${formatarMoedas(aposta * 2)}` : ''}`,
@@ -93,7 +93,7 @@ export default {
                 await c.responder({ text: `🐔 ${c.textoMencao(alvo.jid)} recusou o desafio de ${c.textoMencao(meuJid)}.`, mentions: [meuJid, alvo.jid] })
             }
         })
-        await ctx.responderComBotoes(`🤺 ${ctx.textoMencao(meuJid)} (${CLASSES[eu.classe].emoji} nv ${eu.nivel}) desafiou ${ctx.textoMencao(alvo.jid)} (${CLASSES[ele.classe].emoji} nv ${ele.nivel}) pra um PvP${aposta ? ` valendo *${formatarMoedas(aposta)}* de cada` : ''}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, botoesDoPedido(ctx.config.prefixo), { mencoes: [meuJid, alvo.jid] })
+        await ctx.responderComBotoes(`🤺 ${ctx.textoMencao(meuJid)} (${eu.classe} nv ${eu.nivel}) desafiou ${ctx.textoMencao(alvo.jid)} (${ele.classe} nv ${ele.nivel}) pra um PvP${aposta ? ` valendo *${formatarMoedas(aposta)}* de cada` : ''}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, botoesDoPedido(ctx.config.prefixo), { mencoes: [meuJid, alvo.jid] })
     }
 }
 
@@ -106,6 +106,6 @@ export const extras = [{
         const lista = topPvp(10)
         if (!lista.length) return ctx.responder(`🤺 Ninguém jogou PvP ainda. Desafie alguém: *${ctx.config.prefixo}pvp @pessoa*`)
         const medalhas = ['🥇', '🥈', '🥉']
-        await ctx.responder(['╭━━━〔 🤺 *ARENA PvP* 〕━━━⬣', ...lista.map((h, i) => `┃ ${medalhas[i] ?? `${i + 1}º`} ${CLASSES[h.classe].emoji} ${h.nome ?? 'Herói'} — *${h.rating}* (${h.pvp_v}V/${h.pvp_d}D)`), '╰━━━━━━━━━━━━━━━━⬣'].join('\n'))
+        await ctx.responder(['╭━━━〔 🤺 *ARENA PvP* 〕━━━⬣', ...lista.map((h, i) => `┃ ${medalhas[i] ?? `${i + 1}º`} ${h.nome ?? 'Herói'} (${h.classe}) — *${h.rating}* (${h.pvp_v}V/${h.pvp_d}D)`), '╰━━━━━━━━━━━━━━━━⬣'].join('\n'))
     }
 }]

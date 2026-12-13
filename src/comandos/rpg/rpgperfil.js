@@ -19,7 +19,7 @@ export default {
         const s = statsDe(h); const c = CLASSES[h.classe]; const hab = HABILIDADES[h.classe]
         const clan = clanDe(ctx.usuarioId)
         const ficha = [
-            `╭━━━〔 ${c.emoji} *HERÓI* 〕━━━⬣`,
+            `╭━━━〔 ⚔️ *HERÓI* 〕━━━⬣`,
             `┃ 👤 ${ctx.nome} — ${h.classe}${clan ? ` [${clan.tag}]` : ''}`,
             `┃ ⭐ Nível *${h.nivel}*  ${barra(h.xp, xpParaProximo(h.nivel))} ${h.xp}/${xpParaProximo(h.nivel)}`,
             `┃ ❤️ ${h.hp}/${s.hpMax}  ${barra(h.hp, s.hpMax)}`,

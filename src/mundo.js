@@ -1,6 +1,6 @@
 // O mapa do RPG: a vila (segura) e as 5 regiões da história, uma por capítulo. Cada região tem os seus monstros
 // pra caçar, um NPC e abre quando o chefe da anterior cai. Os cenários e retratos ficam em src/sprites (lugares/,
-// npcs/); sem o arquivo, o cartão usa o emoji.
+// npcs/); sem o arquivo, o cartão mostra um escudo com "?".
 import { MONSTROS } from './rpg.js'
 import { CAPITULOS, inimigoDaFase, nivelRecomendado, indiceDaFase } from './historia.js'
 
@@ -105,7 +105,7 @@ export const lugaresAbertos = (h) => LUGARES.filter((l) => estaAberto(h, l))
 export function requisito(lugar) {
     const anterior = lugarDoCapitulo(lugar.capitulo - 1)
     const chefe = CAPITULOS[lugar.capitulo - 2]?.fases[4]
-    return anterior && chefe ? `Derrote ${chefe[1]} ${chefe[0]} em ${anterior.nome}` : ''
+    return anterior && chefe ? `Derrote *${chefe[0]}* em ${anterior.nome}` : ''
 }
 
 // Onde o herói está agora (se o lugar salvo sumiu ou trancou, volta pra vila)
@@ -140,7 +140,7 @@ export function proximoObjetivo(h) {
     const inimigo = inimigoDaFase(h.capitulo, h.fase, h.ciclo)
     const prefixo = h.ciclo ? `🔥 Novo Jogo+ ${h.ciclo} · ` : ''
     const texto = h.fase === 5
-        ? `${prefixo}👑 Derrote ${inimigo.emoji} ${inimigo.nome} em ${lugar.nome}`
+        ? `${prefixo}👑 Derrote *${inimigo.nome}* em ${lugar.nome}`
         : `${prefixo}📜 Capítulo ${h.capitulo} (${cap.titulo}): missão ${h.fase}/5 em ${lugar.nome}`
     return { texto, lugar, feitas: h.fase - 1, total: 5 }
 }

@@ -1,7 +1,7 @@
 // !rpg: a porta de entrada do RPG. Mostra o lugar onde o herói está (cenário, barras, próximo objetivo) e tudo se faz
 // pelos botões: caçar, missão da história, falar com o NPC, viajar, mapa, jornada, mural e arena. Cada botão é o próprio
 // comando ("!rpg cacar"), então digitar também funciona. Os comandos antigos (!batalhar, !historia...) continuam.
-import { carregarHeroi, statsDe, guardar, CLASSES } from '../../rpg.js'
+import { carregarHeroi, statsDe, guardar } from '../../rpg.js'
 import { LUGAR, LUGARES, acharLugar, estaAberto, requisito, lugarDoHeroi, lugarDoCapitulo, nivelDoLugar } from '../../mundo.js'
 import { contarDia, cacar, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
 import { prepararFase, montarFase, concluirFase } from '../../fases.js'
@@ -117,10 +117,10 @@ async function cacarAqui(ctx, h) {
         venceu: r.venceu, recompensa, drop: r.drop ? { sprite: `itens/${r.drop}`, nome: BAUS[r.drop].nome } : null, novo: r.novo, subiu: h.nivel > nivelAntes ? h.nivel : 0
     })
     const texto = r.venceu
-        ? [`⚔️ Você derrotou ${r.monstro.emoji} *${r.monstro.nome}*!`, `+${r.xp} XP · +${formatarMoedas(r.moedas)}`,
+        ? [`⚔️ Você derrotou *${r.monstro.nome}*!`, `+${r.xp} XP · +${formatarMoedas(r.moedas)}`,
             ...(r.novo ? [`📖 Novo no bestiário: *${r.monstro.nome}*!`] : []), ...(r.drop ? [`🎁 Caiu um ${BAUS[r.drop].emoji} *${BAUS[r.drop].nome}*!`] : []),
             `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`]
-        : [`💀 ${r.monstro.emoji} *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, '_Cure-se na vila antes de voltar._']
+        : [`💀 *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, '_Cure-se na vila antes de voltar._']
     await ctx.responderComBotoes(texto.join('\n'), r.venceu
         ? [{ id: `${p}rpg cacar`, texto: '⚔️ Caçar de novo' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
         : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }], { imagem })
@@ -191,10 +191,10 @@ async function jornada(ctx, h) {
     const vistos = d.bestiario.filter((m) => m.visto)
     const texto = [
         `📈 *Jornada de ${nomeCurto(ctx.nome)}*`, '',
-        `${CLASSES[h.classe].emoji} Nível ${h.nivel}${h.ciclo ? ` · Novo Jogo+ ${h.ciclo}` : ''}`,
+        `⚔️ ${h.classe[0].toUpperCase() + h.classe.slice(1)} · Nível ${h.nivel}${h.ciclo ? ` · Novo Jogo+ ${h.ciclo}` : ''}`,
         `💎 Fragmentos da coroa: ${d.fragmentos}/5`,
         `🗺️ Terras abertas: ${d.terras.join(', ')}`,
-        `📖 Bestiário: ${vistos.length}/${d.bestiario.length}${vistos.length ? ` (${vistos.map((m) => m.emoji).join('')})` : ''}`,
+        `📖 Bestiário: ${vistos.length}/${d.bestiario.length}${vistos.length ? ` (${vistos.map((m) => m.nome).join(', ')})` : ''}`,
         `🔥 Sequência: ${d.seqDias} ${d.seqDias === 1 ? 'dia' : 'dias'}`,
         ...(d.pvp ? [`🤺 PvP: ${d.pvp.rating}${d.pvp.posicao ? ` (${d.pvp.posicao}º)` : ''}`] : [])
     ].join('\n')
@@ -209,7 +209,7 @@ async function mural(ctx, tipoPedido) {
     const outros = [['nivel', '💪 Mais fortes'], ['chefes', '👑 Chefes'], ['pvp', '🤺 PvP']].filter(([t]) => t !== tipo).map(([t, rotulo]) => ({ id: `${p}rpg mural ${t}`, texto: rotulo }))
     if (!d.linhas.length) return ctx.responderComBotoes(`🏆 *${d.titulo}*\n\nNinguém aqui ainda. Seja o primeiro!`, [...outros, { id: `${p}rpg`, texto: '↩️ Voltar' }])
     const imagem = await cartaoRanking(d)
-    const texto = [`🏆 *${d.titulo}*`, '', ...d.linhas.map((l) => `${l.pos}º ${CLASSES[l.classe]?.emoji ?? ''} ${l.nome} — ${l.valor}`)].join('\n')
+    const texto = [`🏆 *${d.titulo}*`, '', ...d.linhas.map((l) => `${l.pos}º ${l.nome} — ${l.valor}`)].join('\n')
     return ctx.responderComBotoes(texto, [...outros, { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem })
 }
 
