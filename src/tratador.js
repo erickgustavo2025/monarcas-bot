@@ -11,6 +11,7 @@ import { registrarMensagem, lembrarNome } from './conversa.js'
 import { talvezSeIntrometer, observarGirias, descreverResposta } from './ia.js'
 import { checarConquistas } from './conquistas.js'
 import { textoDaResposta, criarEnvios } from './interativo.js'
+import { comandoParecido } from './sugestao.js'
 
 const LIMITE_AVISOS = 3
 const LINK_CONVITE = /chat\.whatsapp\.com\/[A-Za-z0-9]{10,}/i
@@ -51,6 +52,17 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
     }
     const cooldowns = new Map() // "comando:usuario" -> timestamp de liberação
     const ultimoXp = new Map() // usuario -> quando ganhou XP por usar o bot pela última vez
+    const ultimaSugestao = new Map() // usuario -> quando recebeu o último "você quis dizer"
+
+    // Comando que não existe: se for quase igual a um nosso, pergunta "você quis dizer?" (no máximo 1x por minuto por pessoa)
+    async function sugerir(ctx, nome, args) {
+        if (ctx.ehGrupo && lerConfigGrupo(ctx.jid, 'bot_off') === '1') return
+        const parecido = comandoParecido(nome, registro.comandos)
+        if (!parecido || Date.now() - (ultimaSugestao.get(ctx.usuarioId) ?? 0) < 60_000) return
+        ultimaSugestao.set(ctx.usuarioId, Date.now())
+        const certo = `${config.prefixo}${parecido.nome}${args.length ? ' ' + args.join(' ') : ''}`
+        await ctx.responderComBotoes(`🤔 Não conheço *${config.prefixo}${nome}*. Você quis dizer *${certo}*?`, [{ id: certo, texto: `✅ ${config.prefixo}${parecido.nome}` }])
+    }
     const esperandoMenu = new Map() // "chat:usuario" -> timestamp de expiração
 
     function criarCtx(m, texto) {
@@ -217,7 +229,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
 
         const [nomeComando, ...args] = texto.slice(prefixo.length).split(/\s+/)
         const cmd = registro.comandos.get(nomeComando.toLowerCase())
-        if (!cmd) return
+        if (!cmd) return sugerir(ctx, nomeComando, args)
         ctx.args = args
 
         if (ctx.ehGrupo && cmd.nome !== 'bot' && lerConfigGrupo(ctx.jid, 'bot_off') === '1') return
@@ -261,6 +273,6 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
     }
 
     // usado nos testes automáticos
-    tratar.limparCooldowns = () => { cooldowns.clear(); ultimoXp.clear() }
+    tratar.limparCooldowns = () => { cooldowns.clear(); ultimoXp.clear(); ultimaSugestao.clear() }
     return tratar
 }
