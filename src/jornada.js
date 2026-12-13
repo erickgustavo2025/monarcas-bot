@@ -24,10 +24,12 @@ export function contarDia(h, dia = hoje()) {
 // ---- caçar na região onde o herói está ----
 // Luta automática contra um monstro da região (gasta 1 de energia). Devolve null se não há energia, ou o resultado:
 // { monstro, venceu, hpMonstro, xp, moedas, perda, subiu, novo (primeiro desse tipo), drop (id do baú) }
+// facil: monstro pela metade (a primeira caçada do tutorial)
 export const CHANCE_DROP = 0.08
-export function cacar(h, lugar, rnd = Math.random) {
+export function cacar(h, lugar, { rnd = Math.random, facil = false } = {}) {
     if (!gastarEnergia(h, 1)) return null
     const monstro = monstroDoLugar(lugar, h.nivel, rnd)
+    if (facil) { monstro.hp = Math.ceil(monstro.hp / 2); monstro.atk = Math.ceil(monstro.atk / 2) }
     const r = lutar(h, monstro)
     const res = { monstro, venceu: r.venceu, hpMonstro: Math.max(0, monstro.hp - r.danoCausado), xp: 0, moedas: 0, perda: 0, subiu: 0, novo: false, drop: null }
     if (r.venceu) {
