@@ -109,7 +109,7 @@ ${texto(40, 395, `Arma: ${h.arma}`, { tam: 20, op: 0.9 })}
 ${texto(40, 422, `Armadura: ${h.armadura}${h.acessorio ? `  ·  ${h.acessorio}` : ''}`, { tam: 20, op: 0.9 })}`)
 }
 
-// i: { emoji, nome, descricao, raridade, preco, bonus, etiqueta }
+// i: { emoji, nome, descricao, raridade, preco, bonus, etiqueta, corEtiqueta }
 export async function svgItem(i) {
     const cor = CORES_RARIDADE[i.raridade] ?? '#566573'
     const linhas = quebrarLinhas(i.descricao, 30, 4)
@@ -119,7 +119,7 @@ ${i.raridade ? texto(340, 120, (NOMES_RARIDADE[i.raridade] ?? i.raridade).toUppe
 ${quebrarLinhas(i.nome, 20, 2).map((l, n) => texto(340, 165 + n * 46, l, { tam: 40, peso: 'bold' })).join('\n')}
 ${linhas.map((l, n) => texto(340, 255 + n * 32, l, { tam: 24, op: 0.9 })).join('\n')}
 ${i.bonus ? texto(340, 400, i.bonus, { tam: 26, peso: 'bold', cor: '#f9e79f' }) : ''}
-${i.etiqueta ? etiqueta(L - 40, A - 76, i.etiqueta, '#1e8449') : ''}`)
+${i.etiqueta ? etiqueta(L - 40, A - 76, i.etiqueta, i.corEtiqueta ?? '#1e8449') : ''}`)
 }
 
 // m: { emoji, nome, nivel, hp, hpMax, recompensa, etiqueta, cor }
