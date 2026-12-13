@@ -1,5 +1,5 @@
 import { obterUsuario, garantirUsuario, casalDe, casar, divorciar } from '../../banco.js'
-import { criarPedido, temPedido, pegarPedido, removerPedido } from '../../pedidos.js'
+import { criarPedido, temPedido, pegarPedido, removerPedido, botoesDoPedido } from '../../pedidos.js'
 
 export default {
     nome: 'casar',
@@ -29,7 +29,7 @@ export default {
                 await c.responder({ text: `💔 ${c.textoMencao(alvo.jid)} recusou o pedido de ${c.textoMencao(eu)}. Foi mal, campeão(ã).`, mentions: [eu, alvo.jid] })
             }
         })
-        await ctx.responder({ text: `💍 ${ctx.textoMencao(eu)} pediu ${ctx.textoMencao(alvo.jid)} em casamento!\n\n${ctx.textoMencao(alvo.jid)}, responda *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, mentions: [eu, alvo.jid] })
+        await ctx.responderComBotoes(`💍 ${ctx.textoMencao(eu)} pediu ${ctx.textoMencao(alvo.jid)} em casamento!\n\n${ctx.textoMencao(alvo.jid)}, responda *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, botoesDoPedido(ctx.config.prefixo), { mencoes: [eu, alvo.jid] })
     }
 }
 

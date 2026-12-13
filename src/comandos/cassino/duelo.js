@@ -1,6 +1,6 @@
 import { obterUsuario, garantirUsuario, buscarUsuario, transferir, mudarMoedas } from '../../banco.js'
 import { formatarMoedas, lerQuantia } from '../../util.js'
-import { criarPedido, temPedido } from '../../pedidos.js'
+import { criarPedido, temPedido, botoesDoPedido } from '../../pedidos.js'
 
 export default {
     nome: 'duelo',
@@ -37,6 +37,6 @@ export default {
                 await c.responder({ text: `🐔 ${c.textoMencao(alvo.jid)} amarelou do duelo de ${c.textoMencao(eu)}.`, mentions: [eu, alvo.jid] })
             }
         })
-        await ctx.responder({ text: `🪙 ${ctx.textoMencao(eu)} desafiou ${ctx.textoMencao(alvo.jid)} num *cara ou coroa* valendo ${formatarMoedas(valor)}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, mentions: [eu, alvo.jid] })
+        await ctx.responderComBotoes(`🪙 ${ctx.textoMencao(eu)} desafiou ${ctx.textoMencao(alvo.jid)} num *cara ou coroa* valendo ${formatarMoedas(valor)}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, botoesDoPedido(ctx.config.prefixo), { mencoes: [eu, alvo.jid] })
     }
 }
