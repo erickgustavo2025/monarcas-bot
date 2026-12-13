@@ -9,3 +9,6 @@ Cenários (lugares/), todos CC0, ampliados sem suavizar pra 800x450:
 - brejo: Gothicvania Swamp, de Luis Zuno (ansimuz), https://opengameart.org/content/gotthicvania-swamp (camadas empilhadas e recortadas)
 - vila: Old Frogatto parallax layers, https://opengameart.org/content/old-frogatto-parallax-layers (camadas empilhadas sobre o céu da floresta do SpritePilot)
 - castelo: Castle in the Dark, de biodegradableguy, https://opengameart.org/content/castle-in-the-dark (primeiro quadro, recortado)
+
+NPCs (npcs/) e inimigos da história (monstros/, um por missão): mesmo pacote do Dungeon Crawl (CC0), mesmo recorte e ampliação.
+O golem_de_cobre, a bruxa_do_brejo, o sapo_venenoso e a sombra_do_rei tiveram a cor trocada.
