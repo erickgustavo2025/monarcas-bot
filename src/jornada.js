@@ -1,6 +1,6 @@
 // Regras do RPG novo (!rpg) que não dependem do chat: sequência de dias, caçar numa região, dados dos cartões
 // (lugar, mapa, jornada, rankings) e o que melhorou ao subir de nível.
-import { statsDe, lutar, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, ENERGIA_MAX, ENERGIA_MS, MONSTROS, BOSS, CLASSES } from './rpg.js'
+import { statsDe, lutar, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, ENERGIA_MAX, ENERGIA_MS, MONSTROS, BOSS } from './rpg.js'
 import { LUGARES, lugarDoHeroi, estaAberto, proximoObjetivo, monstroDoLugar } from './mundo.js'
 import { mudarMoedas, buscarUsuario, darItem, registrarAbate, bestiarioDe, topPvp, topHerois } from './banco.js'
 import { hoje } from './missoes.js'
@@ -115,4 +115,3 @@ export function novidadesDoNivel(antes, h) {
     return [`Vida máxima ${a.hpMax} → ${d.hpMax}`, `Ataque ${a.atk} → ${d.atk}`, `Defesa ${a.def} → ${d.def}`, 'Vida cheia de novo']
 }
 
-export const emojiDaClasse = (classe) => CLASSES[classe]?.emoji ?? '🧙'

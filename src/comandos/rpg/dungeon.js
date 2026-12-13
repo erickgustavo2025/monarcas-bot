@@ -19,9 +19,9 @@ export default {
         const linhas = []; let xp = 0; let moedas = 0; let chegou = 0
         for (const m of inimigos) {
             const r = lutar(h, m)
-            if (!r.venceu) { linhas.push(`${m.emoji} ${m.nome}: 💀 derrota`); break }
+            if (!r.venceu) { linhas.push(`${m.nome}: 💀 derrota`); break }
             chegou++; xp += m.xp * 2; moedas += m.moedas * 2
-            linhas.push(`${m.emoji} ${m.nome}: ✅ (❤️ ${Math.max(0, h.hp)})`)
+            linhas.push(`${m.nome}: ✅ (❤️ ${Math.max(0, h.hp)})`)
         }
         const zerou = chegou === inimigos.length
         let subiu = 0

@@ -42,10 +42,10 @@ export function combatenteDoHeroi(h, { nome, jid, usuarioId, pocoes = 0, limiteP
     }
 }
 
-// inimigo: { nome, emoji, hp, atk, def, habilidade? }
+// inimigo: { nome, hp, atk, def, habilidade? }
 export function combatenteInimigo(i) {
     return {
-        nome: `${i.emoji} ${i.nome}`, humano: false, auto: true, afk: 0,
+        nome: i.nome, humano: false, auto: true, afk: 0,
         hpMax: i.hp, hp: i.hp, atk: i.atk, def: i.def, crit: i.crit ?? 0.06,
         mana: MANA_INICIAL, defendendo: false, atordoado: false, pocoes: 0, pocoesUsadas: 0,
         habilidade: i.habilidade

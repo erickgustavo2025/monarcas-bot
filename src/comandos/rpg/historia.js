@@ -8,7 +8,7 @@ const barra = (feitas, total) => '🟨'.repeat(feitas) + '⬛'.repeat(total - fe
 
 function status(ctx, h) {
     const cap = CAPITULOS[h.capitulo - 1]
-    const [nome, emoji] = cap.fases[h.fase - 1]
+    const [nome] = cap.fases[h.fase - 1]
     const rec = nivelRecomendado(indiceDaFase(h.capitulo, h.fase), h.ciclo)
     const feitas = indiceDaFase(h.capitulo, h.fase)
     return [
@@ -18,7 +18,7 @@ function status(ctx, h) {
         `┃ ${barra(h.fase - 1, 5)} fase ${h.fase}/5`,
         `┃ 🏁 Progresso total: ${feitas}/${TOTAL_FASES}`,
         '┃',
-        `┃ Próximo: ${emoji} *${nome}*${h.fase === 5 ? ' 👑 CHEFE' : ''}`,
+        `┃ Próximo: *${nome}*${h.fase === 5 ? ' 👑 CHEFE' : ''}`,
         `┃ Nível recomendado: *${rec}* (você: ${h.nivel}) ${h.nivel >= rec ? '✅' : '⚠️'}`,
         `┃ ⚡ Energia: ${h.energia}/${ENERGIA_MAX}${h.energia < ENERGIA_MAX ? ` (+1 em ${formatarTempo(tempoProximaEnergia(h))})` : ''}`,
         '┃',

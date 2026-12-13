@@ -8,7 +8,7 @@ export default {
     async executar(ctx) {
         await ctx.responder([
             '╭━━━〔 🐉 *RPG* 〕━━━⬣',
-            ...Object.entries(CLASSES).map(([n, c]) => `┃ ${c.emoji} *${n}* — ${c.perk}\n┃     ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`),
+            ...Object.entries(CLASSES).map(([n, c]) => `┃ *${n}* — ${c.perk}\n┃     ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`),
             '┃',
             `┃ Comece com *${ctx.config.prefixo}rpgcriar <classe>*`,
             '╰━━━━━━━━━━━━━━━━⬣'

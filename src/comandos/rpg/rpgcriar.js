@@ -15,11 +15,11 @@ export default {
         if (buscarHeroi(ctx.usuarioId)) return ctx.responder(`🐉 Você já tem um herói! Veja com *${ctx.config.prefixo}rpgperfil*.`)
         const classe = ctx.args[0]?.toLowerCase().replace('é', 'e').replace('í', 'i')
         if (!Object.hasOwn(CLASSES, classe ?? '')) {
-            const texto = `🐉 Escolha sua classe: *${ctx.config.prefixo}rpgcriar mago*\n\n${Object.entries(CLASSES).map(([n, c]) => `${c.emoji} *${n}* — ${c.perk}\n    ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`).join('\n')}`
+            const texto = `🐉 Escolha sua classe: *${ctx.config.prefixo}rpgcriar mago*\n\n${Object.entries(CLASSES).map(([n, c]) => `*${n}* — ${c.perk}\n    ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`).join('\n')}`
             // carrossel das classes: tocar em Escolher cria o herói, igual a digitar "!rpgcriar mago"
             const cartoes = await Promise.all(Object.entries(CLASSES).map(async ([n, c]) => ({
                 imagem: await cartaoItem({ emoji: c.emoji, sprite: `classes/${n}`, nome: n[0].toUpperCase() + n.slice(1), descricao: c.perk, bonus: `Vida ${c.hp} · Ataque ${c.atk} · Defesa ${c.def}`, cor: CORES_CLASSE[n] }),
-                titulo: `${c.emoji} ${n}`,
+                titulo: n[0].toUpperCase() + n.slice(1),
                 texto: `${c.perk}\n❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`,
                 botoes: [{ id: `${ctx.config.prefixo}rpgcriar ${n}`, texto: '✅ Escolher' }]
             })))
@@ -34,7 +34,7 @@ export default {
         const npc = LUGAR.vila.npc
         const fala = `Então você é ${ctx.nome}, o ${classe}. A Coroa dos Monarcas foi partida em cinco, e o reino precisa de alguém. Vou te mostrar o caminho.`
         const imagem = await cartaoNpc({ cenario: LUGAR.vila.cenario, cor: LUGAR.vila.cor, npc, fala })
-        await ctx.responderComBotoes(`🐉 *HERÓI CRIADO!* ${CLASSES[classe].emoji} *${ctx.nome}*, o ${classe}\n\n💬 *${npc.nome}:* "${fala}"\n\nTudo do RPG fica em *${p}rpg*.`,
+        await ctx.responderComBotoes(`🐉 *HERÓI CRIADO!* *${ctx.nome}*, o ${classe}\n\n💬 *${npc.nome}:* "${fala}"\n\nTudo do RPG fica em *${p}rpg*.`,
             [{ id: `${p}rpg tutorial`, texto: '▶️ Começar' }, { id: `${p}rpg pular`, texto: '⏭️ Já sei jogar' }], { imagem })
     }
 }

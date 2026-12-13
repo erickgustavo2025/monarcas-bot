@@ -14,18 +14,18 @@ async function escolherMonstro(ctx, h) {
         const [etiqueta, cor, rotulo] = NOMES_DIF[dif]
         return {
             imagem: await cartaoMonstro({ emoji: m.emoji, nome: m.nome, hp: m.hp, hpMax: m.hp, recompensa: `+${m.xp} XP · até +${m.moedas} moedas`, etiqueta, cor }),
-            titulo: `${rotulo}: ${m.emoji} ${m.nome}`,
+            titulo: `${rotulo}: ${m.nome}`,
             texto: `❤️ ${m.hp} · ⚔️ ${m.atk} · 🛡️ ${m.def}\n+${m.xp} XP`,
             botoes: [{ id: `${p}batalhar ${dif}`, texto: '⚔️ Lutar' }]
         }
     }))
-    const reserva = `⚔️ *Escolha o monstro:*\n\n${Object.keys(DIFICULDADES).map((d) => { const m = monstroDaDificuldade(h.nivel, d); return `${NOMES_DIF[d][2]}: ${m.emoji} ${m.nome} (❤️ ${m.hp} ⚔️ ${m.atk})\n   *${p}batalhar ${d}*` }).join('\n')}`
+    const reserva = `⚔️ *Escolha o monstro:*\n\n${Object.keys(DIFICULDADES).map((d) => { const m = monstroDaDificuldade(h.nivel, d); return `${NOMES_DIF[d][2]}: *${m.nome}* (❤️ ${m.hp} ⚔️ ${m.atk})\n   *${p}batalhar ${d}*` }).join('\n')}`
     return ctx.responderComCarrossel(`⚔️ *Escolha o monstro* (gasta 1 de energia)\nQuanto mais difícil, mais XP. Arraste e toque em *Lutar*.`, cartoes, { reserva })
 }
 
 export function relatorio(ctx, h, monstro, r, subiu, moedas, xp) {
     const s = statsDe(h)
-    const topo = `${monstro.emoji} *${monstro.nome}* (❤️ ${monstro.hp} ⚔️ ${monstro.atk})  —  ${r.rodadas} rodadas`
+    const topo = `*${monstro.nome}* (❤️ ${monstro.hp} ⚔️ ${monstro.atk})  —  ${r.rodadas} rodadas`
     if (r.venceu) {
         return `⚔️ *BATALHA*\n\n${topo}\n\n🏆 *Vitória!* +${xp} XP · +${formatarMoedas(moedas)}${subiu ? `\n🆙 *Subiu para o nível ${h.nivel}!*` : ''}\n❤️ HP: ${h.hp}/${s.hpMax}`
     }
