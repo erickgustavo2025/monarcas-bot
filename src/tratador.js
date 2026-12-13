@@ -244,6 +244,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         const liberaEm = cooldowns.get(chaveCooldown) ?? 0
         if (liberaEm > Date.now()) {
             const falta = Math.ceil((liberaEm - Date.now()) / 1000)
+            // toque duplo num botão: ignora calado em vez de encher o chat com "espera 1s"
+            if (falta <= 3) return
             return ctx.responder(`⏳ Calma! Espera mais ${formatarTempo(falta)} pra usar *${config.prefixo}${cmd.nome}* de novo.`)
         }
         if (cmd.cooldown) cooldowns.set(chaveCooldown, Date.now() + cmd.cooldown * 1000)
