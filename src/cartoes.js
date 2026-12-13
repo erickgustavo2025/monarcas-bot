@@ -191,3 +191,6 @@ const seguro = (montar) => async (dados) => {
 export const cartaoHeroi = seguro(svgHeroi)
 export const cartaoItem = seguro(svgItem)
 export const cartaoMonstro = seguro(svgMonstro)
+
+// Blocos de desenho pros outros cartões (src/cartoesrpg.js)
+export { esc, texto, barra, etiqueta, spriteBase64, imagemEmoji, seguro, FONTE, L as LARGURA, A as ALTURA }
