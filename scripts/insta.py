@@ -128,6 +128,8 @@ def tipo_do_erro(e):
     if isinstance(e, Falha):
         return e.tipo
     nome = type(e).__name__
+    if isinstance(e, ImportError):
+        return "instalacao"
     if nome in ("UserNotFound", "ClientNotFoundError", "NotFoundError", "HighlightNotFound"):
         return "naoexiste"
     if nome in ("PrivateError", "PrivateAccount"):
