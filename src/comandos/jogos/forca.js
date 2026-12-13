@@ -65,7 +65,7 @@ export default {
             return ctx.responder(quadro(partidas.get(ctx.jid)))
         }
         const outro = jogoAtivo(ctx.jid)
-        if (outro) return ctx.responder(`🎮 Já tem um *${outro}* rolando nesse grupo.`)
+        if (outro) return ctx.responder(`🎮 Já tem uma partida de *${outro}* rolando nesse grupo. Termine ela primeiro.`)
 
         const dica = escolher(Object.keys(PALAVRAS))
         const p = { palavra: escolher(PALAVRAS[dica]), dica, tentativas: new Set(), erros: 0, inicio: Date.now() }

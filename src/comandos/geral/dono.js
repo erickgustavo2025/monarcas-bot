@@ -8,7 +8,7 @@ export default {
     async executar(ctx) {
         if (ehDono(ctx)) return ctx.responder('👑 Você já é dono do bot.')
         const tentativa = ctx.args[0]?.toLowerCase()
-        if (!tentativa) return ctx.responder(`👑 ${temDono() ? 'Já tem dono. Pra adicionar outro,' : 'Ainda não tem dono.'} olhe o terminal onde o bot roda: ele mostra um código. Mande *${ctx.config.prefixo}dono CODIGO*.`)
+        if (!tentativa) return ctx.responder(`👑 ${temDono() ? 'Já tem dono. Pra adicionar outro,' : 'Ainda não tem dono. Pra ser o dono,'} olhe o terminal onde o bot roda: ele mostra um código. Mande *${ctx.config.prefixo}dono CODIGO*.`)
         if (tentativa !== codigoDono) return ctx.responder('🚫 Código errado.')
         virarDono(ctx)
         await ctx.responder('👑 Pronto, você agora é dono do bot. Pode usar *!gpu*.')
