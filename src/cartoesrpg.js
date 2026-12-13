@@ -1,10 +1,11 @@
 // Cartões do RPG novo (!rpg): o lugar onde o herói está, a fala de um NPC, o resultado de uma luta, o mapa, a jornada,
 // os rankings e o "subiu de nível". Usam os cenários de src/sprites/lugares, os retratos de src/sprites/npcs e os
-// sprites de classes e monstros; o que não tiver arquivo cai no emoji (ou some, no caso de enfeites).
-import { esc, barra, etiqueta, spriteBase64, imagemEmoji, seguro, quebrarLinhas, spriteDoMonstro, FONTE, LARGURA as L, ALTURA as A } from './cartoes.js'
+// sprites de classes e monstros; o que não tiver arquivo vira um escudo com "?" (ou some, no caso de enfeites).
+import { esc, barra, etiqueta, spriteBase64, semDesenho, seguro, quebrarLinhas, spriteDoMonstro, FONTE, LARGURA as L, ALTURA as A } from './cartoes.js'
 
 const svg = (conteudo, defs = '') => `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${L}" height="${A}" viewBox="0 0 ${L} ${A}">
 <defs>
+  <filter id="derrotado"><feColorMatrix type="matrix" values="0.21 0.72 0.07 0 0  0.21 0.72 0.07 0 0  0.21 0.72 0.07 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="linear" slope="0.6"/><feFuncG type="linear" slope="0.6"/><feFuncB type="linear" slope="0.6"/></feComponentTransfer></filter>
   <filter id="silhueta"><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"/></filter>
   <linearGradient id="escurecer" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0.05"/><stop offset="1" stop-color="#000" stop-opacity="0.55"/></linearGradient>
   <radialGradient id="brilhoRpg" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffe9a8" stop-opacity="0.75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>
@@ -21,14 +22,15 @@ const tx = (x, y, t, { tam = 24, peso = 'bold', cor = '#ffffff', ancora = 'start
 
 const painel = (x, y, w, h, op = 0.72) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="18" fill="#0b0b14" fill-opacity="${op}"/>`
 
-// Sprite de pixel art (sem suavizar). espelhar: vira pro outro lado; silhueta: só a sombra preta (monstro não visto)
-async function sprite(nome, x, y, tam, { espelhar = false, silhueta = false, op = 1 } = {}) {
+// Sprite de pixel art (sem suavizar). espelhar: vira pro outro lado; silhueta: só a sombra preta (monstro não visto);
+// derrotado: cinza e mais escuro (transparente se misturava com o cenário)
+async function sprite(nome, x, y, tam, { espelhar = false, silhueta = false, derrotado = false, op = 1 } = {}) {
     const b64 = await spriteBase64(nome)
     if (!b64) return ''
     const virar = espelhar ? ` transform="translate(${2 * x + tam} 0) scale(-1 1)"` : ''
-    return `<image x="${x}" y="${y}" width="${tam}" height="${tam}" opacity="${op}"${virar}${silhueta ? ' filter="url(#silhueta)"' : ''} image-rendering="optimizeSpeed" style="image-rendering:pixelated" xlink:href="data:image/png;base64,${b64}"/>`
+    return `<image x="${x}" y="${y}" width="${tam}" height="${tam}" opacity="${op}"${virar}${silhueta ? ' filter="url(#silhueta)"' : derrotado ? ' filter="url(#derrotado)"' : ''} image-rendering="optimizeSpeed" style="image-rendering:pixelated" xlink:href="data:image/png;base64,${b64}"/>`
 }
-const spriteOuEmoji = async (nome, emoji, x, y, tam, opcoes) => (await sprite(nome, x, y, tam, opcoes)) || (emoji ? imagemEmoji(emoji, x + tam * 0.1, y + tam * 0.1, tam * 0.8) : '')
+const spriteOuVazio = async (nome, x, y, tam, opcoes) => (await sprite(nome, x, y, tam, opcoes)) || semDesenho(x + tam * 0.15, y + tam * 0.15, tam * 0.7)
 
 // Cenário de fundo (ou um degradê na cor do lugar)
 async function fundo(cenario, cor = '#34495e') {
@@ -70,7 +72,7 @@ export async function svgNpc(d) {
     return svg(`${await fundo(d.cenario, d.cor)}
 <rect width="${L}" height="${A}" fill="#000000" fill-opacity="0.35"/>
 <rect x="36" y="70" width="264" height="264" rx="20" fill="#1b1b2a" fill-opacity="0.9" stroke="#d4ac0d" stroke-width="5"/>
-${await spriteOuEmoji(d.npc.retrato, d.npc.emoji, 56, 90, 224)}
+${await spriteOuVazio(d.npc.retrato, 56, 90, 224)}
 ${painel(36, 348, 264, 52, 0.8)}${tx(168, 383, d.npc.nome, { tam: Math.min(24, 420 / d.npc.nome.length), ancora: 'middle', contorno: false })}
 <path d="M 330 190 L 300 205 L 330 222 Z" fill="#fdf6e3"/>
 <rect x="328" y="60" width="440" height="300" rx="26" fill="#fdf6e3"/>
@@ -86,8 +88,8 @@ export async function svgResultado(d) {
 <rect width="${L}" height="${A}" fill="#000000" fill-opacity="0.25"/>
 ${tx(L / 2, 76, titulo, { tam: 44, ancora: 'middle', cor: d.venceu ? '#f4d03f' : '#e74c3c' })}
 ${d.novo ? etiqueta(24 + 36 + 12 * 14, 24, 'BESTIÁRIO +1', '#1e8449') : ''}${d.subiu ? etiqueta(L - 24, 24, `NÍVEL ${d.subiu}!`, '#b9770e') : ''}
-${sombraNoChao(170, 352, 90)}${await sprite(`classes/${d.heroi.classe}`, 58, 122, 224, { op: d.venceu ? 1 : 0.55 })}
-${sombraNoChao(630, 352, 90)}${await spriteOuEmoji(spriteDoMonstro(d.monstro.nome), d.monstro.emoji, 518, 122, 224, { espelhar: true, op: d.venceu ? 0.55 : 1 })}
+${sombraNoChao(170, 352, 90)}${await sprite(`classes/${d.heroi.classe}`, 58, 122, 224, { derrotado: !d.venceu })}
+${sombraNoChao(630, 352, 90)}${await spriteOuVazio(spriteDoMonstro(d.monstro.nome), 518, 122, 224, { espelhar: true, derrotado: d.venceu })}
 ${barra(70, 120, 200, d.heroi.hp, d.heroi.hpMax, '#e74c3c', d.heroi.nome)}
 ${barra(530, 120, 200, d.monstro.hp, d.monstro.hpMax, '#e74c3c', d.monstro.nome)}
 ${tx(L / 2, 260, 'VS', { tam: 44, ancora: 'middle', cor: '#ffffff' })}
