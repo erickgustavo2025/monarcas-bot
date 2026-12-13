@@ -29,7 +29,7 @@ export function registrarEventos(sock) {
                             const alvos = bloqueados.map((p) => (typeof p === 'string' ? p : p.id))
                             await sock.groupParticipantsUpdate(id, alvos, 'remove')
                             recarregarGrupo(sock, id)
-                            await sock.sendMessage(id, { text: `⛔ ${alvos.map(textoMencao).join(', ')} está na lista negra e foi removido(a).`, mentions: alvos })
+                            await sock.sendMessage(id, { text: `⛔ ${alvos.map(textoMencao).join(', ')} ${alvos.length > 1 ? 'estão na lista negra e foram removidos' : 'está na lista negra e foi removido(a)'}.`, mentions: alvos })
                             return
                         }
                     }
