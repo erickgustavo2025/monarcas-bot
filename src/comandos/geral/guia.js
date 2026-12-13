@@ -1,6 +1,6 @@
 export default {
     nome: 'guia',
-    apelidos: ['tutorial', 'comecar', 'começar', 'rpg'],
+    apelidos: ['tutorial', 'comecar', 'começar'],
     descricao: 'Guia rápido de como jogar: economia, herói, história, PvP, clãs e apostas',
     async executar(ctx) {
         const p = ctx.config.prefixo
