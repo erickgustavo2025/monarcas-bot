@@ -51,6 +51,6 @@ export default {
             }
         }))
         const outra = cat.campo === 'arma' ? 'armaduras' : 'armas'
-        await ctx.responderComCarrossel(`⚒️ *FERREIRO · ${cat.titulo}*\n💰 Você tem ${formatarMoedas(u.moedas)}${h ? '' : `\n_Crie seu herói antes de comprar: *${p}rpgcriar*_`}\n\nArraste pro lado. Pra ver as ${outra}: *${p}lojarpg ${outra}*`, cartoes, { reserva: texto })
+        await ctx.responderComCarrossel(`⚒️ *FERREIRO · ${cat.titulo}*\n💰 Você tem ${formatarMoedas(u.moedas)}${h ? '' : `\n_Crie seu herói antes de comprar: *${p}rpg*_`}\n\nArraste pro lado. Pra ver as ${outra}: *${p}lojarpg ${outra}*`, cartoes, { reserva: texto })
     }
 }

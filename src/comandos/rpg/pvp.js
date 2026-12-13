@@ -36,8 +36,8 @@ export default {
         if (!alvo) return ctx.responder(`🤺 Marca quem você quer desafiar: *${ctx.config.prefixo}pvp @pessoa* (ou *${ctx.config.prefixo}pvp @pessoa 500* valendo moedas)`)
         if (alvo.usuarioId === ctx.usuarioId) return ctx.responder('🤨 Lutar contra si mesmo? Treina com *!treinar*.')
         const eu = carregarHeroi(ctx.usuarioId); const ele = carregarHeroi(alvo.usuarioId)
-        if (!eu) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
-        if (!ele) return ctx.responder({ text: `🐉 ${ctx.textoMencao(alvo.jid)} ainda não tem herói (*${ctx.config.prefixo}rpgcriar*).`, mentions: [alvo.jid] })
+        if (!eu) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`)
+        if (!ele) return ctx.responder({ text: `🐉 ${ctx.textoMencao(alvo.jid)} ainda não tem herói (*${ctx.config.prefixo}rpg*).`, mentions: [alvo.jid] })
         if (sessaoDe(ctx.usuarioId) || sessaoDe(alvo.usuarioId)) return ctx.responder('⚔️ Um de vocês já está numa luta.')
         if (temPedido(alvo.usuarioId)) return ctx.responder('⏳ Essa pessoa já tem um pedido pendente.')
 

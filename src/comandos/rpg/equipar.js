@@ -9,7 +9,7 @@ export default {
     uso: 'equipar item',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`)
         const pedido = ctx.args.join('_').toLowerCase()
         const acessorio = Object.keys(ACESSORIOS).find((id) => id === pedido || ACESSORIOS[id].nome.toLowerCase().replace(/\s+/g, '_') === pedido)
         if (acessorio) {
