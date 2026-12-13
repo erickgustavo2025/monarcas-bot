@@ -1,0 +1,272 @@
+// !rpg: a porta de entrada do RPG. Mostra o lugar onde o herói está (cenário, barras, próximo objetivo) e tudo se faz
+// pelos botões: caçar, missão da história, falar com o NPC, viajar, mapa, jornada, mural e arena. Cada botão é o próprio
+// comando ("!rpg cacar"), então digitar também funciona. Os comandos antigos (!batalhar, !historia...) continuam.
+import { carregarHeroi, statsDe, guardar, CLASSES } from '../../rpg.js'
+import { LUGAR, LUGARES, acharLugar, estaAberto, requisito, lugarDoHeroi, lugarDoCapitulo, nivelDoLugar } from '../../mundo.js'
+import { contarDia, cacar, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
+import { prepararFase, montarFase, concluirFase } from '../../fases.js'
+import { simularTudo } from '../../combate.js'
+import { iniciarLuta } from '../../turnos.js'
+import { tirarItem, obterUsuario } from '../../banco.js'
+import { BAUS } from '../../baus.js'
+import { progredir } from '../../missoes.js'
+import { cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
+import { formatarMoedas } from '../../util.js'
+
+const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)]
+
+// Botões de cada lugar
+function botoesDoLugar(p, h, lugar) {
+    if (lugar.id === 'vila') {
+        return [
+            { id: `${p}rpg viajar`, texto: '🗺️ Viajar' }, { id: `${p}rpg falar`, texto: '💬 Falar com o Ancião' },
+            { id: `${p}rpg curandeira`, texto: '🩹 Curandeira' }, { id: `${p}lojarpg`, texto: '⚒️ Ferreira' },
+            { id: `${p}mochila`, texto: '🎒 Mochila' }, { id: `${p}rpg arena`, texto: '⚔️ Arena' },
+            { id: `${p}rpg mural`, texto: '🏆 Mural' }, { id: `${p}rpg jornada`, texto: '📈 Minha jornada' }
+        ]
+    }
+    const missao = lugar.capitulo === h.capitulo
+    return [
+        { id: `${p}rpg cacar`, texto: '⚔️ Caçar' },
+        ...(missao ? [{ id: `${p}rpg missao`, texto: h.fase === 5 ? '👑 Enfrentar o chefe' : '📜 Missão' }] : []),
+        { id: `${p}rpg falar`, texto: `💬 Falar com ${lugar.npc.nome.split(' ')[0]}` },
+        { id: `${p}dungeon`, texto: '🏰 Masmorra' },
+        { id: `${p}rpg viajar`, texto: '🗺️ Viajar' },
+        { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }
+    ]
+}
+
+// Mensagem do lugar onde o herói está (o "início" do !rpg)
+async function mostrarLugar(ctx, h, aviso = '') {
+    const d = dadosDoLugar(h, ctx.nome)
+    const { lugar } = d
+    const imagem = await cartaoLugar(d)
+    const texto = [
+        ...(aviso ? [aviso, ''] : []),
+        `${lugar.emoji} *${lugar.nome}*`,
+        `_${lugar.descricao}_`,
+        '',
+        `🎯 ${d.objetivo.texto}`,
+        ...(imagem ? [] : [`❤️ ${d.heroi.hp}/${d.heroi.hpMax}  ⚡ ${d.heroi.energia}/${d.heroi.energiaMax}${d.heroi.energiaCheia ? ` (cheia em ${d.heroi.energiaCheia})` : ''}`])
+    ].join('\n')
+    return ctx.responderComBotoes(texto, botoesDoLugar(ctx.config.prefixo, h, lugar), { imagem })
+}
+
+// Se subiu de nível, manda o cartão de comemoração
+async function comemorarNivel(ctx, h, nivelAntes) {
+    if (h.nivel <= nivelAntes) return
+    const novidades = novidadesDoNivel(nivelAntes, h)
+    const imagem = await cartaoNivel({ heroi: { nome: nomeCurto(ctx.nome), classe: h.classe, nivel: h.nivel }, novidades })
+    await ctx.enviarComBotoes(`🆙 *${nomeCurto(ctx.nome)} subiu pro nível ${h.nivel}!*\n${novidades.map((n) => `• ${n}`).join('\n')}`, [{ id: `${ctx.config.prefixo}rpg`, texto: '▶️ Continuar' }], { imagem })
+}
+
+// ---- ações ----
+
+async function viajar(ctx, h) {
+    const p = ctx.config.prefixo
+    const destino = acharLugar(ctx.args.slice(1).join(' '))
+    if (destino) {
+        if (!estaAberto(h, destino)) return ctx.responderComBotoes(`🔒 *${destino.nome}* ainda está trancado.\n${requisito(destino)} pra abrir.`, [{ id: `${p}rpg mapa`, texto: '🗺️ Ver o mapa' }])
+        h.local = destino.id
+        guardar(h)
+        return mostrarLugar(ctx, h)
+    }
+    // sem destino: um cartão por lugar (os trancados dizem o que falta)
+    const cartoes = await Promise.all(LUGARES.map(async (l) => {
+        const aberto = estaAberto(h, l)
+        return {
+            imagem: await cartaoNpc({ cenario: l.cenario, cor: l.cor, npc: l.npc, fala: aberto ? l.descricao : `Trancado. ${requisito(l)} pra abrir.` }),
+            titulo: `${aberto ? l.emoji : '🔒'} ${l.nome}`,
+            texto: l.capitulo ? `Nível sugerido: ${nivelDoLugar(l)}` : 'Lugar seguro',
+            botoes: aberto ? [{ id: `${p}rpg ir ${l.id}`, texto: l.id === lugarDoHeroi(h).id ? '📍 Você está aqui' : '🚶 Ir' }] : [{ id: `${p}rpg mapa`, texto: '🗺️ Ver o mapa' }]
+        }
+    }))
+    const reserva = `🗺️ *Pra onde?*\n\n${LUGARES.map((l) => estaAberto(h, l) ? `${l.emoji} ${l.nome} — *${p}rpg ir ${l.id}*` : `🔒 ${l.nome} — ${requisito(l)}`).join('\n')}`
+    return ctx.responderComCarrossel('🗺️ *Pra onde você quer ir?* Arraste pro lado.', cartoes, { reserva })
+}
+
+async function mapa(ctx, h) {
+    const p = ctx.config.prefixo
+    const imagem = await cartaoMapa(dadosDoMapa(h))
+    const linhas = LUGARES.map((l) => `${estaAberto(h, l) ? l.emoji : '🔒'} ${l.nome}${l.id === lugarDoHeroi(h).id ? ' 📍' : ''}`)
+    return ctx.responderComBotoes(`🗺️ *Mapa do reino*\n\n${linhas.join('\n')}`, [{ id: `${p}rpg viajar`, texto: '🚶 Viajar' }, { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem })
+}
+
+async function falar(ctx, h) {
+    const lugar = lugarDoHeroi(h)
+    const fala = sortear(lugar.npc.falas)
+    const imagem = await cartaoNpc({ cenario: lugar.cenario, cor: lugar.cor, npc: lugar.npc, fala })
+    return ctx.responderComBotoes(`💬 *${lugar.npc.nome}:* "${fala}"`, [{ id: `${ctx.config.prefixo}rpg falar`, texto: '💬 Mais uma' }, { id: `${ctx.config.prefixo}rpg`, texto: '↩️ Voltar' }], { imagem })
+}
+
+async function cacarAqui(ctx, h) {
+    const p = ctx.config.prefixo
+    const lugar = lugarDoHeroi(h)
+    if (lugar.id === 'vila') return ctx.responderComBotoes('🏘️ Na vila não tem monstro. Viaje pra uma região pra caçar.', [{ id: `${p}rpg viajar`, texto: '🗺️ Viajar' }])
+    const s = statsDe(h)
+    if (h.hp < s.hpMax * 0.25) return ctx.responderComBotoes(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} de vida). Cure-se na vila ou espere regenerar.`, [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }])
+    const nivelAntes = h.nivel
+    const r = cacar(h, lugar)
+    if (!r) return ctx.responder(`⚡ Sem energia! Ela enche em ${dadosDoHeroi(h, ctx.nome).energiaCheia}. Um *energético* (${p}loja) recupera 5.`)
+    const heroi = dadosDoHeroi(h, ctx.nome)
+    const recompensa = r.venceu ? `+${r.xp} XP · +${r.moedas} moedas` : `-${r.perda} moedas`
+    const imagem = await cartaoResultado({
+        cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: r.venceu ? h.hp : 0 }, monstro: { nome: r.monstro.nome, emoji: r.monstro.emoji, hp: r.hpMonstro, hpMax: r.monstro.hp },
+        venceu: r.venceu, recompensa, drop: r.drop ? { sprite: `itens/${r.drop}`, nome: BAUS[r.drop].nome } : null, novo: r.novo, subiu: h.nivel > nivelAntes ? h.nivel : 0
+    })
+    const texto = r.venceu
+        ? [`⚔️ Você derrotou ${r.monstro.emoji} *${r.monstro.nome}*!`, `+${r.xp} XP · +${formatarMoedas(r.moedas)}`,
+            ...(r.novo ? [`📖 Novo no bestiário: *${r.monstro.nome}*!`] : []), ...(r.drop ? [`🎁 Caiu um ${BAUS[r.drop].emoji} *${BAUS[r.drop].nome}*!`] : []),
+            `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`]
+        : [`💀 ${r.monstro.emoji} *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, '_Cure-se na vila antes de voltar._']
+    await ctx.responderComBotoes(texto.join('\n'), r.venceu
+        ? [{ id: `${p}rpg cacar`, texto: '⚔️ Caçar de novo' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
+        : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }], { imagem })
+    if (r.venceu) {
+        for (const msg of progredir(ctx.usuarioId, 'batalha')) await ctx.enviar(msg)
+        await comemorarNivel(ctx, h, nivelAntes)
+    }
+}
+
+// Depois de fechar um capítulo: avisa do lugar novo, com o mapa
+async function avisarLugarNovo(ctx, heroi) {
+    const p = ctx.config.prefixo
+    const novo = lugarDoCapitulo(heroi.capitulo)
+    const imagem = await cartaoMapa(dadosDoMapa(heroi))
+    const texto = heroi.ciclo && heroi.capitulo === 1 ? `🔥 *Novo Jogo+ ${heroi.ciclo}!* Todas as terras estão abertas, e os inimigos ficaram mais fortes.` : `🔓 *Novo lugar aberto: ${novo.emoji} ${novo.nome}!*\n_${novo.descricao}_`
+    await ctx.enviarComBotoes(texto, [{ id: `${p}rpg ir ${novo.id}`, texto: `🚶 Ir para ${novo.nome.split(' ')[0]}` }, { id: `${p}rpg vila`, texto: '🏘️ Vila' }], { imagem })
+}
+
+async function missao(ctx, h) {
+    const p = ctx.config.prefixo
+    const lugar = lugarDoHeroi(h)
+    const alvo = lugarDoCapitulo(h.capitulo)
+    if (lugar.id !== alvo.id) return ctx.responderComBotoes(`📜 A próxima missão é em ${alvo.emoji} *${alvo.nome}*.`, [{ id: `${p}rpg ir ${alvo.id}`, texto: `🚶 Ir para ${alvo.nome.split(' ')[0]}` }])
+    const erro = prepararFase(ctx, h)
+    if (erro) return ctx.responderComBotoes(erro, [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg`, texto: '↩️ Voltar' }])
+    const nivelAntes = h.nivel
+    const chefe = h.fase === 5
+    const luta = montarFase(ctx, h, { auto: !chefe })
+
+    // chefe: luta por turnos, com os botões de sempre
+    if (chefe) {
+        return iniciarLuta({
+            bat: luta.bat, jid: ctx.jid, enviar: ctx.enviar, enviarComBotoes: ctx.enviarComBotoes, introducao: luta.introducao, titulo: luta.titulo,
+            async aoTerminar(sessao) {
+                const fim = concluirFase(ctx, luta, sessao.bat)
+                this.fim = fim
+                return { texto: [...fim.linhas, '', fim.venceu ? `Continue: *${p}rpg*` : `Cure-se e tente de novo: *${p}rpg*`].join('\n') }
+            },
+            async depois() {
+                if (this.fim?.capituloFechado) await avisarLugarNovo(ctx, this.fim.heroi)
+                if (this.fim?.venceu) await comemorarNivel(ctx, this.fim.heroi, nivelAntes)
+            }
+        })
+    }
+
+    // missão comum: a luta se resolve sozinha numa mensagem só
+    simularTudo(luta.bat)
+    const usadas = luta.bat.lados[0].pocoesUsadas
+    if (usadas) tirarItem(ctx.usuarioId, 'pocao', usadas)
+    const fim = concluirFase(ctx, luta, luta.bat)
+    const heroi = dadosDoHeroi(fim.heroi, ctx.nome)
+    const inimigo = luta.bat.lados[1]
+    const imagem = await cartaoResultado({
+        cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: fim.venceu ? fim.heroi.hp : 0 }, monstro: { nome: luta.dados.nome, emoji: luta.dados.emoji, hp: inimigo.hp, hpMax: inimigo.hpMax },
+        venceu: fim.venceu, recompensa: fim.venceu ? `+${fim.r.xp} XP · +${fim.r.moedas} moedas` : 'Tente de novo mais forte',
+        drop: fim.rec?.bau ? { sprite: `itens/${fim.rec.bau}`, nome: BAUS[fim.rec.bau].nome } : null, subiu: fim.heroi.nivel > nivelAntes ? fim.heroi.nivel : 0
+    })
+    const texto = [luta.titulo, luta.introducao, '', ...fim.linhas, ...(usadas ? [`🧪 Usou ${usadas} poção(ões).`] : [])].join('\n')
+    await ctx.responderComBotoes(texto, fim.venceu
+        ? [{ id: `${p}rpg missao`, texto: fim.heroi.fase === 5 ? '👑 Enfrentar o chefe' : '📜 Próxima missão' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
+        : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg cacar`, texto: '⚔️ Caçar pra treinar' }], { imagem })
+    if (fim.venceu) await comemorarNivel(ctx, fim.heroi, nivelAntes)
+}
+
+async function jornada(ctx, h) {
+    const d = dadosDaJornada(h, ctx.nome)
+    const imagem = await cartaoJornada(d)
+    const vistos = d.bestiario.filter((m) => m.visto)
+    const texto = [
+        `📈 *Jornada de ${nomeCurto(ctx.nome)}*`, '',
+        `${CLASSES[h.classe].emoji} Nível ${h.nivel}${h.ciclo ? ` · Novo Jogo+ ${h.ciclo}` : ''}`,
+        `💎 Fragmentos da coroa: ${d.fragmentos}/5`,
+        `🗺️ Terras abertas: ${d.terras.join(', ')}`,
+        `📖 Bestiário: ${vistos.length}/${d.bestiario.length}${vistos.length ? ` (${vistos.map((m) => m.emoji).join('')})` : ''}`,
+        `🔥 Sequência: ${d.seqDias} dia(s)`,
+        ...(d.pvp ? [`🤺 PvP: ${d.pvp.rating}${d.pvp.posicao ? ` (${d.pvp.posicao}º)` : ''}`] : [])
+    ].join('\n')
+    return ctx.responderComBotoes(texto, [{ id: `${ctx.config.prefixo}rpg mapa`, texto: '🗺️ Mapa' }, { id: `${ctx.config.prefixo}rpg`, texto: '↩️ Voltar' }], { imagem })
+}
+
+const TIPOS_MURAL = { nivel: 'nivel', niveis: 'nivel', chefes: 'chefes', chefe: 'chefes', pvp: 'pvp', arena: 'pvp' }
+async function mural(ctx, tipoPedido) {
+    const p = ctx.config.prefixo
+    const tipo = TIPOS_MURAL[tipoPedido] ?? 'nivel'
+    const d = dadosDoRanking(tipo)
+    const outros = [['nivel', '💪 Mais fortes'], ['chefes', '👑 Chefes'], ['pvp', '🤺 PvP']].filter(([t]) => t !== tipo).map(([t, rotulo]) => ({ id: `${p}rpg mural ${t}`, texto: rotulo }))
+    if (!d.linhas.length) return ctx.responderComBotoes(`🏆 *${d.titulo}*\n\nNinguém aqui ainda. Seja o primeiro!`, [...outros, { id: `${p}rpg`, texto: '↩️ Voltar' }])
+    const imagem = await cartaoRanking(d)
+    const texto = [`🏆 *${d.titulo}*`, '', ...d.linhas.map((l) => `${l.pos}º ${CLASSES[l.classe]?.emoji ?? ''} ${l.nome} — ${l.valor}`)].join('\n')
+    return ctx.responderComBotoes(texto, [...outros, { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem })
+}
+
+async function arena(ctx) {
+    const p = ctx.config.prefixo
+    const d = dadosDoRanking('pvp')
+    const imagem = d.linhas.length ? await cartaoRanking(d) : null
+    const texto = [
+        '⚔️ *ARENA*', '',
+        `Pra desafiar alguém: *${p}pvp @pessoa* (ou *${p}pvp @pessoa 500* valendo moedas).`,
+        'A luta é por turnos; quem vence ganha rating.', '',
+        ...(d.linhas.length ? d.linhas.slice(0, 5).map((l) => `${l.pos}º ${l.nome} — ${l.valor}`) : ['Ninguém lutou ainda. Seja o primeiro!'])
+    ].join('\n')
+    return ctx.responderComBotoes(texto, [{ id: `${p}rpg mural pvp`, texto: '🏆 Ranking completo' }, { id: `${p}rpg vila`, texto: '↩️ Voltar' }], { imagem })
+}
+
+async function curandeira(ctx, h) {
+    const p = ctx.config.prefixo
+    const npc = LUGAR.vila.servicos.curandeira
+    const s = statsDe(h)
+    const falta = s.hpMax - h.hp
+    const fala = falta <= 0 ? 'Você está inteirinho! Volte quando a aventura doer.' : `Essas feridas eu fecho por ${Math.max(1, Math.ceil(falta / 2))} moedas. Quer?`
+    const imagem = await cartaoNpc({ cenario: LUGAR.vila.cenario, cor: LUGAR.vila.cor, npc, fala })
+    return ctx.responderComBotoes(`💬 *${npc.nome}:* "${fala}"\n❤️ ${h.hp}/${s.hpMax}`, [...(falta > 0 ? [{ id: `${p}curar`, texto: '🩹 Curar' }] : []), { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem })
+}
+
+// Ainda sem herói: o Ancião recebe e chama pra criar
+async function semHeroi(ctx) {
+    const p = ctx.config.prefixo
+    obterUsuario(ctx.usuarioId, ctx.nome)
+    const npc = LUGAR.vila.npc
+    const fala = 'Bem-vindo, viajante. A Coroa dos Monarcas foi partida em cinco. Escolha quem você é, e eu te mostro o caminho.'
+    const imagem = await cartaoNpc({ cenario: LUGAR.vila.cenario, cor: LUGAR.vila.cor, npc, fala })
+    return ctx.responderComBotoes(`💬 *${npc.nome}:* "${fala}"`, [{ id: `${p}rpgcriar`, texto: '🐉 Criar meu herói' }], { imagem })
+}
+
+const ACOES = {
+    ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, missao, missão: missao, jornada, curandeira,
+    vila: (ctx, h) => { h.local = 'vila'; guardar(h); return mostrarLugar(ctx, h) },
+    mural: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
+    ranking: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
+    arena: (ctx) => arena(ctx)
+}
+
+export default {
+    nome: 'rpg',
+    apelidos: ['jogar', 'aventura', 'reino'],
+    descricao: 'O RPG num lugar só: mostra onde seu herói está e tudo se faz pelos botões (caçar, missões da história, viajar pelo mapa, NPCs, jornada, ranking e arena)',
+    uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|jornada|mural|arena]',
+    async executar(ctx) {
+        const h = carregarHeroi(ctx.usuarioId)
+        if (!h) return semHeroi(ctx)
+        // primeira ação do dia: sequência e prêmio
+        const dia = contarDia(h)
+        guardar(h)
+        const aviso = dia ? `🔥 *${dia.dias}º dia seguido!* +${formatarMoedas(dia.moedas)}${dia.bau ? ` e um ${BAUS[dia.bau].emoji} *${BAUS[dia.bau].nome}*` : ''}` : ''
+        const acao = ACOES[ctx.args[0]?.toLowerCase()]
+        if (!acao) return mostrarLugar(ctx, h, aviso)
+        if (aviso) await ctx.responder(aviso)
+        return acao(ctx, h)
+    }
+}
