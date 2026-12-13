@@ -33,7 +33,14 @@ function criarBusca({ nome, apelidos, emoji, titulo, funcao, padrao, quantidade,
             const dica = padrao === 'audio'
                 ? `👉 *Responda com o número* pra baixar o *áudio* (ex: *2*)\n   ou *v2* pra baixar o *vídeo*`
                 : `👉 *Responda com o número* pra baixar o *vídeo* (ex: *2*)\n   ou *a2* pra baixar só o *áudio*`
-            const enviada = await ctx.responder([`${emoji} *${titulo}: ${limpar(termo)}*`, '', ...lista.map((r, i) => `${NUMEROS[i]} *${limpar(r.titulo)}*\n      ⏱️ ${r.duracao ?? '?'} · ${limpar(r.canal)}`), '', dica, '_(a lista vale por 10 min; só quem pesquisou escolhe)_'].join('\n'))
+            const texto = [`${emoji} *${titulo}: ${limpar(termo)}*`, '', ...lista.map((r, i) => `${NUMEROS[i]} *${limpar(r.titulo)}*\n      ⏱️ ${r.duracao ?? '?'} · ${limpar(r.canal)}`), '', dica, '_(a lista vale por 10 min; só quem pesquisou escolhe)_'].join('\n')
+            // botões: tocar manda o número, igual a responder digitando (o escutar abaixo trata)
+            const linhas = (letra) => lista.map((r, i) => ({ id: `${letra}${i + 1}`, titulo: `${NUMEROS[i]} ${limpar(r.titulo)}`, descricao: `${r.duracao ?? '?'} · ${limpar(r.canal)}` }))
+            const enviada = await ctx.responderComLista(texto, {
+                botao: 'Escolher',
+                // um botão por resultado (o tipo padrão); o outro tipo continua pelo "v2"/"a2" digitado
+                secoes: [{ titulo: padrao === 'audio' ? '🎵 Baixar áudio' : '🎬 Baixar vídeo', linhas: linhas('') }]
+            })
             guardar(ctx, lista, padrao, enviada)
         }
     }
