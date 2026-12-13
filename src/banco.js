@@ -328,8 +328,30 @@ migrar('herois', {
     ciclo: 'INTEGER NOT NULL DEFAULT 0', // Novo Jogo+ (quantas vezes zerou)
     energia: 'INTEGER NOT NULL DEFAULT 15',
     energia_ts: 'INTEGER NOT NULL DEFAULT 0',
-    acessorio: "TEXT NOT NULL DEFAULT ''"
+    acessorio: "TEXT NOT NULL DEFAULT ''",
+    local: "TEXT NOT NULL DEFAULT ''", // lugar do mapa onde o herói está ('' = ainda não escolheu: vai pra vila)
+    tutorial: 'INTEGER NOT NULL DEFAULT 99', // passo do tutorial do Ancião; 99 = concluído (heróis antigos já sabem jogar)
+    seq_dias: 'INTEGER NOT NULL DEFAULT 0', // dias seguidos jogando
+    seq_ultimo: "TEXT NOT NULL DEFAULT ''" // último dia (AAAA-MM-DD) que contou pra sequência
 })
+// Bestiário: quantos de cada monstro o herói já derrotou
+db.exec(`
+    CREATE TABLE IF NOT EXISTS bestiario (
+        usuario TEXT NOT NULL,
+        monstro TEXT NOT NULL,
+        qtd INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (usuario, monstro)
+    );
+`)
+const sqlAbate = db.prepare('INSERT INTO bestiario (usuario, monstro, qtd) VALUES (?, ?, 1) ON CONFLICT(usuario, monstro) DO UPDATE SET qtd = qtd + 1')
+// Conta um monstro derrotado. Devolve true se foi o primeiro daquele tipo (pra comemorar a figura nova).
+export const registrarAbate = (usuario, monstro) => transacao(() => {
+    const novo = !db.prepare('SELECT 1 FROM bestiario WHERE usuario = ? AND monstro = ?').get(usuario, monstro)
+    sqlAbate.run(usuario, monstro)
+    return novo
+})
+export const bestiarioDe = (usuario) => Object.fromEntries(db.prepare('SELECT monstro, qtd FROM bestiario WHERE usuario = ?').all(usuario).map((r) => [r.monstro, r.qtd]))
+
 const COLUNAS_HEROI = db.prepare('PRAGMA table_info(herois)').all().map((c) => c.name).filter((c) => c !== 'usuario')
 export const buscarHeroi = (usuario) => db.prepare('SELECT * FROM herois WHERE usuario = ?').get(usuario)
 export const criarHeroi = (usuario, classe, hp) =>
