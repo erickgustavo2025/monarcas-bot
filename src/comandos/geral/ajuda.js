@@ -31,7 +31,8 @@ export default {
             ...(cmd.apelidos.length ? [`┃ 🔁 Apelidos: ${cmd.apelidos.map((a) => p + a).join(', ')}`] : []),
             ...(cmd.cooldown ? [`┃ ⏳ Espera: ${formatarTempo(cmd.cooldown)}`] : []),
             ...exige.map((e) => `┃ ${e}`),
+            ...(cmd.oculto && cmd.categoria === 'rpg' ? ['┃', `┃ 🐉 Dica: o RPG agora fica todo em *${p}rpg*, pelos botões`] : []),
             '╰━━━━━━━━━━━━━━━━⬣'
-        ].join('\n'), botoes)
+        ].join('\n'), cmd.oculto && cmd.categoria === 'rpg' ? [{ id: `${p}rpg`, texto: '🐉 Abrir o !rpg' }, ...botoes].slice(0, 3) : botoes)
     }
 }
