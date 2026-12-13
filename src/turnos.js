@@ -73,7 +73,7 @@ export async function iniciarLuta(s) {
 
 function localizar(ctx) {
     const s = sessoes.get(ctx.usuarioId)
-    if (!s) return { erro: `⚔️ Você não está em nenhuma luta. Comece com *${ctx.config.prefixo}historia jogar* ou *${ctx.config.prefixo}pvp @pessoa*.` }
+    if (!s) return { erro: `⚔️ Você não está em nenhuma luta. Pra lutar: *${ctx.config.prefixo}rpg* (missões e chefes) ou *${ctx.config.prefixo}pvp @pessoa*.` }
     if (s.jid !== ctx.jid) return { erro: '⚔️ Sua luta está acontecendo em outro chat.' }
     const indice = s.bat.lados.findIndex((l) => l.humano && l.usuarioId === ctx.usuarioId)
     return { s, indice, lado: s.bat.lados[indice] }
