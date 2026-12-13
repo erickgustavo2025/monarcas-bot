@@ -25,13 +25,20 @@ function saudacao() {
     return 'Boa noite'
 }
 
+// O que vai em cima da lista: só o essencial (a lista já mostra as categorias)
+const total = (visiveis) => visiveis.reduce((s, c) => s + c.cmds.length, 0)
+const topoPrincipal = (ctx) => `👑 *${ctx.config.nomeBot.toUpperCase()}*\n${saudacao()}, *${ctx.nome}*!`
+const rodapePrincipal = (ctx, visiveis) => `${total(visiveis)} comandos · ${ctx.config.prefixo}ajuda <comando>`
+const topoCategoria = ({ info }) => `${info.emoji} *${info.nome.toUpperCase()}*`
+const rodapeCategoria = (ctx, { cmds }) => `${cmds.length} ${cmds.length === 1 ? 'comando' : 'comandos'} · ${ctx.config.prefixo}menu volta`
+
+// Versões completas em texto: vão quando a lista não aparece (botões desligados, iPhone)
 function menuPrincipal(ctx, visiveis) {
     const { config, nome } = ctx
-    const total = visiveis.reduce((s, c) => s + c.cmds.length, 0)
     const linhas = [
         `╭━━━〔 👑 *${config.nomeBot.toUpperCase()}* 〕━━━⬣`,
         `┃ 👋 ${saudacao()}, *${nome}*!`,
-        `┃ 🧩 ${total} comandos disponíveis`,
+        `┃ 🧩 ${total(visiveis)} comandos disponíveis`,
         '┃',
         '┃ 📂 *Categorias disponíveis*',
         '┃'
@@ -66,7 +73,15 @@ function listaDeCategorias(ctx, visiveis) {
     return {
         botao: '📂 Ver categorias',
         imagem: imagemDoMenu() ?? undefined,
+        rodape: rodapePrincipal(ctx, visiveis),
+        reserva: menuPrincipal(ctx, visiveis),
         secoes: [{
+            titulo: 'Atalhos',
+            linhas: [
+                { id: `${ctx.config.prefixo}rpg`, titulo: '🐉 RPG', descricao: 'O RPG inteiro num lugar só' },
+                { id: `${ctx.config.prefixo}guia`, titulo: '🗺️ Guia', descricao: 'Como jogar: dinheiro, RPG, PvP e clãs' }
+            ]
+        }, {
             titulo: 'Categorias',
             linhas: visiveis.map(({ info, cmds }, i) => ({ id: `${ctx.config.prefixo}menu ${i + 1}`, titulo: `${info.emoji} ${maiuscula(info.nome)}`, descricao: `${cmds.length} ${cmds.length === 1 ? "comando" : "comandos"}` }))
         }]
@@ -76,7 +91,10 @@ function listaDeCategorias(ctx, visiveis) {
 // Lista com os comandos da categoria: tocar num comando mostra o !ajuda dele
 function listaDeComandos(ctx, { info, cmds }) {
     const linhas = cmds.map((c) => ({ id: `${ctx.config.prefixo}ajuda ${c.nome}`, titulo: `${ctx.config.prefixo}${c.nome}`, descricao: c.descricao }))
-    return { botao: '📜 Ver comandos', secoes: [{ titulo: `${info.emoji} ${maiuscula(info.nome)}`, linhas }] }
+    return {
+        botao: '📜 Ver comandos', rodape: rodapeCategoria(ctx, { cmds }), reserva: menuCategoria(ctx, { info, cmds }),
+        secoes: [{ titulo: `${info.emoji} ${maiuscula(info.nome)}`, linhas }]
+    }
 }
 
 export default {
@@ -96,7 +114,7 @@ export default {
         const pedido = args.join(' ').toLowerCase().trim()
         if (!pedido) {
             ctx.esperarNumeroDoMenu()
-            return ctx.responderComLista(menuPrincipal(ctx, visiveis), listaDeCategorias(ctx, visiveis))
+            return ctx.responderComLista(topoPrincipal(ctx), listaDeCategorias(ctx, visiveis))
         }
 
         const chave = SEM_ACENTO(pedido)
@@ -110,6 +128,6 @@ export default {
         }
 
         ctx.pararDeEsperarMenu()
-        return ctx.responderComLista(menuCategoria(ctx, escolhida), listaDeComandos(ctx, escolhida))
+        return ctx.responderComLista(topoCategoria(escolhida), listaDeComandos(ctx, escolhida))
     }
 }
