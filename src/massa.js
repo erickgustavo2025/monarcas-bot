@@ -90,3 +90,15 @@ export async function confirmou(ctx, acao, codigoDado, { pergunta, comando }) {
         [{ id: `${comando} ${codigo}`, texto: '✅ Confirmar' }])
     return false
 }
+
+// O número (só dígitos, com DDI) de um participante ou pedido de entrada; null quando só tem LID
+export function numeroDe(p) {
+    const jid = [p.phoneNumber, p.phone_number, p.id, p.jid].find((j) => typeof j === 'string' && j.endsWith('@s.whatsapp.net'))
+    return jid ? jid.split('@')[0].split(':')[0] : null
+}
+
+// "+1", "1", "55" -> "1", "55" (ou null se não for um DDI)
+export function lerDdi(texto) {
+    const d = String(texto ?? '').replace(/^\+/, '')
+    return /^\d{1,4}$/.test(d) ? d : null
+}
