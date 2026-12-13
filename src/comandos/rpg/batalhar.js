@@ -34,6 +34,7 @@ export function relatorio(ctx, h, monstro, r, subiu, moedas, xp) {
 
 export default {
     nome: 'batalhar',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['lutar', 'cacar', 'hunt'],
     descricao: 'Luta rápida (automática) contra um monstro do seu nível. Sem nada, mostra 3 monstros (fácil, normal, difícil) pra escolher; "rapido" luta contra um qualquer. Gasta 1 de energia; ganha XP e moedas; se perder, desmaia',
     uso: 'batalhar [facil|normal|dificil|rapido]',

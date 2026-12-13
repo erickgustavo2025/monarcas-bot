@@ -2,6 +2,7 @@ import { carregarHeroi, ganharXpHeroi, guardar, sortear, statsDe } from '../../r
 
 export default {
     nome: 'treinar',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['treino', 'train'],
     descricao: 'Treina no campo e ganha um pouco de XP sem arriscar a vida',
     async executar(ctx) {

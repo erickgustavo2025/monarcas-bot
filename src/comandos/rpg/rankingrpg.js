@@ -3,6 +3,7 @@ import { CLASSES } from '../../rpg.js'
 
 export default {
     nome: 'rankingrpg',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['toprpg', 'rankrpg'],
     descricao: 'Os 10 heróis de maior nível',
     async executar(ctx) {

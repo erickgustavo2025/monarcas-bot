@@ -3,6 +3,7 @@ import { formatarMoedas } from '../../util.js'
 
 export default {
     nome: 'dungeon',
+    oculto: true, // fica no !rpg; continua funcionando digitado
     apelidos: ['masmorra', 'torre'],
     descricao: 'Masmorra: 4 monstros seguidos e um chefe no fim (sem descanso!). Recompensa em dobro. Gasta 3 de energia e exige HP acima de 60%',
     async executar(ctx) {
