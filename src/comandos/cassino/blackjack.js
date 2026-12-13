@@ -17,6 +17,7 @@ function total(mao) {
 }
 const mostrar = (mao) => mao.map((c) => `${c.face}${c.naipe}`).join(' ')
 const chave = (ctx) => `${ctx.jid}:${ctx.usuarioId}`
+const jogadas = (p) => [{ id: `${p}pedir`, texto: '🃏 Pedir carta' }, { id: `${p}parar`, texto: '✋ Parar' }]
 
 function mesa(ctx, m, escondeDealer) {
     return `🃏 *BLACKJACK* (aposta ${formatarMoedas(m.aposta)})\n\n🧑 Você: ${mostrar(m.jogador)} = *${total(m.jogador)}*\n🎩 Dealer: ${escondeDealer ? `${m.dealer[0].face}${m.dealer[0].naipe} ❓` : `${mostrar(m.dealer)} = *${total(m.dealer)}*`}`
@@ -34,7 +35,9 @@ async function encerrar(ctx, m, resultado) {
         empate: '🤝 *Empate.* Aposta devolvida.',
         derrota: `😢 *Você perdeu* ${formatarMoedas(m.aposta)}`
     }[resultado]
-    await ctx.responder(`${mesa(ctx, m, false)}\n\n${texto}\n👛 Saldo: ${formatarMoedas(u.moedas)}`)
+    const p = ctx.config.prefixo
+    const denovo = u.moedas >= m.aposta ? [{ id: `${p}blackjack ${m.aposta}`, texto: `🔁 De novo (${m.aposta})` }] : []
+    await ctx.responderComBotoes(`${mesa(ctx, m, false)}\n\n${texto}\n👛 Saldo: ${formatarMoedas(u.moedas)}`, [...denovo, { id: `${p}saldo`, texto: '👛 Saldo' }])
 }
 
 export default {
@@ -45,11 +48,14 @@ export default {
     soGrupo: true,
     async executar(ctx) {
         const atual = mesas.get(chave(ctx))
-        if (atual && Date.now() - atual.inicio < TEMPO) return ctx.responder(`🃏 Você já está jogando! Use *${ctx.config.prefixo}pedir* ou *${ctx.config.prefixo}parar*.\n\n${mesa(ctx, atual, true)}`)
+        if (atual && Date.now() - atual.inicio < TEMPO) return ctx.responderComBotoes(`🃏 Você já está jogando! Use *${ctx.config.prefixo}pedir* ou *${ctx.config.prefixo}parar*.\n\n${mesa(ctx, atual, true)}`, jogadas(ctx.config.prefixo))
 
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const aposta = lerQuantia(ctx.args[0], u.moedas)
-        if (!(aposta >= 10)) return ctx.responder(`🃏 Use: *${ctx.config.prefixo}blackjack 100* (mínimo 10 🪙).`)
+        if (!(aposta >= 10)) {
+            const p = ctx.config.prefixo
+            return ctx.responderComBotoes(`🃏 Use: *${p}blackjack 100* (mínimo 10 🪙).`, [100, 500, 1000].filter((v) => v <= u.moedas).map((v) => ({ id: `${p}blackjack ${v}`, texto: `🪙 Apostar ${v}` })))
+        }
         if (aposta > u.moedas) return ctx.responder(`💸 Você só tem ${formatarMoedas(u.moedas)}.`)
 
         mudarMoedas(ctx.usuarioId, -aposta)
@@ -60,7 +66,7 @@ export default {
         const bjJogador = total(m.jogador) === 21
         const bjDealer = total(m.dealer) === 21
         if (bjJogador || bjDealer) return encerrar(ctx, m, bjJogador && bjDealer ? 'empate' : bjJogador ? 'blackjack' : 'derrota')
-        await ctx.responder(`${mesa(ctx, m, true)}\n\n*${ctx.config.prefixo}pedir* mais uma carta ou *${ctx.config.prefixo}parar*?`)
+        await ctx.responderComBotoes(`${mesa(ctx, m, true)}\n\n*${ctx.config.prefixo}pedir* mais uma carta ou *${ctx.config.prefixo}parar*?`, jogadas(ctx.config.prefixo))
     }
 }
 
@@ -78,7 +84,7 @@ export const extras = [
             const t = total(m.jogador)
             if (t > 21) return encerrar(ctx, m, 'derrota')
             if (t === 21) return parar(ctx, m)
-            await ctx.responder(`${mesa(ctx, m, true)}\n\n*${ctx.config.prefixo}pedir* ou *${ctx.config.prefixo}parar*?`)
+            await ctx.responderComBotoes(`${mesa(ctx, m, true)}\n\n*${ctx.config.prefixo}pedir* ou *${ctx.config.prefixo}parar*?`, jogadas(ctx.config.prefixo))
         }
     },
     {
