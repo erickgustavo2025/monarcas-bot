@@ -11,3 +11,6 @@ __pycache__/
 .venv-dl/
 # imagens e coisas próprias de cada instalação (ex.: personalizado/menu.jpg)
 personalizado/
+# cookies de login das plataformas (dão acesso às contas)
+cookies/
+cookies.txt
