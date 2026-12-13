@@ -29,6 +29,7 @@ function explicarErro(ctx, r, usuario) {
                 ? '🔑 O Instagram do bot não está configurado. Exporte os cookies da conta secundária (Cookie-Editor → Export → Netscape) e cole em *cookies/instagram.txt*.'
                 : '📵 O Instagram do bot não está configurado ainda.'
         case 'espera_pessoa': return `⏳ Calma! Espera ${Math.ceil(r.ms / 1000)}s pra pedir de novo.`
+        case 'espera_seguir': return `😴 A conta do bot já seguiu muita gente na última hora. Tenta de novo em ${minutos(r.ms)} min.`
         case 'espera_geral': return `😴 A conta do bot está descansando (muito uso na última hora). Tenta de novo em ${minutos(r.ms)} min.`
         case 'naoexiste': return `🔍 Não achei *@${usuario ?? '?'}* no Instagram.`
         case 'privado': return `🔒 *@${usuario}* é privado e a conta do bot não segue.${r.msg?.endsWith('pedido') ? ' (O pedido pra seguir já foi enviado.)' : ''}`
@@ -184,10 +185,11 @@ const perfil = {
 const seguir = {
     nome: 'seguirig',
     apelidos: ['igseguir'],
-    descricao: 'Faz a conta do bot seguir (ou pedir pra seguir) alguém no Instagram, pra ver perfis privados. Só o dono',
+    descricao: 'Faz a conta do bot seguir (ou pedir pra seguir) alguém no Instagram, pra ver perfis privados. Espera de 20s',
+    cooldown: 20,
     uso: 'seguirig @usuario',
     async executar(ctx) {
-        if (!ehDono(ctx)) return ctx.responder('🔒 Só o dono do bot usa isso.')
+        if (!ligado(ctx)) return ctx.responder(`📵 Os comandos do Instagram estão desligados neste grupo. Um admin liga com *${ctx.config.prefixo}stories on*.`)
         const usuario = usuarioDe(ctx.args[0])
         if (!usuario) return ctx.responder(`➕ Diga quem: *${ctx.config.prefixo}seguirig @usuario*.`)
         const r = await consultar(ctx.usuarioId, 'seguir', usuario)
