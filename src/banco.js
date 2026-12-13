@@ -167,6 +167,15 @@ export function comprarItem(usuario, item, qtd, preco) {
     })
 }
 
+// Venda pro bot: tira o item e paga juntos (ou nada acontece). false se não tem a quantidade.
+export function venderItem(usuario, item, qtd, valor) {
+    return transacao(() => {
+        if (sqlTirarItem.run(qtd, usuario, item, qtd).changes !== 1) return false
+        sqlMudar.run(valor, usuario, valor)
+        return true
+    })
+}
+
 // ---------- configurações e avisos por grupo ----------
 export const lerConfigGrupo = (grupo, chave) =>
     db.prepare('SELECT valor FROM config_grupo WHERE grupo = ? AND chave = ?').get(grupo, chave)?.valor
