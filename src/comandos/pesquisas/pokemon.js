@@ -7,7 +7,6 @@ export default {
     apelidos: ['pokedex', 'pkm'],
     descricao: 'Mostra a ficha de um Pokémon (nome ou número). Sem nome, sorteia um',
     uso: 'pokemon pikachu',
-    cooldown: 8,
     async executar(ctx) {
         const busca = ctx.args[0]?.toLowerCase().replace(/[^a-z0-9-]/g, '') || String(1 + Math.floor(Math.random() * 1025))
         let p

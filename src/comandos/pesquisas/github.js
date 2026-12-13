@@ -5,7 +5,6 @@ export default {
     apelidos: ['gh', 'perfilgithub'],
     descricao: 'Mostra o perfil público de alguém no GitHub',
     uso: 'github usuario',
-    cooldown: 8,
     async executar(ctx) {
         const usuario = (ctx.args[0] ?? '').replace(/[^a-zA-Z0-9-]/g, '')
         if (!usuario) return ctx.responder(`🐙 Use: *${ctx.config.prefixo}github octocat*`)

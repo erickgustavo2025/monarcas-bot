@@ -5,7 +5,6 @@ export default {
     nome: 'inventario',
     apelidos: ['mochila', 'inv'],
     descricao: 'Mostra os itens que você tem',
-    cooldown: 3,
 
     async executar(ctx) {
         obterUsuario(ctx.usuarioId, ctx.nome)

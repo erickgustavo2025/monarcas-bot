@@ -33,7 +33,6 @@ export default {
     apelidos: ['cla', 'clã', 'guilda'],
     descricao: 'Clãs: crie, convide amigos, junte moedas no banco do clã e suba de nível pra ganhar bônus nas lutas',
     uso: 'clan [criar|info|convidar|membros|depositar|sacar|expulsar|lider|sair|dissolver]',
-    cooldown: 3,
     async executar(ctx) {
         const p = ctx.config.prefixo
         const sub = ctx.args[0]?.toLowerCase()
@@ -138,7 +137,6 @@ export const extras = [{
     nome: 'clans',
     apelidos: ['rankclans', 'topclans', 'clãs'],
     descricao: 'Ranking dos clãs por XP',
-    cooldown: 5,
     async executar(ctx) {
         const lista = topClans(10)
         if (!lista.length) return ctx.responder(`🛡️ Nenhum clã ainda. Funde o primeiro: *${ctx.config.prefixo}clan criar TAG Nome*`)

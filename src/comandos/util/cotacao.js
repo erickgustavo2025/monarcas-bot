@@ -5,7 +5,6 @@ export default {
     apelidos: ['cotação', 'dolar', 'moedas-hoje'],
     descricao: 'Cotação em reais: dólar, euro e bitcoin (ou escolha: libra, ethereum...)',
     uso: 'cotacao [moeda]',
-    cooldown: 10,
 
     async executar(ctx) {
         const pedida = ctx.args[0]?.toLowerCase()

@@ -5,7 +5,6 @@ export default {
     nome: 'banco',
     apelidos: ['extrato', 'saldobanco'],
     descricao: 'Mostra sua carteira e o que está guardado no banco (o banco não pode ser roubado)',
-    cooldown: 3,
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         await ctx.responder([

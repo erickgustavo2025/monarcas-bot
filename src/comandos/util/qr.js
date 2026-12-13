@@ -5,7 +5,6 @@ export default {
     apelidos: ['qrcode'],
     descricao: 'Gera um QR code a partir de um texto ou link',
     uso: 'qr texto',
-    cooldown: 5,
 
     async executar(ctx) {
         const texto = ctx.texto.replace(/^\S+\s*/, '').trim()

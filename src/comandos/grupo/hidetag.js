@@ -4,7 +4,6 @@ export default {
     descricao: 'Manda um recado que notifica todo mundo, sem mostrar a lista de marcações',
     uso: 'hidetag mensagem',
     soAdmin: true,
-    cooldown: 60,
 
     async executar(ctx) {
         const texto = ctx.args.join(' ')

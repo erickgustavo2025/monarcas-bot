@@ -36,7 +36,6 @@ export default {
     apelidos: ['história', 'campanha', 'story'],
     descricao: 'Modo história: 5 capítulos com chefes, recompensas e Novo Jogo+. Luta por turnos ("jogar") ou automática ("auto"). Cada fase gasta 1 de energia',
     uso: 'historia [jogar|auto]',
-    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])

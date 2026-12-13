@@ -22,7 +22,6 @@ export default {
     descricao: 'Jogo da velha com outra pessoa. Marca o adversário; ele aceita jogando. Use "velha parar" pra cancelar',
     uso: 'velha @pessoa',
     soGrupo: true,
-    cooldown: 5,
 
     async executar(ctx) {
         const atual = partidas.get(ctx.jid)

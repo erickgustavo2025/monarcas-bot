@@ -4,7 +4,6 @@ export default {
     descricao: 'Revela uma mídia de visualização única: responde a mensagem com !rvo e o bot reenvia como mídia normal. Só admins (uso de moderação)',
     uso: 'rvo (respondendo a mídia)',
     soAdmin: true,
-    cooldown: 8,
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['imageMessage', 'videoMessage', 'audioMessage'])
         if (!alvo) return ctx.responder(`👁️ Responde a mensagem de *visualização única* com *${ctx.config.prefixo}rvo*.`)

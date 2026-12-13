@@ -5,7 +5,6 @@ export default {
     apelidos: ['empresa', 'consultacnpj'],
     descricao: 'Consulta dados públicos de uma empresa pelo CNPJ',
     uso: 'cnpj 00000000000191',
-    cooldown: 8,
     async executar(ctx) {
         const cnpj = (ctx.args.join('') ?? '').replace(/\D/g, '')
         if (cnpj.length !== 14) return ctx.responder(`🏢 Use: *${ctx.config.prefixo}cnpj 00000000000191* (14 números).`)

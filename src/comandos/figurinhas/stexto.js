@@ -9,7 +9,6 @@ export default {
     apelidos: ['ttp', 'figtexto', 'attp'],
     descricao: 'Cria uma figurinha só com texto (letras brancas com contorno preto)',
     uso: 'stexto seu texto',
-    cooldown: 5,
     async executar(ctx) {
         const texto = ctx.texto.replace(/^\S+\s*/, '').trim()
         if (!texto) return ctx.responder(`🔤 Use: *${ctx.config.prefixo}stexto bom dia, grupo!*`)

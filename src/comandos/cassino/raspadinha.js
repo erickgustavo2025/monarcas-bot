@@ -8,7 +8,6 @@ export default {
     nome: 'raspadinha',
     apelidos: ['raspa', 'scratch'],
     descricao: `Raspadinha de ${CUSTO} moedas: 3 símbolos iguais ou mais ganham prêmio (até 200)`,
-    cooldown: 8,
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         if (u.moedas < CUSTO) return ctx.responder(`💸 A raspadinha custa ${formatarMoedas(CUSTO)} e você tem ${formatarMoedas(u.moedas)}.`)

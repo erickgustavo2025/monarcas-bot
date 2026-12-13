@@ -63,7 +63,6 @@ export default {
     apelidos: ['calcular', 'conta', 'math'],
     descricao: 'Calculadora: + - * / % ^ ( ), pi, e, sqrt(), abs(), round()...',
     uso: 'calc 2+2*5',
-    cooldown: 2,
 
     async executar(ctx) {
         const conta = ctx.args.join(' ')

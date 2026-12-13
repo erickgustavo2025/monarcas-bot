@@ -10,7 +10,6 @@ export default {
     nome: 'rpgperfil',
     apelidos: ['perfilrpg', 'heroi'],
     descricao: 'Ficha completa do seu herói: atributos, equipamentos, habilidade, história, PvP e energia',
-    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responder(`🐉 Você ainda não tem herói. Use *${ctx.config.prefixo}rpgcriar*.`)

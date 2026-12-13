@@ -29,7 +29,6 @@ const comandos = DEFINICOES.map(([nome, apelidos, tipoPadrao, plataformas, busca
     nome, apelidos,
     descricao: `${descricao}. Até ${Math.round(LIMITES.duracaoVideoS / 60)} min; ${LIMITES.porDiaPorPessoa} por dia por pessoa`,
     uso: busca ? `${nome} nome da música ou link` : `${nome} link`,
-    cooldown: 5,
     async executar(ctx) {
         let args = ctx.args
         let tipo = tipoPadrao

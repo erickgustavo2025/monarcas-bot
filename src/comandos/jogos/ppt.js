@@ -11,7 +11,6 @@ export default {
     apelidos: ['pedrapapeltesoura', 'jokenpo'],
     descricao: 'Pedra, papel ou tesoura contra o bot. Aposta opcional: ganhou dobra',
     uso: 'ppt pedra|papel|tesoura [aposta]',
-    cooldown: 4,
 
     async executar(ctx) {
         const minha = ctx.args[0]?.toLowerCase()

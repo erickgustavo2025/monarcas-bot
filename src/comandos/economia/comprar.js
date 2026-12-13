@@ -7,7 +7,6 @@ export default {
     apelidos: ['buy'],
     descricao: 'Compra um item da loja',
     uso: 'comprar item [quantidade]',
-    cooldown: 3,
 
     async executar(ctx) {
         const id = acharItem(ctx.args[0])

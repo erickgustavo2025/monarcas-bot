@@ -8,7 +8,6 @@ export default {
     descricao: 'Aposta moedas contra alguém no cara ou coroa (estilo Loritta). A pessoa aceita com !aceitar e o vencedor leva tudo, menos 5% de taxa',
     uso: 'duelo @pessoa valor',
     soGrupo: true,
-    cooldown: 15,
     async executar(ctx) {
         const [alvo] = await ctx.alvos()
         const u = obterUsuario(ctx.usuarioId, ctx.nome)

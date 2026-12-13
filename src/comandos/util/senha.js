@@ -7,7 +7,6 @@ export default {
     apelidos: ['password', 'gerarsenha'],
     descricao: 'Gera uma senha forte aleatória (8 a 40 caracteres). Evite usar em contas importantes pelo WhatsApp!',
     uso: 'senha [tamanho]',
-    cooldown: 5,
 
     async executar(ctx) {
         const tamanho = Math.max(8, Math.min(Number(ctx.args[0]) || 16, 40))

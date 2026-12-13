@@ -6,7 +6,6 @@ export default {
     nome: 'rankxp',
     apelidos: ['toplevel', 'ranknivel'],
     descricao: 'Os 10 maiores níveis do bot',
-    cooldown: 5,
 
     async executar(ctx) {
         const lista = topoPorXp(10)

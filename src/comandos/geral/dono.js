@@ -5,7 +5,6 @@ export default {
     apelidos: ['owner', 'souodono'],
     descricao: 'Vira dono do bot com o código que aparece no terminal onde o bot roda. O dono controla a GPU do Kaggle',
     uso: 'dono CODIGO',
-    cooldown: 5,
     async executar(ctx) {
         if (ehDono(ctx)) return ctx.responder('👑 Você já é dono do bot.')
         const tentativa = ctx.args[0]?.toLowerCase()

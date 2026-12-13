@@ -5,7 +5,6 @@ export default {
     nome: 'loja',
     apelidos: ['shop', 'mercado'],
     descricao: 'Mostra os itens à venda',
-    cooldown: 3,
 
     async executar(ctx) {
         const linhas = ['╭─❮ 🏪 *LOJA* ❯']

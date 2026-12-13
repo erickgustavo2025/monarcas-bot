@@ -3,7 +3,6 @@ export default {
     apelidos: ['tempo', 'previsao', 'weather'],
     descricao: 'Clima atual de uma cidade',
     uso: 'clima cidade',
-    cooldown: 10,
 
     async executar(ctx) {
         const cidade = ctx.args.join(' ')

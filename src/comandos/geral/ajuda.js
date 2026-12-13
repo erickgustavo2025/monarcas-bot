@@ -5,7 +5,6 @@ export default {
     apelidos: ['help', 'como', 'comando'],
     descricao: 'Explica um comando: o que faz, como usar e apelidos',
     uso: 'ajuda comando',
-    cooldown: 2,
 
     async executar(ctx) {
         const nome = ctx.args[0]?.toLowerCase().replace(/^[!-]/, '')

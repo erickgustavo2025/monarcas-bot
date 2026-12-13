@@ -27,7 +27,6 @@ export default {
     descricao: 'Lista quem não manda mensagem há X dias (padrão 7). Com "confirmar" no fim, remove os inativos (só vale depois do bot observar o grupo por X dias)',
     uso: 'sider [dias] [confirmar]',
     soAdmin: true,
-    cooldown: 20,
     async executar(ctx) {
         const dias = Math.max(1, Math.min(Number(ctx.args.find((a) => /^\d+$/.test(a))) || 7, 365))
         const confirmar = ctx.args.some((a) => a.toLowerCase() === 'confirmar')
@@ -68,7 +67,6 @@ export const extras = [{
     apelidos: ['topativos', 'rankmsgs'],
     descricao: 'Os 10 membros que mais falaram no grupo desde que o bot começou a observar',
     soGrupo: true,
-    cooldown: 15,
     async executar(ctx) {
         const lista = topAtivos(ctx.jid, 10)
         if (!lista.length) return ctx.responder('📊 Ainda não registrei mensagens neste grupo.')

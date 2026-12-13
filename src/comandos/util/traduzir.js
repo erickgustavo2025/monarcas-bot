@@ -5,7 +5,6 @@ export default {
     apelidos: ['tr', 'translate'],
     descricao: 'Traduz um texto pra outro idioma (código de 2 letras: en, es, fr, pt...). Pode responder uma mensagem',
     uso: 'traduzir en texto',
-    cooldown: 5,
 
     async executar(ctx) {
         const alvo = /^[a-z]{2}$/i.test(ctx.args[0] ?? '') ? ctx.args[0].toLowerCase() : 'pt'

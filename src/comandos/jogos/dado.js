@@ -3,7 +3,6 @@ export default {
     apelidos: ['d', 'roll'],
     descricao: 'Rola um dado (padrão 6 lados, máx. 1000)',
     uso: 'dado [lados]',
-    cooldown: 2,
 
     async executar(ctx) {
         const lados = Number(ctx.args[0]) || 6
