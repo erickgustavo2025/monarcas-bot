@@ -1,6 +1,7 @@
 import { CLASSES } from '../../rpg.js'
 import { buscarHeroi, criarHeroi } from '../../banco.js'
 import { obterUsuario } from '../../banco.js'
+import { cartaoItem, CORES_CLASSE } from '../../cartoes.js'
 
 export default {
     nome: 'rpgcriar',
@@ -13,11 +14,14 @@ export default {
         const classe = ctx.args[0]?.toLowerCase().replace('é', 'e').replace('í', 'i')
         if (!Object.hasOwn(CLASSES, classe ?? '')) {
             const texto = `🐉 Escolha sua classe: *${ctx.config.prefixo}rpgcriar mago*\n\n${Object.entries(CLASSES).map(([n, c]) => `${c.emoji} *${n}* — ${c.perk}\n    ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`).join('\n')}`
-            // lista das classes: tocar cria o herói, igual a digitar "!rpgcriar mago"
-            return ctx.responderComLista(texto, {
-                botao: 'Escolher classe',
-                secoes: [{ titulo: 'Classes', linhas: Object.entries(CLASSES).map(([n, c]) => ({ id: `${ctx.config.prefixo}rpgcriar ${n}`, titulo: `${c.emoji} ${n}`, descricao: `${c.perk} · ❤️${c.hp} ⚔️${c.atk} 🛡️${c.def}` })) }]
-            })
+            // carrossel das classes: tocar em Escolher cria o herói, igual a digitar "!rpgcriar mago"
+            const cartoes = await Promise.all(Object.entries(CLASSES).map(async ([n, c]) => ({
+                imagem: await cartaoItem({ emoji: c.emoji, nome: n[0].toUpperCase() + n.slice(1), descricao: c.perk, bonus: `Vida ${c.hp} · Ataque ${c.atk} · Defesa ${c.def}`, cor: CORES_CLASSE[n] }),
+                titulo: `${c.emoji} ${n}`,
+                texto: `${c.perk}\n❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`,
+                botoes: [{ id: `${ctx.config.prefixo}rpgcriar ${n}`, texto: '✅ Escolher' }]
+            })))
+            return ctx.responderComCarrossel(`🐉 *Escolha sua classe*\nArraste pro lado pra ver cada uma e toque em *Escolher*.`, cartoes, { reserva: texto })
         }
         criarHeroi(ctx.usuarioId, classe, CLASSES[classe].hp)
         const p = ctx.config.prefixo
