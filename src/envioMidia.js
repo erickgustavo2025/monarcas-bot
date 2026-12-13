@@ -19,19 +19,18 @@ export async function baixarEEnviar(ctx, url, tipo, rotulo = 'download') {
     const bloqueio = reservarVaga(ctx.usuarioId, ehDono(ctx))
     if (bloqueio) { await ctx.responder(bloqueio); return false }
     ctx.reagir('⏳').catch(() => {})
-    // uma mensagem de andamento que vai sendo editada: procurando -> baixando -> enviando -> pronto (ou erro)
-    const original = { url, texto: '🔗 Abrir original' }
+    // o andamento vai num texto que é editado (procurando -> baixando -> enviando -> pronto). Mensagem com botões não
+    // dá pra editar, então os botões (abrir o original, baixar no outro formato) vão numa mensagem no fim.
     const icone = tipo === 'audio' ? '🎵' : '🎬'
-    let andamento = (await ctx.responderComBotoes(`🔎 Procurando ${tipo === 'audio' ? 'o áudio' : 'o vídeo'}…`, [original]).catch(() => null))?.key
-    const mostrar = async (texto, botoes = [original]) => {
-        if (andamento) andamento = await ctx.editarComBotoes(andamento, texto, botoes).catch(() => andamento)
-    }
+    let andamento = (await ctx.responder(`🔎 Procurando ${tipo === 'audio' ? 'o áudio' : 'o vídeo'}…`).catch(() => null))?.key
+    const mostrar = async (texto) => { if (andamento) andamento = await ctx.editarTexto(andamento, texto).catch(() => andamento) }
     try {
         const info = await buscarInfo(url)
         const titulo = limparTitulo(info.titulo)
-        await mostrar(`⬇️ Baixando ${icone} *${titulo}*\n⏱️ ${formatarDuracao(info.duracao)}${info.canal ? ` · ${limparTitulo(info.canal)}` : ''}`)
+        const detalhes = `⏱️ ${formatarDuracao(info.duracao)}${info.canal ? ` · ${limparTitulo(info.canal)}` : ''}`
+        await mostrar(`⬇️ Baixando ${icone} *${titulo}*\n${detalhes}`)
         const midia = await baixarMidia(url, tipo, info)
-        const legenda = `${icone} *${titulo}*\n⏱️ ${formatarDuracao(info.duracao)}${info.canal ? ` · ${limparTitulo(info.canal)}` : ''} · ${mb(midia.bytes)}`
+        const legenda = `${icone} *${titulo}*\n${detalhes} · ${mb(midia.bytes)}`
         await mostrar(`📤 Enviando ${icone} *${titulo}* (${mb(midia.bytes)})…`)
         if (tipo === 'audio') {
             await ctx.responder({ audio: midia.buffer, mimetype: 'audio/mpeg', fileName: `${titulo}.mp3` })
@@ -39,7 +38,8 @@ export async function baixarEEnviar(ctx, url, tipo, rotulo = 'download') {
             // sempre como vídeo normal (o baixarMidia já garante que cabe em 16 MB)
             await ctx.responder({ video: midia.buffer, mimetype: 'video/mp4', caption: legenda })
         }
-        await mostrar(`✅ ${legenda}`, [original, ...botaoOutroFormato(ctx, url, tipo)])
+        await mostrar(`✅ ${legenda}`)
+        await ctx.responderComBotoes(`${icone} *${titulo}*`, [{ url, texto: '🔗 Abrir original' }, ...botaoOutroFormato(ctx, url, tipo)])
         return true
     } catch (erro) {
         console.error(`Erro no ${rotulo}:`, erro.tipo ?? '', erro.message)
