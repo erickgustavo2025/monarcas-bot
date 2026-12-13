@@ -11,7 +11,7 @@ export default {
         if (item === 'pocao' || item === 'poção') return ctx.responder('🧪 Poções são usadas durante as lutas por turnos: *!pocao*')
         if (item !== 'energetico') return ctx.responder(`🎒 Use: *${ctx.config.prefixo}usar energetico*`)
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`)
         if (h.energia >= ENERGIA_MAX * 2) return ctx.responder('⚡ Sua energia já está no máximo acumulável.')
         if (quantidadeDoItem(ctx.usuarioId, 'energetico') < 1 || !tirarItem(ctx.usuarioId, 'energetico', 1)) return ctx.responder(`⚡ Você não tem energético. Compre na *${ctx.config.prefixo}loja*.`)
         h.energia = Math.min(ENERGIA_MAX * 2, h.energia + 5)

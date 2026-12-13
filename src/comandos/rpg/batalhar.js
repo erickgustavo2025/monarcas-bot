@@ -41,7 +41,7 @@ export default {
     uso: 'batalhar [facil|normal|dificil|rapido]',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])
+        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`, [{ id: `${ctx.config.prefixo}rpg`, texto: '🐉 Criar herói' }])
         const s = statsDe(h)
         if (h.hp < s.hpMax * 0.25) return ctx.responder(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} HP). Use *${ctx.config.prefixo}curar* ou espere regenerar.`)
 

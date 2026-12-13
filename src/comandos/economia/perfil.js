@@ -34,7 +34,7 @@ export default {
                 `┃ 👛 ${formatarMoedas(u.moedas)} · 🏦 ${formatarMoedas(u.banco)}`,
                 `┃ 🏆 ${posicaoNoRank(u.moedas)}º mais rico · 🔥 ${u.sequencia} ${u.sequencia === 1 ? 'dia seguido' : 'dias seguidos'} de daily`,
                 '┃',
-                h ? `┃ ${CLASSES[h.classe].emoji} Herói ${h.classe} nv *${h.nivel}* · 📖 cap. ${h.capitulo}${h.ciclo ? ` NG+${h.ciclo}` : ''}` : '┃ 🐉 Sem herói (!rpgcriar)',
+                h ? `┃ ${CLASSES[h.classe].emoji} Herói ${h.classe} nv *${h.nivel}* · 📖 cap. ${h.capitulo}${h.ciclo ? ` NG+${h.ciclo}` : ''}` : '┃ 🐉 Sem herói (!rpg)',
                 ...(h ? [`┃ 🤺 PvP *${h.rating}* (${h.pvp_v}V/${h.pvp_d}D)`] : []),
                 clan ? `┃ 🛡️ Clã *${clan.nome}* nv ${nivelDoClan(clan.xp)}${clan.dono === id ? ' 👑' : ''}` : '┃ 🛡️ Sem clã',
                 casal ? `┃ 💍 Casado(a) com ${ctx.textoMencao(casal.parceiro)}` : '┃ 💔 Solteiro(a)',

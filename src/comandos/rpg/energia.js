@@ -8,7 +8,7 @@ export default {
     descricao: `Mostra sua energia (máx. ${ENERGIA_MAX}, +1 a cada 10 min). Batalha gasta 1, história 1, masmorra 3`,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`)
         guardar(h)
         const cheia = h.energia >= ENERGIA_MAX
         await ctx.responder(`⚡ Energia: *${h.energia}/${ENERGIA_MAX}*\n${'🟩'.repeat(Math.min(h.energia, ENERGIA_MAX))}${'⬛'.repeat(Math.max(0, ENERGIA_MAX - h.energia))}\n${cheia ? '✅ Cheia!' : `⏳ +1 em ${formatarTempo(tempoProximaEnergia(h))}`}\n\n_Acabou? Um ⚡ energético da !loja recupera 5._`)

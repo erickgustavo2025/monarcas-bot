@@ -37,7 +37,7 @@ export default {
     uso: 'historia [jogar|auto]',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])
+        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`, [{ id: `${ctx.config.prefixo}rpg`, texto: '🐉 Criar herói' }])
         const modo = ctx.args[0]?.toLowerCase()
         if (modo !== 'jogar' && modo !== 'auto') {
             guardar(h)

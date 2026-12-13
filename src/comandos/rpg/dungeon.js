@@ -9,7 +9,7 @@ export default {
     descricao: 'Masmorra: 4 monstros seguidos e um chefe no fim (sem descanso!). Recompensa em dobro. Gasta 3 de energia e exige HP acima de 60%',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])
+        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`, [{ id: `${ctx.config.prefixo}rpg`, texto: '🐉 Criar herói' }])
         const s = statsDe(h)
         if (h.nivel < 3) return ctx.responder('🏰 A masmorra exige herói de nível 3 ou mais. Treine com *!batalhar*.')
         if (h.hp < s.hpMax * 0.6) return ctx.responder(`🩹 Cure-se antes! Precisa de pelo menos 60% do HP (${h.hp}/${s.hpMax}).`)

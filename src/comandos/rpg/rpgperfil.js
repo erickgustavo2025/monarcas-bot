@@ -14,7 +14,7 @@ export default {
     descricao: 'Ficha completa do seu herói: atributos, equipamentos, habilidade, história, PvP e energia',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Você ainda não tem herói. Use *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responder(`🐉 Você ainda não tem herói. Use *${ctx.config.prefixo}rpg*.`)
         guardar(h)
         const s = statsDe(h); const c = CLASSES[h.classe]; const hab = HABILIDADES[h.classe]
         const clan = clanDe(ctx.usuarioId)

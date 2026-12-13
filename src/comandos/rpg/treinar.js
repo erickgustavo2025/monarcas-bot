@@ -8,7 +8,7 @@ export default {
     descricao: 'Treina no campo e ganha um pouco de XP sem arriscar a vida',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`)
         const xp = sortear(8, 20) + h.nivel * 2
         const subiu = ganharXpHeroi(h, xp)
         guardar(h)

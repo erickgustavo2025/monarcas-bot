@@ -9,7 +9,7 @@ export default {
     descricao: 'Paga uma curandeira pra recuperar toda a vida do herói (1 moeda a cada 2 HP perdidos)',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpg*.`)
         const s = statsDe(h)
         const falta = s.hpMax - h.hp
         if (falta <= 0) return ctx.responder('❤️ Você já está com a vida cheia!')
