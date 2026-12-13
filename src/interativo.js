@@ -202,8 +202,9 @@ export function criarEnvios(sock, jid, m) {
         enviarComLista: (texto, lista) => envia(conteudoComLista(texto, lista), texto, lista, false),
         responderComLinks: (texto, links, extra) => envia(conteudoComLinks(texto, links, extra), texto, extra, true),
         // página seguinte de uma lista longa (comando !mais)
-        responderComCarrossel: (texto, cartoes, extra) => envia(conteudoCarrossel(texto, cartoes, extra), textoDoCarrossel(texto, cartoes), extra, true),
-        enviarComCarrossel: (texto, cartoes, extra) => envia(conteudoCarrossel(texto, cartoes, extra), textoDoCarrossel(texto, cartoes), extra, false),
+        // extra.reserva: texto próprio pra quando o carrossel não puder ir (senão, os cartões numerados)
+        responderComCarrossel: (texto, cartoes, extra) => envia(conteudoCarrossel(texto, cartoes, extra), extra?.reserva ?? textoDoCarrossel(texto, cartoes), extra, true),
+        enviarComCarrossel: (texto, cartoes, extra) => envia(conteudoCarrossel(texto, cartoes, extra), extra?.reserva ?? textoDoCarrossel(texto, cartoes), extra, false),
         // troca o conteúdo de uma mensagem que o bot mandou (chave = o .key que o envio devolveu)
         editarComBotoes: (chave, texto, botoes, extra) => editarInterativo(sock, jid, chave, conteudoComBotoes(texto, botoes, extra), { texto, mencoes: extra?.mencoes }),
         responderPagina: async (token, numero) => {
