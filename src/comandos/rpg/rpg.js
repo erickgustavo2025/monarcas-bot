@@ -6,10 +6,9 @@ import { LUGAR, LUGARES, acharLugar, estaAberto, requisito, lugarDoHeroi, lugarD
 import { contarDia, cacar, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
 import { prepararFase, montarFase, concluirFase } from '../../fases.js'
 import { simularTudo } from '../../combate.js'
-import { iniciarLuta } from '../../turnos.js'
+import { iniciarLuta, sessaoDe } from '../../turnos.js'
 import { tirarItem, obterUsuario } from '../../banco.js'
 import { BAUS } from '../../baus.js'
-import { progredir } from '../../missoes.js'
 import { cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
 import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
@@ -22,7 +21,7 @@ function botoesDoLugar(p, h, lugar) {
         return [
             { id: `${p}rpg viajar`, texto: '🗺️ Viajar' }, { id: `${p}rpg falar`, texto: '💬 Falar com o Ancião' },
             { id: `${p}rpg curandeira`, texto: '🩹 Curandeira' }, { id: `${p}lojarpg`, texto: '⚒️ Ferreira' },
-            { id: `${p}mochila`, texto: '🎒 Mochila' }, { id: `${p}rpg arena`, texto: '⚔️ Arena' },
+            { id: `${p}loja`, texto: '🧺 Mercador' }, { id: `${p}mochila`, texto: '🎒 Mochila' }, { id: `${p}rpg arena`, texto: '⚔️ Arena' },
             { id: `${p}rpg mural`, texto: '🏆 Mural' }, { id: `${p}rpg jornada`, texto: '📈 Minha jornada' }
         ]
     }
@@ -32,7 +31,8 @@ function botoesDoLugar(p, h, lugar) {
         ...(missao ? [{ id: `${p}rpg missao`, texto: h.fase === 5 ? '👑 Enfrentar o chefe' : '📜 Missão' }] : []),
         { id: `${p}rpg falar`, texto: `💬 Falar com ${lugar.npc.nome.split(' ')[0]}` },
         { id: `${p}dungeon`, texto: '🏰 Masmorra' },
-        { id: `${p}rpg viajar`, texto: '🗺️ Viajar' },
+        { id: `${p}rpg viajar`, texto: '🚶 Viajar' },
+        { id: `${p}rpg mapa`, texto: '🗺️ Mapa' },
         { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }
     ]
 }
@@ -125,7 +125,7 @@ async function cacarAqui(ctx, h) {
         ? [{ id: `${p}rpg cacar`, texto: '⚔️ Caçar de novo' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
         : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }], { imagem })
     if (r.venceu) {
-        for (const msg of progredir(ctx.usuarioId, 'batalha')) await ctx.enviar(msg)
+        await ctx.progredir('batalha')
         await comemorarNivel(ctx, h, nivelAntes)
     }
 }
@@ -302,6 +302,8 @@ export default {
         const aviso = dia ? `🔥 *${dia.dias}º dia seguido!* +${formatarMoedas(dia.moedas)}${dia.bau ? ` e um ${BAUS[dia.bau].emoji} *${BAUS[dia.bau].nome}*` : ''}` : ''
         const nome = ctx.args[0]?.toLowerCase()
         const acao = ACOES[nome]
+        // no meio de uma luta por turnos (chefe, PvP) não dá pra caçar, viajar nem começar outra missão
+        if (['cacar', 'caçar', 'ir', 'viajar', 'vila', 'missao', 'missão'].includes(nome) && sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você está numa luta! Termine ela primeiro.')
         // o passo do tutorial pode ter sido feito fora do !rpg (ex.: equipar a arma)
         if (emTutorial(h) && nome !== 'pular') { await conferirTutorial(ctx); Object.assign(h, carregarHeroi(ctx.usuarioId)) }
         if (!acao) await mostrarLugar(ctx, h, aviso)
