@@ -539,3 +539,56 @@ export function salvarGiria(grupo, termo, significado) {
 }
 export const giriasDe = (grupo) => db.prepare('SELECT termo, significado FROM ia_girias WHERE grupo = ? ORDER BY ts DESC').all(grupo)
 export const esquecerGirias = (grupo) => db.prepare('DELETE FROM ia_girias WHERE grupo = ?').run(grupo).changes
+
+// ---------- feira (jogadores vendendo itens uns pros outros) ----------
+// O item sai da mochila quando é anunciado e fica guardado no anúncio até alguém comprar ou o dono retirar.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS feira (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        vendedor TEXT NOT NULL,
+        nome TEXT NOT NULL,
+        item TEXT NOT NULL,
+        qtd INTEGER NOT NULL,
+        preco INTEGER NOT NULL,
+        criado INTEGER NOT NULL
+    );
+`)
+const sqlAnuncio = db.prepare('SELECT * FROM feira WHERE id = ?')
+const sqlApagarAnuncio = db.prepare('DELETE FROM feira WHERE id = ?')
+export const anunciosDaFeira = (limite = 10) => db.prepare('SELECT * FROM feira ORDER BY criado DESC LIMIT ?').all(limite)
+export const anunciosDe = (vendedor) => db.prepare('SELECT * FROM feira WHERE vendedor = ? ORDER BY criado DESC').all(vendedor)
+
+// Põe à venda: tira da mochila e cria o anúncio. Devolve o id, ou null se não tem a quantidade.
+export function anunciarNaFeira(vendedor, nome, item, qtd, preco) {
+    return transacao(() => {
+        if (sqlTirarItem.run(qtd, vendedor, item, qtd).changes !== 1) return null
+        return Number(db.prepare('INSERT INTO feira (vendedor, nome, item, qtd, preco, criado) VALUES (?, ?, ?, ?, ?, ?)').run(vendedor, nome, item, qtd, preco, Date.now()).lastInsertRowid)
+    })
+}
+
+// Compra: cobra o comprador, paga o vendedor, entrega o item e apaga o anúncio, tudo junto.
+// Devolve { anuncio } ou { erro: 'sumiu' | 'seu' | 'moedas' }.
+export function comprarDaFeira(id, comprador) {
+    return transacao(() => {
+        const a = sqlAnuncio.get(id)
+        if (!a) return { erro: 'sumiu' }
+        if (a.vendedor === comprador) return { erro: 'seu', anuncio: a }
+        if (sqlMudar.run(-a.preco, comprador, -a.preco).changes !== 1) return { erro: 'moedas', anuncio: a }
+        sqlMudar.run(a.preco, a.vendedor, a.preco)
+        sqlDarItem.run(comprador, a.item, a.qtd)
+        sqlApagarAnuncio.run(id)
+        return { anuncio: a }
+    })
+}
+
+// O dono tira o anúncio e o item volta pra mochila. Devolve o anúncio, ou { erro: 'sumiu' | 'outro' }.
+export function retirarDaFeira(id, vendedor) {
+    return transacao(() => {
+        const a = sqlAnuncio.get(id)
+        if (!a) return { erro: 'sumiu' }
+        if (a.vendedor !== vendedor) return { erro: 'outro' }
+        sqlDarItem.run(vendedor, a.item, a.qtd)
+        sqlApagarAnuncio.run(id)
+        return { anuncio: a }
+    })
+}
