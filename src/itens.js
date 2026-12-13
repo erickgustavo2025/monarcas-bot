@@ -34,19 +34,24 @@ const EMOJI_EQUIP = { graveto: '🪵', espada_ferro: '🗡️', espada_aco: '⚔
 
 const bonusDoAcessorio = (a) => [a.atk && `+${a.atk * 100}% ataque`, a.def && `+${a.def * 100}% defesa`, a.hp && `+${a.hp * 100}% vida`, a.crit && `+${a.crit * 100}% crítico`].filter(Boolean).join(', ')
 
-// { id, tipo: 'loja'|'bau'|'acessorio', emoji, nome, descricao, raridade, preco (na loja, se tiver), venda (quanto o bot paga) }
+// { id, tipo: 'loja'|'bau'|'acessorio', emoji, sprite, nome, descricao, raridade, preco (na loja, se tiver), venda (quanto o bot paga) }
+// sprite: desenho do cartão em src/sprites (se não tiver arquivo, o cartão usa o emoji)
 export function infoDoItem(id) {
+    const info = infoSemSprite(id)
+    return info && { ...info, sprite: `itens/${id}` }
+}
+function infoSemSprite(id) {
     if (itens[id]) { const i = itens[id]; return { id, tipo: 'loja', emoji: i.emoji, nome: i.nome, descricao: i.descricao, raridade: 'comum', preco: i.preco, venda: Math.floor(i.preco / 2) } }
     if (BAUS[id]) { const b = BAUS[id]; return { id, tipo: 'bau', emoji: '🎁', nome: b.nome, descricao: `${b.moedas[0]}–${b.moedas[1]} moedas, ${b.pocoes} poção(ões) e chance de acessório`, raridade: RARIDADE_DO_BAU[id], venda: 0 } }
     if (ACESSORIOS[id]) { const a = ACESSORIOS[id]; return { id, tipo: 'acessorio', emoji: EMOJI_ACESSORIO[id] ?? '💍', nome: a.nome, descricao: `Acessório: ${bonusDoAcessorio(a)}`, bonus: bonusDoAcessorio(a), raridade: a.raridade, venda: VENDA_ACESSORIO[a.raridade] } }
     return null
 }
 
-// Arma ou armadura do ferreiro: { id, tipo: 'arma'|'armadura', emoji, nome, preco, bonus, raridade }
+// Arma ou armadura do ferreiro: { id, tipo: 'arma'|'armadura', emoji, sprite, nome, preco, bonus, raridade }
 export function infoDoEquip(id) {
     for (const [lista, tipo] of [[ARMAS, 'arma'], [ARMADURAS, 'armadura']]) {
         const n = lista.findIndex((e) => e[0] === id)
-        if (n >= 0) { const [, nome, preco, bonus] = lista[n]; return { id, tipo, emoji: EMOJI_EQUIP[id] ?? '⚒️', nome, preco, bonus, raridade: RARIDADE_DO_NIVEL[n] ?? 'comum' } }
+        if (n >= 0) { const [, nome, preco, bonus] = lista[n]; return { id, tipo, emoji: EMOJI_EQUIP[id] ?? '⚒️', sprite: `itens/${id}`, nome, preco, bonus, raridade: RARIDADE_DO_NIVEL[n] ?? 'comum' } }
     }
     return null
 }
