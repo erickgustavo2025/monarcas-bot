@@ -43,9 +43,11 @@ const CANTADAS = [
     'Acredita em amor à primeira vista, ou eu passo de novo? 😏'
 ]
 
+const DESCRICOES = { piada: 'Conta uma piada', fato: 'Conta uma curiosidade (você sabia?)', conselho: 'Dá um conselho', cantada: 'Manda uma cantada' }
+
 function tabela(nome, apelidos, emoji, titulo, lista) {
     return {
-        nome, apelidos, descricao: `${emoji} ${titulo} aleatório`,
+        nome, apelidos, descricao: `${emoji} ${DESCRICOES[nome] ?? titulo}`,
         async executar(ctx) { await ctx.responder(`${emoji} *${titulo}*\n\n${escolher(lista)}`) }
     }
 }
