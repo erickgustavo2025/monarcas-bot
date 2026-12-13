@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { lerConfigGrupo, salvarConfigGrupo } from './banco.js'
+import { arquivoCookies } from './cookies.js'
 import { converter, sondar } from './ffmpeg.js'
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..')
@@ -57,11 +58,13 @@ export const acharLink = (texto) => String(texto ?? '').match(/https?:\/\/[^\s<>
 // ---------- execução do yt-dlp (sem shell: os argumentos nunca viram comando) ----------
 // Plataformas que barram clientes comuns: o yt-dlp precisa se passar por um navegador (precisa do curl_cffi)
 const IMITAR_NAVEGADOR = new Set(['tiktok', 'instagram', 'facebook', 'twitter', 'pinterest', 'reddit', 'vimeo'])
+// Cookies de login (pasta cookies/, cookies.txt na raiz ou COOKIES_YTDLP): o YouTube barra IPs de datacenter (Colab) sem login
+const cookies = () => { const a = arquivoCookies(); return a ? ['--cookies', a] : [] }
 const imitar = (url) => (IMITAR_NAVEGADOR.has(validarLink(url)?.plataforma) ? ['--impersonate', 'chrome'] : [])
 
 function rodar(args, { tempoMaxMs = LIMITES.tempoMaxMs } = {}) {
     return new Promise((ok, falha) => {
-        const p = spawn(YTDLP, ['--no-config', '--no-warnings', '--ignore-config', '--socket-timeout', '20', '--retries', '2', '--js-runtimes', 'node', ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
+        const p = spawn(YTDLP, ['--no-config', '--no-warnings', '--ignore-config', '--socket-timeout', '20', '--retries', '2', '--js-runtimes', 'node', ...cookies(), ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
         let saida = ''; let erro = ''
         p.stdout.on('data', (d) => { if (saida.length < 2_000_000) saida += d })
         p.stderr.on('data', (d) => { if (erro.length < 20_000) erro += d })
