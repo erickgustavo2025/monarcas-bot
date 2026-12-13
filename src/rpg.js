@@ -128,6 +128,17 @@ export function monstroPara(nivel, rnd = Math.random) {
     const f = 1 + 0.004 * nivel
     return { nome: base[0], emoji: base[1], hp: Math.round(base[2] * f), atk: Math.round(base[3] * f), def: Math.round(base[4] * f), xp: base[5], moedas: base[6] }
 }
+// Monstro de uma dificuldade escolhida: 'facil' (uma faixa abaixo), 'normal' ou 'dificil' (uma acima). Sem sorte:
+// a mesma dificuldade no mesmo nível dá sempre o mesmo monstro (o que a pessoa viu no cartão é o que ela enfrenta).
+export const DIFICULDADES = { facil: -1, normal: 0, dificil: 1 }
+// Os três são sempre monstros diferentes (no começo e no fim da lista, a janela de 3 encosta na ponta).
+export function monstroDaDificuldade(nivel, dificuldade) {
+    const faixa = Math.min(MONSTROS.length - 1, Math.floor((nivel - 1) / 2))
+    const inicio = Math.max(0, Math.min(MONSTROS.length - 3, faixa - 1)) // índice do fácil
+    const base = MONSTROS[inicio + 1 + (DIFICULDADES[dificuldade] ?? 0)]
+    const f = 1 + 0.004 * nivel
+    return { nome: base[0], emoji: base[1], hp: Math.round(base[2] * f), atk: Math.round(base[3] * f), def: Math.round(base[4] * f), xp: base[5], moedas: base[6] }
+}
 export const chefe = (nivel) => {
     const f = 1 + 0.012 * nivel
     return { nome: BOSS[0], emoji: BOSS[1], hp: Math.round(BOSS[2] * f), atk: Math.round(BOSS[3] * f), def: Math.round(BOSS[4] * f), xp: BOSS[5], moedas: BOSS[6] }
