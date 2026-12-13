@@ -1,6 +1,27 @@
-import { carregarHeroi, statsDe, monstroPara, lutar, guardar, chefe, gastarEnergia, recompensar, tempoProximaEnergia } from '../../rpg.js'
+import { carregarHeroi, statsDe, monstroPara, monstroDaDificuldade, DIFICULDADES, lutar, guardar, chefe, gastarEnergia, recompensar, tempoProximaEnergia } from '../../rpg.js'
+import { cartaoMonstro } from '../../cartoes.js'
 import { mudarMoedas, buscarUsuario } from '../../banco.js'
 import { formatarMoedas, formatarTempo } from '../../util.js'
+
+const NOMES_DIF = { facil: ['FÁCIL', '#1e8449', '🟢 Fácil'], normal: ['NORMAL', '#b9770e', '🟡 Normal'], dificil: ['DIFÍCIL', '#922b21', '🔴 Difícil'] }
+const ACHAR_DIF = { facil: 'facil', fácil: 'facil', normal: 'normal', dificil: 'dificil', difícil: 'dificil' }
+
+// Sem dificuldade: mostra os 3 monstros num carrossel pra escolher
+async function escolherMonstro(ctx, h) {
+    const p = ctx.config.prefixo
+    const cartoes = await Promise.all(Object.keys(DIFICULDADES).map(async (dif) => {
+        const m = monstroDaDificuldade(h.nivel, dif)
+        const [etiqueta, cor, rotulo] = NOMES_DIF[dif]
+        return {
+            imagem: await cartaoMonstro({ emoji: m.emoji, nome: m.nome, hp: m.hp, hpMax: m.hp, recompensa: `+${m.xp} XP · até +${m.moedas} moedas`, etiqueta, cor }),
+            titulo: `${rotulo}: ${m.emoji} ${m.nome}`,
+            texto: `❤️ ${m.hp} · ⚔️ ${m.atk} · 🛡️ ${m.def}\n+${m.xp} XP`,
+            botoes: [{ id: `${p}batalhar ${dif}`, texto: '⚔️ Lutar' }]
+        }
+    }))
+    const reserva = `⚔️ *Escolha o monstro:*\n\n${Object.keys(DIFICULDADES).map((d) => { const m = monstroDaDificuldade(h.nivel, d); return `${NOMES_DIF[d][2]}: ${m.emoji} ${m.nome} (❤️ ${m.hp} ⚔️ ${m.atk})\n   *${p}batalhar ${d}*` }).join('\n')}`
+    return ctx.responderComCarrossel(`⚔️ *Escolha o monstro* (gasta 1 de energia)\nQuanto mais difícil, mais XP. Arraste e toque em *Lutar*.`, cartoes, { reserva })
+}
 
 export function relatorio(ctx, h, monstro, r, subiu, moedas, xp) {
     const s = statsDe(h)
@@ -14,15 +35,20 @@ export function relatorio(ctx, h, monstro, r, subiu, moedas, xp) {
 export default {
     nome: 'batalhar',
     apelidos: ['lutar', 'cacar', 'hunt'],
-    descricao: 'Luta rápida (automática) contra um monstro do seu nível. Gasta 1 de energia; ganha XP e moedas; se perder, desmaia',
+    descricao: 'Luta rápida (automática) contra um monstro do seu nível. Sem nada, mostra 3 monstros (fácil, normal, difícil) pra escolher; "rapido" luta contra um qualquer. Gasta 1 de energia; ganha XP e moedas; se perder, desmaia',
+    uso: 'batalhar [facil|normal|dificil|rapido]',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])
         const s = statsDe(h)
         if (h.hp < s.hpMax * 0.25) return ctx.responder(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} HP). Use *${ctx.config.prefixo}curar* ou espere regenerar.`)
 
+        if (h.energia < 1) return ctx.responder(`⚡ Sem energia! +1 em ${formatarTempo(tempoProximaEnergia(h))}. Veja *${ctx.config.prefixo}energia*.`)
+        const pedido = ctx.args[0]?.toLowerCase()
+        const dif = ACHAR_DIF[pedido]
+        if (!dif && !['rapido', 'rápido'].includes(pedido)) return escolherMonstro(ctx, h)
         if (!gastarEnergia(h, 1)) return ctx.responder(`⚡ Sem energia! +1 em ${formatarTempo(tempoProximaEnergia(h))}. Veja *${ctx.config.prefixo}energia*.`)
-        const monstro = monstroPara(h.nivel)
+        const monstro = dif ? monstroDaDificuldade(h.nivel, dif) : monstroPara(h.nivel)
         const r = lutar(h, monstro)
         let moedas = 0; let subiu = 0; let xp = monstro.xp
         if (r.venceu) {
@@ -37,7 +63,7 @@ export default {
         guardar(h)
         const p = ctx.config.prefixo
         await ctx.responderComBotoes(relatorio(ctx, h, monstro, r, subiu, moedas, xp), r.venceu
-            ? [{ id: `${p}batalhar`, texto: '⚔️ Batalhar de novo' }, { id: `${p}rpgperfil`, texto: '🧙 Meu herói' }]
+            ? [{ id: `${p}batalhar ${dif ?? 'rapido'}`, texto: '⚔️ Lutar de novo' }, { id: `${p}batalhar`, texto: '👹 Outro monstro' }, { id: `${p}rpgperfil`, texto: '🧙 Meu herói' }]
             : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}energia`, texto: '⚡ Energia' }])
         if (r.venceu) await ctx.progredir('batalha')
     }
