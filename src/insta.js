@@ -14,6 +14,7 @@ const DEMO = () => process.env.MONARCAS_INSTA_DEMO === '1'
 
 export const LIMITES_INSTA = {
     porHora: 40, // chamadas ao Instagram por hora, somando todo mundo
+    seguirPorHora: 15, // seguir muita gente rápido é o que mais faz o Instagram bloquear a conta
     esperaPessoaMs: 30_000, // entre um pedido e outro da mesma pessoa
     cacheMs: 10 * 60_000,
     tempoMaxMs: 90_000,
@@ -23,6 +24,7 @@ export const LIMITES_INSTA = {
 
 const cache = new Map() // "cmd arg" -> { quando, dados }
 let chamadas = [] // horários das chamadas de verdade (última hora)
+let seguidas = [] // horários dos pedidos pra seguir (última hora)
 const ultimoPedido = new Map() // usuário -> quando
 
 export const configurado = () => DEMO() || Boolean(sessionidInstagram())
@@ -75,8 +77,13 @@ export async function consultar(usuarioId, cmd, ...args) {
     if (!configurado()) return { ok: false, erro: 'semcookie' }
     const { pessoa, geral } = espera(usuarioId)
     if (geral) return { ok: false, erro: 'espera_geral', ms: geral }
-    if (pessoa) return { ok: false, erro: 'espera_pessoa', ms: pessoa }
-    ultimoPedido.set(usuarioId, Date.now())
+    if (cmd === 'seguir') {
+        // seguir tem a própria espera por pessoa (cooldown do comando) e um limite por hora
+        seguidas = seguidas.filter((t) => Date.now() - t < 3600_000)
+        if (seguidas.length >= LIMITES_INSTA.seguirPorHora) return { ok: false, erro: 'espera_seguir', ms: seguidas[0] + 3600_000 - Date.now() }
+        seguidas.push(Date.now())
+    } else if (pessoa) return { ok: false, erro: 'espera_pessoa', ms: pessoa }
+    else ultimoPedido.set(usuarioId, Date.now())
     chamadas.push(Date.now())
     const dados = await rodarScript([cmd, ...args])
     if (!dados.ok && dados.erro !== 'naoexiste' && dados.erro !== 'privado') {
@@ -114,4 +121,4 @@ export async function baixarArquivo(url) {
     } catch { return null }
 }
 
-export function limparInsta() { cache.clear(); chamadas = []; ultimoPedido.clear() }
+export function limparInsta() { cache.clear(); chamadas = []; seguidas = []; ultimoPedido.clear() }
