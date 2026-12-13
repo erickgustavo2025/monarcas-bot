@@ -16,7 +16,7 @@ export default {
             const texto = `🐉 Escolha sua classe: *${ctx.config.prefixo}rpgcriar mago*\n\n${Object.entries(CLASSES).map(([n, c]) => `${c.emoji} *${n}* — ${c.perk}\n    ❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`).join('\n')}`
             // carrossel das classes: tocar em Escolher cria o herói, igual a digitar "!rpgcriar mago"
             const cartoes = await Promise.all(Object.entries(CLASSES).map(async ([n, c]) => ({
-                imagem: await cartaoItem({ emoji: c.emoji, nome: n[0].toUpperCase() + n.slice(1), descricao: c.perk, bonus: `Vida ${c.hp} · Ataque ${c.atk} · Defesa ${c.def}`, cor: CORES_CLASSE[n] }),
+                imagem: await cartaoItem({ emoji: c.emoji, sprite: `classes/${n}`, nome: n[0].toUpperCase() + n.slice(1), descricao: c.perk, bonus: `Vida ${c.hp} · Ataque ${c.atk} · Defesa ${c.def}`, cor: CORES_CLASSE[n] }),
                 titulo: `${c.emoji} ${n}`,
                 texto: `${c.perk}\n❤️ ${c.hp}  ⚔️ ${c.atk}  🛡️ ${c.def}`,
                 botoes: [{ id: `${ctx.config.prefixo}rpgcriar ${n}`, texto: '✅ Escolher' }]
