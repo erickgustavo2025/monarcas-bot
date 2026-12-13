@@ -222,7 +222,10 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         const recusa = await checarPermissoes(cmd, ctx)
         if (recusa) return ctx.responder(recusa)
 
-        const chaveCooldown = `${cmd.nome}:${ctx.usuarioId}`
+        // espera curta (até 10s, anti-spam): só barra o MESMO comando com as mesmas palavras. Assim, abrir um carrossel
+        // (!batalhar) e logo tocar num botão dele (!batalhar facil) passa: o botão só pode ser tocado uma vez.
+        const antiSpam = cmd.cooldown && cmd.cooldown <= 10
+        const chaveCooldown = antiSpam ? `${cmd.nome} ${args.join(' ').toLowerCase()}:${ctx.usuarioId}` : `${cmd.nome}:${ctx.usuarioId}`
         const liberaEm = cooldowns.get(chaveCooldown) ?? 0
         if (liberaEm > Date.now()) {
             const falta = Math.ceil((liberaEm - Date.now()) / 1000)
