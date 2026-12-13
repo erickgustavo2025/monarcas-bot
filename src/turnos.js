@@ -32,6 +32,7 @@ async function finalizar(s, linhas) {
     encerrar(s)
     const resultado = await s.aoTerminar(s)
     await s.enviar({ text: `${s.titulo}\n\n${resumir(linhas)}\n\n${painel(s.bat)}\n\n${resultado.texto}`, mentions: resultado.mencoes ?? [] })
+    if (s.depois) await s.depois(resultado) // ex.: no !rpg, avisar que um lugar novo abriu (com botões)
 }
 
 // Roda as jogadas automáticas (inimigos e quem está no auto) até chegar a vez de um humano.
@@ -64,7 +65,7 @@ async function expirou(s) {
     await avancar(s, linhas)
 }
 
-// s: { bat, jid, titulo, enviar(conteudo), aoTerminar(s) => { texto, mencoes } }
+// s: { bat, jid, titulo, enviar(conteudo), aoTerminar(s) => { texto, mencoes }, depois(resultado)? }
 export async function iniciarLuta(s) {
     for (const lado of s.bat.lados) if (lado.humano) sessoes.set(lado.usuarioId, s)
     await avancar(s, s.introducao ? [s.introducao] : [])
