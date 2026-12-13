@@ -20,13 +20,13 @@ export default {
             const fatos = memoriasDe(ctx.usuarioId)
             return ctx.responder(fatos.length ? `🧠 *O que eu sei sobre você:*\n\n${fatos.map((f) => `• ${f}`).join('\n')}\n\n_Pra apagar: ${p}ia esquecer_` : '🧠 Ainda não sei nada sobre você. Me conta algo, tipo "me chama de Rei".')
         }
-        if (sub === 'esquecer') return ctx.responder(`🧠 Pronto, esqueci ${esquecerMemorias(ctx.usuarioId)} coisa(s) sobre você.`)
+        if (sub === 'esquecer') { const n = esquecerMemorias(ctx.usuarioId); return ctx.responder(n ? `🧠 Pronto, esqueci ${n} ${n === 1 ? 'coisa' : 'coisas'} sobre você.` : '🧠 Eu não lembrava de nada sobre você.') }
         if (sub === 'limpar') { limparHistoricoIA(ctx.jid); return ctx.responder('🧹 Zerei o histórico do papo com a IA neste chat.') }
 
         if (sub === 'girias' || sub === 'gírias') {
             if (!ctx.ehGrupo) return ctx.responder('🗣️ Gírias são aprendidas nos grupos.')
             if (valor === 'aprender' && await ctx.souAdmin()) { await aprenderGirias(ctx.jid) }
-            if (valor === 'esquecer' && await ctx.souAdmin()) return ctx.responder(`🗣️ Esqueci ${esquecerGirias(ctx.jid)} gíria(s) deste grupo.`)
+            if (valor === 'esquecer' && await ctx.souAdmin()) { const n = esquecerGirias(ctx.jid); return ctx.responder(n ? `🗣️ Esqueci ${n} ${n === 1 ? 'gíria' : 'gírias'} deste grupo.` : '🗣️ Eu não tinha aprendido nenhuma gíria aqui.') }
             const lista = giriasDe(ctx.jid)
             return ctx.responder(lista.length ? `🗣️ *Gírias que aprendi aqui* (${lista.length})\n\n${lista.map((g) => `• *${g.termo}*: ${g.significado}`).join('\n')}` : '🗣️ Ainda não aprendi gíria nenhuma aqui. Conversem mais que eu pego o jeito de vocês.')
         }

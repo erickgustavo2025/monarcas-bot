@@ -42,20 +42,20 @@ export default {
             if (observado < dias) return ctx.responder(`❌ Só observo este grupo há *${observado.toFixed(1)} dias*, então a lista ainda não é confiável.\nEspere chegar a ${dias} dias antes de remover alguém.`)
             if (!botEhAdmin(ctx.sock, meta)) return ctx.responder('🤖 Preciso ser *admin* do grupo pra remover.')
             const lote = quietos.slice(0, REMOVER_POR_VEZ)
-            await ctx.responder(`🧹 Removendo ${lote.length} inativo(s) (devagar, pra não dar problema com o WhatsApp)...`)
+            await ctx.responder(`🧹 Removendo ${lote.length} ${lote.length === 1 ? 'inativo' : 'inativos'} (devagar, pra não dar problema com o WhatsApp)...`)
             let removidos = 0
             for (const { jid } of lote) {
                 try { await ctx.sock.groupParticipantsUpdate(ctx.jid, [jid], 'remove'); removidos++ } catch { /* segue */ }
                 await dormir(2000)
             }
             ctx.esquecerGrupo()
-            return ctx.responder(`✅ ${removidos} removido(s).${quietos.length > lote.length ? `\nAinda restam ${quietos.length - lote.length}: rode de novo pra continuar.` : ''}`)
+            return ctx.responder(`✅ ${removidos} ${removidos === 1 ? 'removido' : 'removidos'}.${quietos.length > lote.length ? `\nAinda restam ${quietos.length - lote.length}: rode de novo pra continuar.` : ''}`)
         }
 
         const linhas = quietos.slice(0, MOSTRAR).map(({ jid, ultima }) =>
             `◦ ${ctx.textoMencao(jid)} — ${ultima ? `sumido há ${Math.floor((Date.now() - ultima) / DIA)} ${Math.floor((Date.now() - ultima) / DIA) === 1 ? 'dia' : 'dias'}` : 'sem nenhuma mensagem'}`)
         await ctx.responder({
-            text: [`👻 *SIDERS* — ${quietos.length} inativo(s) há mais de ${dias} dias`, '', ...linhas, ...(quietos.length > MOSTRAR ? [`...e mais ${quietos.length - MOSTRAR}`] : []), '',
+            text: [`👻 *SIDERS* — ${quietos.length} ${quietos.length === 1 ? 'inativo' : 'inativos'} há mais de ${dias} ${dias === 1 ? 'dia' : 'dias'}`, '', ...linhas, ...(quietos.length > MOSTRAR ? [`...e mais ${quietos.length - MOSTRAR}`] : []), '',
                 `_Observando este grupo há ${observado.toFixed(1)} dias. Pra remover: *${ctx.config.prefixo}sider ${dias} confirmar*_`].join('\n'),
             mentions: quietos.slice(0, MOSTRAR).map((q) => q.jid)
         })
