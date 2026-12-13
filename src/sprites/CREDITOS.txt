@@ -2,3 +2,4 @@ Sprites: Dungeon Crawl Stone Soup (tiles 32x32), dos artistas do Crawl e do RLTi
 Licença CC0 (domínio público): https://opengameart.org/content/dungeon-crawl-32x32-tiles
 Recortados e ampliados sem suavizar (pelo maior fator inteiro que cabe), num quadro de 224x224. As classes juntam peças do boneco
 do jogador (corpo, roupa, cabeça, mãos). bau_raro, bau_epico e o slime tiveram a cor trocada.
+A vara de pesca (itens/vara.png) não existe no pacote: foi desenhada à parte, no mesmo estilo, e vai junto sob CC0.
