@@ -1,7 +1,8 @@
-// Buscas com escolha: mostra uma lista numerada e a pessoa escolhe respondendo o número (ou respondendo a própria lista).
+// Buscas com escolha: mostra os resultados num carrossel (capa + botões Áudio/Vídeo/Abrir); também dá pra escolher respondendo o número.
 import { buscarNoYoutube, buscarNoSoundcloud, buscarMusica, mensagemDeErro } from '../../baixar.js'
 import { baixarEEnviar } from '../../envioMidia.js'
 import { contextInfoDe } from '../../mensagem.js'
+import { cartaoItem } from '../../cartoes.js'
 
 const NUMEROS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣']
 const limpar = (t) => String(t ?? '').replace(/[\n\r*_`~]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 75)
@@ -14,6 +15,24 @@ const chaveDe = (ctx) => `${ctx.jid}:${ctx.usuarioId}`
 function guardar(ctx, itens, padrao, enviada) {
     if (selecoes.size > 500) selecoes.delete(selecoes.keys().next().value)
     selecoes.set(chaveDe(ctx), { itens, padrao, ids: new Set([enviada?.key?.id].filter(Boolean)), criada: Date.now() })
+}
+
+// Capa do resultado: a do YouTube pelo id do vídeo; sem isso (SoundCloud), um cartão desenhado com o título
+const idDoYoutube = (url) => String(url ?? '').match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/)?.[1]
+async function capaDe(r, emoji) {
+    const id = idDoYoutube(r.url)
+    if (id) return { url: `https://i.ytimg.com/vi/${id}/hqdefault.jpg` }
+    return cartaoItem({ emoji, nome: limpar(r.titulo).slice(0, 40), descricao: limpar(r.canal) })
+}
+
+// Botões de cada cartão: baixar áudio/vídeo (com o link, então funciona a qualquer hora) e abrir o original
+function botoesDoResultado(r, p) {
+    const yt = Boolean(idDoYoutube(r.url))
+    return [
+        { id: `${p}${yt ? 'ytmp3' : 'soundcloud'} ${r.url}`, texto: '🎵 Áudio' },
+        ...(yt ? [{ id: `${p}ytmp4 ${r.url}`, texto: '🎬 Vídeo' }] : []),
+        { url: r.url, texto: '🔗 Abrir' }
+    ]
 }
 
 // emoji, título, função de busca, ação padrão do número ('video' | 'audio'), nome do comando
@@ -34,13 +53,15 @@ function criarBusca({ nome, apelidos, emoji, titulo, funcao, padrao, quantidade,
                 ? `👉 *Responda com o número* pra baixar o *áudio* (ex: *2*)\n   ou *v2* pra baixar o *vídeo*`
                 : `👉 *Responda com o número* pra baixar o *vídeo* (ex: *2*)\n   ou *a2* pra baixar só o *áudio*`
             const texto = [`${emoji} *${titulo}: ${limpar(termo)}*`, '', ...lista.map((r, i) => `${NUMEROS[i]} *${limpar(r.titulo)}*\n      ⏱️ ${r.duracao ?? '?'} · ${limpar(r.canal)}`), '', dica, '_(a lista vale por 10 min; só quem pesquisou escolhe)_'].join('\n')
-            // botões: tocar manda o número, igual a responder digitando (o escutar abaixo trata)
-            const linhas = (letra) => lista.map((r, i) => ({ id: `${letra}${i + 1}`, titulo: `${NUMEROS[i]} ${limpar(r.titulo)}`, descricao: `${r.duracao ?? '?'} · ${limpar(r.canal)}` }))
-            const enviada = await ctx.responderComLista(texto, {
-                botao: 'Escolher',
-                // um botão por resultado (o tipo padrão); o outro tipo continua pelo "v2"/"a2" digitado
-                secoes: [{ titulo: padrao === 'audio' ? '🎵 Baixar áudio' : '🎬 Baixar vídeo', linhas: linhas('') }]
-            })
+            // carrossel: um cartão por resultado, com a capa e os botões; o texto com os números fica de reserva
+            const cartoes = await Promise.all(lista.map(async (r, i) => ({
+                imagem: await capaDe(r, emoji),
+                titulo: `${i + 1}. ${limpar(r.titulo)}`.slice(0, 60),
+                texto: `⏱️ ${r.duracao ?? '?'} · ${limpar(r.canal)}`,
+                botoes: botoesDoResultado(r, ctx.config.prefixo)
+            })))
+            const cabecalho = `${emoji} *${titulo}: ${limpar(termo)}*\n\nArraste pro lado e toque em *Áudio* ou *Vídeo*.\n_Também dá pra responder com o número (ex: *2*, *a2*, *v2*)._`
+            const enviada = await ctx.responderComCarrossel(cabecalho, cartoes, { reserva: texto })
             guardar(ctx, lista, padrao, enviada)
         }
     }
