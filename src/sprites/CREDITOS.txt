@@ -3,3 +3,9 @@ Licença CC0 (domínio público): https://opengameart.org/content/dungeon-crawl-
 Recortados e ampliados sem suavizar (pelo maior fator inteiro que cabe), num quadro de 224x224. As classes juntam peças do boneco
 do jogador (corpo, roupa, cabeça, mãos). bau_raro, bau_epico e o slime tiveram a cor trocada.
 A vara de pesca (itens/vara.png) não existe no pacote: foi desenhada à parte, no mesmo estilo, e vai junto sob CC0.
+
+Cenários (lugares/), todos CC0, ampliados sem suavizar pra 800x450:
+- floresta, minas (caverna) e picos (montanha nevada): SpritePilot, https://spritepilot.com/free-game-assets/backgrounds
+- brejo: Gothicvania Swamp, de Luis Zuno (ansimuz), https://opengameart.org/content/gotthicvania-swamp (camadas empilhadas e recortadas)
+- vila: Old Frogatto parallax layers, https://opengameart.org/content/old-frogatto-parallax-layers (camadas empilhadas sobre o céu da floresta do SpritePilot)
+- castelo: Castle in the Dark, de biodegradableguy, https://opengameart.org/content/castle-in-the-dark (primeiro quadro, recortado)
