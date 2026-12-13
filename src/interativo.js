@@ -18,8 +18,8 @@ import { lerConfigGrupo } from './banco.js'
 import { config } from './config.js'
 
 const MAX_BOTOES = 10 // respostas rápidas por mensagem (limite do WhatsApp)
-const MAX_LINHAS = 10 // linhas numa lista (limite do WhatsApp)
-const POR_PAGINA = 9 // numa lista longa: 9 linhas + "Mais"
+const MAX_LINHAS = 30 // linhas numa lista (30 apareceram no celular, teste 8)
+const POR_PAGINA = 29 // numa lista longa: 29 linhas + "Mais"
 const MAX_LINKS = 3 // botões de link/copiar por mensagem
 const MAX_CARTOES = 10 // cartões num carrossel
 const PAGINAS_VALEM = 30 * 60_000
@@ -29,6 +29,20 @@ const silencioso = pino({ level: 'silent' })
 const corta = (t, n) => {
     const s = String(t ?? '').replace(/\s+/g, ' ').trim()
     return s.length > n ? `${s.slice(0, n - 1)}…` : s
+}
+
+// Resumo pra caber na lista sem cortar no meio da frase: a 1ª frase, sem parênteses nem markdown. Se ainda passar
+// de `n` letras, termina no último pedaço inteiro (antes de ":", ";", "," ou "—"); só em último caso corta numa
+// palavra com "…" (o WhatsApp mostra só umas 2 linhas da descrição)
+export function resumir(t, n) {
+    let s = String(t ?? '').replace(/[*_~`]/g, '').replace(/\s*\([^)]*\)/g, '').replace(/\s+/g, ' ').trim()
+    s = s.split(/(?<=[.!?])\s/)[0].replace(/[.:;,]+$/, '').trim()
+    if (s.length <= n) return s
+    const corte = s.slice(0, n)
+    const pedaco = Math.max(corte.lastIndexOf(':'), corte.lastIndexOf(';'), corte.lastIndexOf(','), corte.lastIndexOf(' —'))
+    if (pedaco >= 20) return corte.slice(0, pedaco).trim()
+    const espaco = corte.lastIndexOf(' ', n - 2)
+    return `${(espaco > n / 2 ? corte.slice(0, espaco) : corte.slice(0, n - 1)).replace(/[\s.,;:—-]+$/, '')}…`
 }
 
 // Botões ligados neste chat? (no privado, sempre)
@@ -103,9 +117,9 @@ function linhasDaPagina(linhas, pagina, token) {
 function botaoDeLista(botao, linhas) {
     const secoes = []
     for (const l of linhas) {
-        const nome = corta(l.secao ?? 'Opções', 24)
+        const nome = resumir(l.secao ?? 'Opções', 24)
         if (secoes.at(-1)?.title !== nome) secoes.push({ title: nome, rows: [] })
-        secoes.at(-1).rows.push({ id: l.id, title: corta(l.titulo, 24), ...(l.descricao ? { description: corta(l.descricao, 72) } : {}) })
+        secoes.at(-1).rows.push({ id: l.id, title: resumir(l.titulo, 24), ...(l.descricao ? { description: resumir(l.descricao, 72) } : {}) })
     }
     return { type: 'single_select', title: corta(botao ?? '📂 Ver opções', 20), sections: secoes }
 }
