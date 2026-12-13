@@ -1,5 +1,6 @@
 // Cartões em imagem (herói, item, monstro) pra ir em cima dos botões e nos carrosséis.
-// Monta um SVG e o sharp transforma em PNG. Os emojis grandes vêm do Twemoji (SVG), porque a fonte do SVG não
+// Monta um SVG e o sharp transforma em PNG. O desenho grande da esquerda é um sprite de src/sprites (pixel art do
+// Dungeon Crawl, CC0) quando existe um pra aquilo; senão, o emoji pelo Twemoji (SVG), porque a fonte do SVG não
 // desenha emoji colorido; ficam guardados em dados/cache/twemoji. Se algo falhar (sem internet, sem sharp, como no
 // Termux), as funções devolvem null e a mensagem vai sem imagem.
 import { createHash } from 'node:crypto'
@@ -10,6 +11,7 @@ import { buscarBuffer } from './http.js'
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const PASTA_EMOJI = path.join(RAIZ, 'dados', 'cache', 'twemoji')
+const PASTA_SPRITES = path.join(RAIZ, 'src', 'sprites')
 const TWEMOJI = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/svg'
 const L = 800
 const A = 450
@@ -90,15 +92,34 @@ const etiqueta = (x, y, t, cor = '#000000') => {
 ${texto(x - largura / 2, y + 28, t, { tam: 22, peso: 'bold', ancora: 'middle' })}`
 }
 
-// Bloco do emoji grande à esquerda, com um brilho atrás
-const emojiGrande = async (emoji) => `<circle cx="170" cy="205" r="150" fill="url(#brilho)"/>${await imagemEmoji(emoji, 60, 95, 220)}`
+// Sprite "pasta/nome" (ex.: "itens/pocao", "monstros/goblin") em base64, ou null se não tiver arquivo. Os PNG já
+// vêm em 224x224 ampliados sem suavizar, e são desenhados nesse mesmo tamanho pra nada borrar.
+const sprites = new Map()
+async function spriteBase64(nome) {
+    if (!nome || !/^[a-z]+\/[a-z0-9_]+$/.test(nome)) return null
+    if (!sprites.has(nome)) sprites.set(nome, await readFile(path.join(PASTA_SPRITES, `${nome}.png`)).then((b) => b.toString('base64')).catch(() => null))
+    return sprites.get(nome)
+}
+const TAM_SPRITE = 224
+
+// Bloco do desenho grande à esquerda, com um brilho atrás: o sprite, se houver; senão, o emoji
+async function emojiGrande(emoji, sprite) {
+    const b64 = await spriteBase64(sprite)
+    const desenho = b64
+        ? `<image x="58" y="93" width="${TAM_SPRITE}" height="${TAM_SPRITE}" image-rendering="optimizeSpeed" style="image-rendering:pixelated" xlink:href="data:image/png;base64,${b64}"/>`
+        : await imagemEmoji(emoji, 60, 95, 220)
+    return `<circle cx="170" cy="205" r="150" fill="url(#brilho)"/>${desenho}`
+}
+
+// Nome do sprite de um monstro pelo nome dele ("Golem de Pedra" -> "monstros/golem_de_pedra")
+export const spriteDoMonstro = (nome) => `monstros/${String(nome ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '_')}`
 
 // ---- os três tipos ----
 
-// h: { nome, classe, emoji, nivel, hp, hpMax, xp, xpMax, energia, energiaMax, atk, def, crit, arma, armadura, acessorio, clan }
+// h: { nome, classe (o sprite vem dela), emoji, nivel, hp, hpMax, xp, xpMax, energia, energiaMax, atk, def, crit, arma, armadura, acessorio, clan }
 export async function svgHeroi(h) {
     const cor = CORES_CLASSE[h.classe] ?? '#555555'
-    return moldura(cor, `${await emojiGrande(h.emoji)}
+    return moldura(cor, `${await emojiGrande(h.emoji, `classes/${h.classe}`)}
 ${texto(330, 80, h.nome, { tam: 40, peso: 'bold' })}
 ${texto(330, 118, `${h.classe[0].toUpperCase()}${h.classe.slice(1)} · Nível ${h.nivel}${h.clan ? ` · [${h.clan}]` : ''}`, { tam: 24, op: 0.85 })}
 ${barra(330, 165, 420, h.hp, h.hpMax, '#e74c3c', `Vida ${h.hp}/${h.hpMax}`)}
@@ -109,22 +130,22 @@ ${texto(40, 395, `Arma: ${h.arma}`, { tam: 20, op: 0.9 })}
 ${texto(40, 422, `Armadura: ${h.armadura}${h.acessorio ? `  ·  ${h.acessorio}` : ''}`, { tam: 20, op: 0.9 })}`)
 }
 
-// i: { emoji, nome, descricao, raridade, preco, bonus, etiqueta, corEtiqueta, cor (fundo; senão, a da raridade) }
+// i: { emoji, sprite (ex.: "itens/pocao"), nome, descricao, raridade, preco, bonus, etiqueta, corEtiqueta, cor (fundo; senão, a da raridade) }
 export async function svgItem(i) {
     const cor = i.cor ?? CORES_RARIDADE[i.raridade] ?? '#566573'
-    const linhas = quebrarLinhas(i.descricao, 30, 4)
-    return moldura(cor, `${await emojiGrande(i.emoji)}
+    const linhas = quebrarLinhas(i.descricao, 30, 3)
+    return moldura(cor, `${await emojiGrande(i.emoji, i.sprite)}
 ${i.preco !== undefined ? etiqueta(L - 40, 36, `${Number(i.preco).toLocaleString('pt-BR')} moedas`) : ''}
 ${i.raridade ? texto(340, 120, (NOMES_RARIDADE[i.raridade] ?? i.raridade).toUpperCase(), { tam: 20, peso: 'bold', op: 0.8 }) : ''}
 ${quebrarLinhas(i.nome, 20, 2).map((l, n) => texto(340, 165 + n * 46, l, { tam: 40, peso: 'bold' })).join('\n')}
 ${linhas.map((l, n) => texto(340, 255 + n * 32, l, { tam: 24, op: 0.9 })).join('\n')}
-${i.bonus ? texto(340, 400, i.bonus, { tam: 26, peso: 'bold', cor: '#f9e79f' }) : ''}
+${i.bonus ? texto(340, 362, i.bonus, { tam: 26, peso: 'bold', cor: '#f9e79f' }) : ''}
 ${i.etiqueta ? etiqueta(L - 40, A - 76, i.etiqueta, i.corEtiqueta ?? '#1e8449') : ''}`)
 }
 
-// m: { emoji, nome, nivel, hp, hpMax, recompensa, etiqueta, cor }
+// m: { emoji, nome (o sprite vem dele), nivel, hp, hpMax, recompensa, etiqueta, cor }
 export async function svgMonstro(m) {
-    return moldura(m.cor ?? '#7b241c', `${await emojiGrande(m.emoji)}
+    return moldura(m.cor ?? '#7b241c', `${await emojiGrande(m.emoji, spriteDoMonstro(m.nome))}
 ${m.etiqueta ? etiqueta(L - 40, 36, m.etiqueta) : ''}
 ${quebrarLinhas(m.nome, 18, 2).map((l, n) => texto(340, 150 + n * 48, l, { tam: 44, peso: 'bold' })).join('\n')}
 ${m.nivel !== undefined ? texto(340, 250, `Nível ${m.nivel}`, { tam: 28, op: 0.9 }) : ''}
