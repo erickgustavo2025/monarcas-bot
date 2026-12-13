@@ -30,7 +30,7 @@ async function sortearVencedor(jid, enviar) {
 export default {
     nome: 'rinha',
     apelidos: ['emojifight', 'arena-emoji'],
-    descricao: 'Rinha de emoji (estilo Loritta): abre uma rodada valendo X; quem quiser entra com !entrar pagando o mesmo valor. Em 60s um vencedor leva o pote (taxa de 5%)',
+    descricao: 'Rinha de emoji: abre uma rodada valendo X; quem quiser entra com !entrar pagando o mesmo valor. Em 60s um vencedor leva o pote (taxa de 5%)',
     uso: 'rinha valor  |  rinha começar',
     soGrupo: true,
     async executar(ctx) {

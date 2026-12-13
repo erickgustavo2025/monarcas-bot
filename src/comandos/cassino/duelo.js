@@ -5,7 +5,7 @@ import { criarPedido, temPedido, botoesDoPedido } from '../../pedidos.js'
 export default {
     nome: 'duelo',
     apelidos: ['duel', 'x1', 'apostar', 'coinflip', 'cf'],
-    descricao: 'Aposta moedas contra alguém no cara ou coroa (estilo Loritta). A pessoa aceita com !aceitar e o vencedor leva tudo, menos 5% de taxa',
+    descricao: 'Aposta moedas contra alguém no cara ou coroa. A pessoa aceita com !aceitar e o vencedor leva tudo, menos 5% de taxa',
     uso: 'duelo @pessoa valor',
     soGrupo: true,
     async executar(ctx) {
