@@ -65,7 +65,7 @@ export default {
 export const extras = [{
     nome: 'ativos',
     apelidos: ['topativos', 'rankmsgs'],
-    descricao: 'Os 10 membros que mais falaram no grupo desde que o bot começou a observar',
+    descricao: 'Os 10 que mais falaram no grupo. Conta desde que o bot começou a observar',
     soGrupo: true,
     async executar(ctx) {
         const lista = topAtivos(ctx.jid, 10)

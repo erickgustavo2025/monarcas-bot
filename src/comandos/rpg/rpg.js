@@ -292,7 +292,7 @@ export default {
     nome: 'rpg',
     cooldown: 3, // segundos: evita tocar nos botões várias vezes seguidas
     apelidos: ['jogar', 'aventura', 'reino'],
-    descricao: 'O RPG num lugar só: mostra onde seu herói está e tudo se faz pelos botões (caçar, missões da história, viajar pelo mapa, NPCs, jornada, ranking e arena)',
+    descricao: 'O RPG num lugar só, tudo pelos botões. Mostra onde seu herói está (caçar, missões da história, viajar pelo mapa, NPCs, jornada, ranking e arena)',
     uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|jornada|mural|arena]',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
