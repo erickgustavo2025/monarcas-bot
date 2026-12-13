@@ -124,18 +124,22 @@ function botaoDeLista(botao, linhas) {
     return { type: 'single_select', title: corta(botao ?? '📂 Ver opções', 20), sections: secoes }
 }
 
-const listaInterativa = (texto, botao, linhas, { rodape, mencoes } = {}) => ({
-    interactive: { body: texto, ...(rodape ? { footer: rodape } : {}), nativeFlow: { buttons: [botaoDeLista(botao, linhas)] } },
+// imagem (opcional): buffer ou { url } que vai em cima da lista
+const listaInterativa = (texto, botao, linhas, { rodape, mencoes, imagem } = {}) => ({
+    interactive: {
+        ...(imagem ? { header: { image: imagem } } : {}),
+        body: texto, ...(rodape ? { footer: rodape } : {}), nativeFlow: { buttons: [botaoDeLista(botao, linhas)] }
+    },
     ...(mencoes?.length ? { mentions: mencoes } : {})
 })
 
 // secoes: [{ titulo, linhas: [{ id, titulo, descricao? }] }] -> uma lista (com páginas se passar de 10 linhas)
-export function conteudoComLista(texto, { titulo, secoes, rodape, mencoes, botao } = {}) {
+export function conteudoComLista(texto, { titulo, secoes, rodape, mencoes, botao, imagem } = {}) {
     const linhas = (secoes ?? []).flatMap((s) => s.linhas.map((l) => ({ ...l, secao: s.titulo })))
     if (!linhas.length) return null
-    if (linhas.length <= MAX_LINHAS) return listaInterativa(texto, botao, linhas, { rodape, mencoes })
+    if (linhas.length <= MAX_LINHAS) return listaInterativa(texto, botao, linhas, { rodape, mencoes, imagem })
     const token = guardarPaginas(linhas, titulo ?? corta(texto.split('\n').find((l) => l.trim()) ?? 'Opções', 60), botao)
-    return listaInterativa(texto, botao, linhasDaPagina(linhas, 0, token), { rodape, mencoes })
+    return listaInterativa(texto, botao, linhasDaPagina(linhas, 0, token), { rodape, mencoes, imagem })
 }
 
 // Usado pelo !mais: a página pedida de uma lista longa (ou null se ela expirou)

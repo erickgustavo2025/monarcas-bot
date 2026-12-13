@@ -9,3 +9,5 @@ scripts/kaggle/.build/
 scripts/kaggle/.build-gpu/
 __pycache__/
 .venv-dl/
+# imagens e coisas próprias de cada instalação (ex.: personalizado/menu.jpg)
+personalizado/

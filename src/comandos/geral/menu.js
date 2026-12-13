@@ -1,3 +1,17 @@
+import { readFileSync, existsSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+// Imagem do menu (opcional): personalizado/menu.jpg ou .png na pasta do bot. Fica fora do git, cada um põe a sua.
+const ARQUIVOS_IMAGEM = ['menu.jpg', 'menu.png'].map((n) => fileURLToPath(new URL(`../../../personalizado/${n}`, import.meta.url)))
+let imagemCache
+function imagemDoMenu() {
+    if (imagemCache === undefined) {
+        const arquivo = ARQUIVOS_IMAGEM.find((a) => existsSync(a))
+        imagemCache = arquivo ? readFileSync(arquivo) : null
+    }
+    return imagemCache
+}
+
 const NUMEROS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟']
 const numero = (i) => NUMEROS[i] ?? `*${i + 1}.*`
 const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1)
@@ -51,6 +65,7 @@ function menuCategoria(ctx, { info, cmds }) {
 function listaDeCategorias(ctx, visiveis) {
     return {
         botao: '📂 Ver categorias',
+        imagem: imagemDoMenu() ?? undefined,
         secoes: [{
             titulo: 'Categorias',
             linhas: visiveis.map(({ info, cmds }, i) => ({ id: `${ctx.config.prefixo}menu ${i + 1}`, titulo: `${info.emoji} ${maiuscula(info.nome)}`, descricao: `${cmds.length} ${cmds.length === 1 ? "comando" : "comandos"}` }))
