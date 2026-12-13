@@ -106,7 +106,7 @@ async function cacarAqui(ctx, h) {
     const lugar = lugarDoHeroi(h)
     if (lugar.id === 'vila') return ctx.responderComBotoes('🏘️ Na vila não tem monstro. Viaje pra uma região pra caçar.', [{ id: `${p}rpg viajar`, texto: '🗺️ Viajar' }])
     const s = statsDe(h)
-    if (h.hp < s.hpMax * 0.25) return ctx.responderComBotoes(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} de vida). Cure-se na vila ou espere regenerar.`, [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }])
+    if (h.hp < s.hpMax * 0.25) return ctx.responderComBotoes(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} de vida). Cure-se na vila ou espere regenerar.`, [{ id: `${p}rpg curandeira`, texto: '🩹 Curandeira' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }])
     const nivelAntes = h.nivel
     const r = cacar(h, lugar, { facil: h.tutorial === 1 })
     if (!r) return ctx.responder(`⚡ Sem energia! Ela enche em ${dadosDoHeroi(h, ctx.nome).energiaCheia}. Um *energético* (${p}loja) recupera 5.`)
@@ -123,7 +123,7 @@ async function cacarAqui(ctx, h) {
         : [`💀 ${r.monstro.emoji} *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, '_Cure-se na vila antes de voltar._']
     await ctx.responderComBotoes(texto.join('\n'), r.venceu
         ? [{ id: `${p}rpg cacar`, texto: '⚔️ Caçar de novo' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
-        : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }], { imagem })
+        : [{ id: `${p}rpg curandeira`, texto: '🩹 Curandeira' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }], { imagem })
     if (r.venceu) {
         await ctx.progredir('batalha')
         await comemorarNivel(ctx, h, nivelAntes)
@@ -195,7 +195,7 @@ async function jornada(ctx, h) {
         `💎 Fragmentos da coroa: ${d.fragmentos}/5`,
         `🗺️ Terras abertas: ${d.terras.join(', ')}`,
         `📖 Bestiário: ${vistos.length}/${d.bestiario.length}${vistos.length ? ` (${vistos.map((m) => m.emoji).join('')})` : ''}`,
-        `🔥 Sequência: ${d.seqDias} dia(s)`,
+        `🔥 Sequência: ${d.seqDias} ${d.seqDias === 1 ? 'dia' : 'dias'}`,
         ...(d.pvp ? [`🤺 PvP: ${d.pvp.rating}${d.pvp.posicao ? ` (${d.pvp.posicao}º)` : ''}`] : [])
     ].join('\n')
     return ctx.responderComBotoes(texto, [{ id: `${ctx.config.prefixo}rpg mapa`, texto: '🗺️ Mapa' }, { id: `${ctx.config.prefixo}rpg`, texto: '↩️ Voltar' }], { imagem })
