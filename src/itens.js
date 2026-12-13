@@ -1,5 +1,5 @@
 import { BAUS } from './baus.js'
-import { ACESSORIOS, descreverAcessorio } from './rpg.js'
+import { ACESSORIOS, ARMAS, ARMADURAS, descreverAcessorio } from './rpg.js'
 
 const HORA = 60 * 60 * 1000
 
@@ -22,4 +22,38 @@ export function nomeDoItem(id) {
 export function acharItem(texto) {
     const t = String(texto ?? '').toLowerCase()
     return Object.entries(itens).find(([id, i]) => id === t || i.nome.toLowerCase() === t)?.[0]
+}
+
+// ---- ficha de qualquer coisa da mochila ou do ferreiro (pros cartões, pra venda e pra feira) ----
+
+const RARIDADE_DO_BAU = { bau_comum: 'comum', bau_raro: 'raro', bau_epico: 'epico', bau_lendario: 'lendario' }
+const RARIDADE_DO_NIVEL = [undefined, 'comum', 'raro', 'epico', 'lendario'] // posição na lista do ferreiro
+const VENDA_ACESSORIO = { comum: 120, raro: 350, epico: 900, lendario: 2200 }
+const EMOJI_ACESSORIO = { anel_cobre: '💍', colar_osso: '📿', anel_prata: '💍', amuleto_sorte: '🍀', olho_dragao: '👁️', manto_sombras: '🧥', coroa_monarca: '👑', asas_monarca: '🪽' }
+const EMOJI_EQUIP = { graveto: '🪵', espada_ferro: '🗡️', espada_aco: '⚔️', lamina_rubi: '🔪', excalibur: '🗡️', trapos: '👕', couro: '🥋', malha: '🦺', placas: '🛡️', dragao: '🐉' }
+
+const bonusDoAcessorio = (a) => [a.atk && `+${a.atk * 100}% ataque`, a.def && `+${a.def * 100}% defesa`, a.hp && `+${a.hp * 100}% vida`, a.crit && `+${a.crit * 100}% crítico`].filter(Boolean).join(', ')
+
+// { id, tipo: 'loja'|'bau'|'acessorio', emoji, nome, descricao, raridade, preco (na loja, se tiver), venda (quanto o bot paga) }
+export function infoDoItem(id) {
+    if (itens[id]) { const i = itens[id]; return { id, tipo: 'loja', emoji: i.emoji, nome: i.nome, descricao: i.descricao, raridade: 'comum', preco: i.preco, venda: Math.floor(i.preco / 2) } }
+    if (BAUS[id]) { const b = BAUS[id]; return { id, tipo: 'bau', emoji: '🎁', nome: b.nome, descricao: `${b.moedas[0]}–${b.moedas[1]} moedas, ${b.pocoes} poção(ões) e chance de acessório`, raridade: RARIDADE_DO_BAU[id], venda: 0 } }
+    if (ACESSORIOS[id]) { const a = ACESSORIOS[id]; return { id, tipo: 'acessorio', emoji: EMOJI_ACESSORIO[id] ?? '💍', nome: a.nome, descricao: `Acessório: ${bonusDoAcessorio(a)}`, bonus: bonusDoAcessorio(a), raridade: a.raridade, venda: VENDA_ACESSORIO[a.raridade] } }
+    return null
+}
+
+// Arma ou armadura do ferreiro: { id, tipo: 'arma'|'armadura', emoji, nome, preco, bonus, raridade }
+export function infoDoEquip(id) {
+    for (const [lista, tipo] of [[ARMAS, 'arma'], [ARMADURAS, 'armadura']]) {
+        const n = lista.findIndex((e) => e[0] === id)
+        if (n >= 0) { const [, nome, preco, bonus] = lista[n]; return { id, tipo, emoji: EMOJI_EQUIP[id] ?? '⚒️', nome, preco, bonus, raridade: RARIDADE_DO_NIVEL[n] ?? 'comum' } }
+    }
+    return null
+}
+
+// Acha um item da mochila pelo id ou pelo nome ("baú raro", "anel de prata", "pocao")
+export function acharNaMochila(texto) {
+    const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, '_')
+    const ids = [...Object.keys(itens), ...Object.keys(BAUS), ...Object.keys(ACESSORIOS)]
+    return ids.find((id) => id === t || id === `bau_${t}` || infoDoItem(id).nome.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, '_') === t)
 }
