@@ -3,6 +3,7 @@ import { HABILIDADES } from '../../combate.js'
 import { CAPITULOS } from '../../historia.js'
 import { clanDe } from '../../banco.js'
 import { pocoesDe } from '../../rpg.js'
+import { cartaoHeroi } from '../../cartoes.js'
 
 const barra = (parte, total, n = 10) => '█'.repeat(Math.max(0, Math.min(n, Math.round((parte / total) * n)))).padEnd(n, '░')
 
@@ -16,7 +17,7 @@ export default {
         guardar(h)
         const s = statsDe(h); const c = CLASSES[h.classe]; const hab = HABILIDADES[h.classe]
         const clan = clanDe(ctx.usuarioId)
-        await ctx.responder([
+        const ficha = [
             `╭━━━〔 ${c.emoji} *HERÓI* 〕━━━⬣`,
             `┃ 👤 ${ctx.nome} — ${h.classe}${clan ? ` [${clan.tag}]` : ''}`,
             `┃ ⭐ Nível *${h.nivel}*  ${barra(h.xp, xpParaProximo(h.nivel))} ${h.xp}/${xpParaProximo(h.nivel)}`,
@@ -34,6 +35,21 @@ export default {
             `┃ 🏆 PvE: ${h.vitorias} vitórias · ${h.derrotas} derrotas`,
             ...(clan ? [`┃ 🛡️ Clã ${clan.nome} nv ${nivelDoClan(clan.xp)}`] : []),
             '╰━━━━━━━━━━━━━━━━⬣'
-        ].join('\n'))
+        ].join('\n')
+        // o cartão do herói em cima e atalhos pro que dá pra fazer
+        const imagem = await cartaoHeroi({
+            nome: ctx.nome, classe: h.classe, emoji: c.emoji, nivel: h.nivel, hp: h.hp, hpMax: s.hpMax, xp: h.xp, xpMax: xpParaProximo(h.nivel),
+            energia: h.energia, energiaMax: ENERGIA_MAX, atk: s.atk, def: s.def, crit: s.crit, clan: clan?.tag,
+            arma: ARMAS.find((a) => a[0] === h.arma)[1], armadura: ARMADURAS.find((a) => a[0] === h.armadura)[1],
+            acessorio: h.acessorio ? descreverAcessorio(h.acessorio).replace(/^\S+\s/, '').replace(/\s*\(.*\)$/, '') : undefined
+        })
+        const p = ctx.config.prefixo
+        await ctx.responderComBotoes(ficha, [
+            { id: `${p}batalhar`, texto: '⚔️ Batalhar' },
+            { id: `${p}historia`, texto: '📖 História' },
+            { id: `${p}dungeon`, texto: '🏰 Dungeon' },
+            { id: `${p}lojarpg`, texto: '⚒️ Ferreiro' },
+            { id: `${p}mochila`, texto: '🎒 Mochila' }
+        ], { imagem })
     }
 }
