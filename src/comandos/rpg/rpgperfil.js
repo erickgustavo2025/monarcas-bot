@@ -46,10 +46,10 @@ export default {
         })
         const p = ctx.config.prefixo
         await ctx.responderComBotoes(ficha, [
-            { id: `${p}batalhar`, texto: '⚔️ Batalhar' },
-            { id: `${p}historia`, texto: '📖 História' },
-            { id: `${p}dungeon`, texto: '🏰 Dungeon' },
-            { id: `${p}lojarpg`, texto: '⚒️ Ferreiro' },
+            { id: `${p}rpg`, texto: '▶️ Jogar' },
+            { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' },
+            { id: `${p}rpg jornada`, texto: '📈 Jornada' },
+            { id: `${p}lojarpg`, texto: '⚒️ Ferreira' },
             { id: `${p}mochila`, texto: '🎒 Mochila' }
         ], { imagem })
     }
