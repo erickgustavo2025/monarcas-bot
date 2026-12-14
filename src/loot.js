@@ -194,3 +194,34 @@ export function somarEquipamento(itens) {
     }
     return { atr, sets, efeito }
 }
+
+// ---- bosses ----
+// Um por região (e os de renascimento depois). Luta por turnos; cada um dropa 2 sets e peças avulsas.
+// drops: chance de cada raridade (soma 100%); poeira: [mín, máx] de Poeira Rúnica por vitória;
+// valorItem: base do preço de refino das peças dele
+export const BOSSES = {
+    ent: {
+        nome: 'Ent Ancião', emoji: '🌳', nivel: 8, regiao: 'floresta', sets: ['bosque', 'cacador'], valorItem: 2500, poeira: [8, 14],
+        texto: 'A árvore mais velha da Floresta Sussurrante acordou. As raízes dela prendem quem chega perto.',
+        habilidade: { nome: 'Raízes Esmagadoras', emoji: '🌿', custo: 45, mult: 1.7, atordoar: 0.3 },
+        drops: { comum: 0.52, raro: 0.3, epico: 0.13, lendario: 0.04, mitico: 0.009, secreto: 0.001 }
+    },
+    golem: {
+        nome: 'Golem de Cristal', emoji: '💎', nivel: 14, regiao: 'minas', sets: ['quebraescudos', 'muralha'], valorItem: 6000, poeira: [14, 22],
+        texto: 'No fundo das Minas de Cobre, o cristal criou vida. Cada golpe nele espalha estilhaços.',
+        habilidade: { nome: 'Chuva de Estilhaços', emoji: '💎', custo: 40, mult: 0.75, golpes: 3 },
+        drops: { comum: 0.48, raro: 0.31, epico: 0.15, lendario: 0.048, mitico: 0.01, secreto: 0.002 }
+    }
+}
+export const pecasDoBoss = (boss) => Object.entries(BASES).filter(([, b]) => b.boss === boss).map(([id]) => id)
+// Sorteia a raridade pela tabela do boss
+export function sortearRaridade(drops, rnd = Math.random) {
+    let r = rnd()
+    for (const raridade of RARIDADES) { if ((r -= drops[raridade] ?? 0) < 0) return raridade }
+    return 'comum'
+}
+// Preço "de tabela" de uma peça (pro custo do refino): o da Ferreira, ou o do boss pela raridade
+export const valorDaPeca = (item) => {
+    const b = BASES[item.base]
+    return b?.preco || Math.round((BOSSES[b?.boss]?.valorItem ?? 2000) * meioDaFaixa(item.raridade ?? 'comum'))
+}
