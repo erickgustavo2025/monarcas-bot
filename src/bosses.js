@@ -32,9 +32,11 @@ function curva(nivel) {
 export function montarBoss(id) {
     const b = BOSSES[id]
     const c = curva(b.nivel)
+    // quem renasceu tem +10% em tudo por ★: os bosses de renascimento compensam
+    const forca = 1 + 0.14 * (b.renascer ?? 0)
     return {
         nome: b.nome, emoji: b.emoji, nivel: b.nivel, chefe: true,
-        hp: Math.round(c.hp * 3.2 * (b.vida ?? 1)), atk: Math.round(c.atk * 0.8), def: Math.round(c.def * 1.15 * (b.defesa ?? 1)), crit: 0.1, habilidade: b.habilidade,
+        hp: Math.round(c.hp * 3.2 * (b.vida ?? 1) * forca), atk: Math.round(c.atk * 0.8 * (b.ataque ?? 1) * forca), def: Math.round(c.def * 1.15 * (b.defesa ?? 1)), crit: 0.1, habilidade: b.habilidade,
         xp: Math.round(35 * b.nivel ** 1.15), moedas: Math.round(45 * b.nivel ** 1.15)
     }
 }

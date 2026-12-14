@@ -119,13 +119,110 @@ peca('bracadeira_ferro', 'Braçadeira de Ferro', 'bracelete', { def: 5, defPct: 
 peca('geodo_brilhante', 'Geodo Brilhante', 'amuleto', { crit: 0.045, critDano: 0.15 }, { boss: 'golem', extra: { perfuracao: 0.03 } })
 peca('capuz_mineiro', 'Capuz de Mineiro', 'cabeca', { hp: 25, defPct: 0.03 }, { boss: 'golem', extra: { esquiva: 0.02 } })
 
+// Bosses seguintes: os valores percentuais crescem com o tier (fator); os planos (ataque, defesa, vida) já vêm escalados.
+const pecasDe = (boss, fator, lista) => {
+    const escalar = (atr) => atr && Object.fromEntries(Object.entries(atr).map(([k, v]) => [k, ATRIBUTOS[k].plano ? v : Math.round(v * fator * 1000) / 1000]))
+    for (const [id, nome, slot, atr, set, extra] of lista) peca(id, nome, slot, escalar(atr), { set, boss, extra: escalar(extra) })
+}
+
+// Rainha Aracnídea (nível 20, Brejo)
+pecasDe('rainha', 1.15, [
+    ['presa_rainha', 'Presa da Rainha', 'arma', { atk: 28, crit: 0.03 }, 'peconha', { atkPct: 0.03 }],
+    ['anel_peconha', 'Anel de Peçonha', 'anel', { atkPct: 0.04, perfuracao: 0.04 }, 'peconha', { crit: 0.03 }],
+    ['glandula_venenosa', 'Glândula Venenosa', 'amuleto', { atkPct: 0.04, critDano: 0.1 }, 'peconha', { roubo: 0.015 }],
+    ['manoplas_quitina', 'Manoplas de Quitina', 'bracelete', { atkPct: 0.03, def: 7 }, 'peconha', { hpPct: 0.03 }],
+    ['veu_teia', 'Véu de Teia', 'capa', { esquiva: 0.04, hpPct: 0.03 }, 'teia', { defPct: 0.03 }],
+    ['carapaca_aranha', 'Carapaça Aracnídea', 'armadura', { def: 20, esquiva: 0.02 }, 'teia', { hpPct: 0.03 }],
+    ['olhos_rainha', 'Coroa de Oito Olhos', 'cabeca', { esquiva: 0.03, crit: 0.03 }, 'teia', { critDano: 0.08 }],
+    ['fio_seda', 'Bracelete de Seda', 'bracelete', { esquiva: 0.03, atkPct: 0.02 }, 'teia', { def: 6 }],
+    ['ovo_negro', 'Ovo Negro', 'amuleto', { hpPct: 0.06, roubo: 0.02 }, null, { esquiva: 0.02 }],
+    ['ferrao_brejo', 'Ferrão do Brejo', 'arma', { atk: 25, perfuracao: 0.06 }, null, { crit: 0.03 }]
+])
+// Wyrm de Gelo (nível 28, Picos)
+pecasDe('wyrm', 1.3, [
+    ['escama_gelida', 'Couraça de Escamas Gélidas', 'armadura', { def: 27, defPct: 0.03 }, 'geada', { hpPct: 0.03 }],
+    ['elmo_glacial', 'Elmo Glacial', 'cabeca', { def: 9, hpPct: 0.04 }, 'geada', { defPct: 0.02 }],
+    ['manto_nevasca', 'Manto da Nevasca', 'capa', { defPct: 0.04, esquiva: 0.02 }, 'geada', { hpPct: 0.03 }],
+    ['coracao_gelo', 'Coração de Gelo', 'amuleto', { hpPct: 0.05, defPct: 0.03 }, 'geada', { roubo: 0.015 }],
+    ['presa_wyrm', 'Presa do Wyrm', 'arma', { atk: 38, critDano: 0.1 }, 'presa', { crit: 0.03 }],
+    ['anel_estalactite', 'Anel de Estalactite', 'anel', { critDano: 0.12, crit: 0.03 }, 'presa', { atkPct: 0.02 }],
+    ['garra_gelo', 'Garra de Gelo', 'bracelete', { crit: 0.04, atkPct: 0.02 }, 'presa', { critDano: 0.08 }],
+    ['olho_wyrm', 'Olho do Wyrm', 'cabeca', { crit: 0.03, critDano: 0.1 }, 'presa', { perfuracao: 0.03 }],
+    ['lanca_aurora', 'Lança da Aurora', 'arma', { atk: 34, perfuracao: 0.07 }, null, { hpPct: 0.03 }],
+    ['anel_inverno', 'Anel do Inverno Eterno', 'anel', { hpPct: 0.04, esquiva: 0.03 }, null, { defPct: 0.02 }]
+])
+// Cavaleiro da Morte (nível 36, Castelo)
+pecasDe('cavaleiro', 1.45, [
+    ['lamina_carrasco', 'Lâmina do Carrasco', 'arma', { atk: 50, critDano: 0.12 }, 'carrasco', { perfuracao: 0.03 }],
+    ['capuz_carrasco', 'Capuz do Carrasco', 'cabeca', { critDano: 0.12, atkPct: 0.02 }, 'carrasco', { crit: 0.03 }],
+    ['anel_sentenca', 'Anel da Sentença', 'anel', { crit: 0.03, critDano: 0.1 }, 'carrasco', { atkPct: 0.02 }],
+    ['grilhao_negro', 'Grilhão Negro', 'bracelete', { atkPct: 0.03, perfuracao: 0.04 }, 'carrasco', { critDano: 0.08 }],
+    ['armadura_rubra', 'Armadura Rubra', 'armadura', { def: 36, roubo: 0.02 }, 'rubro', { hpPct: 0.03 }],
+    ['capa_sangue', 'Capa de Sangue', 'capa', { roubo: 0.02, hpPct: 0.03 }, 'rubro', { esquiva: 0.02 }],
+    ['calice_rubro', 'Cálice Rubro', 'amuleto', { roubo: 0.02, crit: 0.03 }, 'rubro', { hpPct: 0.03 }],
+    ['anel_conde', 'Anel do Conde', 'anel', { roubo: 0.015, atkPct: 0.03 }, 'rubro', { critDano: 0.08 }],
+    ['escudo_mortalha', 'Mortalha do Cavaleiro', 'capa', { defPct: 0.04, hpPct: 0.04 }, null, { roubo: 0.015 }],
+    ['espadao_morte', 'Espadão da Morte', 'arma', { atk: 46, atkPct: 0.03 }, null, { crit: 0.03 }]
+])
+// Senhor do Abismo (nível 45, ★1)
+pecasDe('abismo', 1.6, [
+    ['foice_pacto', 'Foice do Pacto', 'arma', { atk: 58, atkPct: 0.03 }, 'pacto', { roubo: 0.015 }],
+    ['coroa_chifres', 'Coroa de Chifres', 'cabeca', { atkPct: 0.04, hpPct: 0.03 }, 'pacto', { crit: 0.03 }],
+    ['anel_pacto', 'Anel do Pacto', 'anel', { atkPct: 0.04, roubo: 0.015 }, 'pacto', { critDano: 0.08 }],
+    ['couraca_abissal', 'Couraça Abissal', 'armadura', { def: 48, hpPct: 0.03 }, 'pacto', { defPct: 0.02 }],
+    ['cetro_vazio', 'Cetro do Vazio', 'arma', { atk: 52, habilidade: 0.1 }, 'arquimago', { crit: 0.03 }],
+    ['chapeu_arquimago', 'Chapéu do Arquimago', 'cabeca', { habilidade: 0.1, hpPct: 0.03 }, 'arquimago', { atkPct: 0.02 }],
+    ['tomo_proibido', 'Tomo Proibido', 'amuleto', { habilidade: 0.1, atkPct: 0.03 }, 'arquimago', { critDano: 0.08 }],
+    ['bracelete_runico', 'Bracelete Rúnico', 'bracelete', { habilidade: 0.08, perfuracao: 0.04 }, 'arquimago', { hpPct: 0.03 }],
+    ['capa_abismo', 'Capa do Abismo', 'capa', { esquiva: 0.03, atkPct: 0.03 }, null, { roubo: 0.015 }],
+    ['olho_abismo', 'Olho do Abismo', 'amuleto', { crit: 0.04, perfuracao: 0.05 }, null, { critDano: 0.08 }]
+])
+// Arcanjo Caído (nível 55, ★3)
+pecasDe('arcanjo', 1.75, [
+    ['armadura_juizo', 'Armadura do Juízo', 'armadura', { def: 62, defPct: 0.03 }, 'luz', { hpPct: 0.03 }],
+    ['aureola_partida', 'Auréola Partida', 'cabeca', { hpPct: 0.05, def: 18 }, 'luz', { defPct: 0.02 }],
+    ['asas_cinzas', 'Asas de Cinzas', 'capa', { defPct: 0.04, esquiva: 0.02 }, 'luz', { hpPct: 0.03 }],
+    ['pena_sagrada', 'Pena Sagrada', 'amuleto', { hpPct: 0.05, roubo: 0.015 }, 'luz', { defPct: 0.02 }],
+    ['espada_celeste', 'Espada Celeste', 'arma', { atk: 80, crit: 0.03 }, 'celestial', { critDano: 0.08 }],
+    ['anel_estrela', 'Anel da Estrela Caída', 'anel', { crit: 0.04, critDano: 0.1 }, 'celestial', { atkPct: 0.02 }],
+    ['bracelete_luz', 'Bracelete de Luz', 'bracelete', { crit: 0.03, atkPct: 0.03 }, 'celestial', { perfuracao: 0.03 }],
+    ['elmo_serafim', 'Elmo do Serafim', 'cabeca', { crit: 0.03, critDano: 0.1 }, 'celestial', { hpPct: 0.03 }],
+    ['lanca_juizo', 'Lança do Juízo Final', 'arma', { atk: 74, perfuracao: 0.07 }, null, { crit: 0.03 }],
+    ['anel_halo', 'Anel do Halo', 'anel', { hpPct: 0.04, habilidade: 0.08 }, null, { esquiva: 0.02 }]
+])
+// Devorador de Mundos (nível 70, ★5)
+pecasDe('devorador', 1.95, [
+    ['bocarra_vazio', 'Bocarra do Vazio', 'arma', { atk: 110, roubo: 0.015 }, 'vazio', { atkPct: 0.02 }],
+    ['manto_estrelas_mortas', 'Manto das Estrelas Mortas', 'capa', { roubo: 0.02, esquiva: 0.02 }, 'vazio', { hpPct: 0.03 }],
+    ['anel_fome', 'Anel da Fome', 'anel', { roubo: 0.015, atkPct: 0.03 }, 'vazio', { crit: 0.03 }],
+    ['nucleo_vazio', 'Núcleo do Vazio', 'amuleto', { atkPct: 0.03, perfuracao: 0.04 }, 'vazio', { roubo: 0.015 }],
+    ['couraca_fim', 'Couraça do Fim', 'armadura', { def: 85, atkPct: 0.02 }, 'fim', { hpPct: 0.03 }],
+    ['coroa_fim', 'Coroa do Fim dos Tempos', 'cabeca', { atkPct: 0.04, critDano: 0.1 }, 'fim', { crit: 0.03 }],
+    ['grilhao_eras', 'Grilhão das Eras', 'bracelete', { atkPct: 0.04, crit: 0.03 }, 'fim', { perfuracao: 0.03 }],
+    ['anel_ultimo', 'Anel do Último Dia', 'anel', { critDano: 0.12, atkPct: 0.02 }, 'fim', { hpPct: 0.03 }],
+    ['fragmento_mundo', 'Fragmento de Mundo', 'amuleto', { hpPct: 0.06, defPct: 0.03 }, null, { roubo: 0.015 }],
+    ['garra_devoradora', 'Garra Devoradora', 'bracelete', { perfuracao: 0.06, critDano: 0.1 }, null, { atkPct: 0.02 }]
+])
+
 // ---- sets ----
 // bonus[2] e bonus[4]: atributos somados; efeito (só no 4): regras especiais da luta (golpe.js)
 export const SETS = {
     bosque: { nome: 'Guardião do Bosque', estilo: 'Tanque que se cura', 2: { hpPct: 0.08 }, 4: { efeito: { regen: 0.03 }, texto: 'Regenera 3% da vida por turno' } },
     cacador: { nome: 'Caçador da Floresta', estilo: 'Crítico', 2: { crit: 0.05 }, 4: { efeito: { critDuplo: 0.5 }, texto: 'Todo crítico bate de novo com 50% do dano' } },
     quebraescudos: { nome: 'Quebra-Escudos', estilo: 'Perfuração', 2: { perfuracao: 0.1 }, 4: { efeito: { atordoar: 0.12 }, texto: '12% de chance de atordoar a cada golpe' } },
-    muralha: { nome: 'Muralha de Pedra', estilo: 'Defesa e reflexo', 2: { defPct: 0.1 }, 4: { efeito: { reflexo: 0.15 }, texto: 'Devolve 15% do dano que você recebe' } }
+    muralha: { nome: 'Muralha de Pedra', estilo: 'Defesa e reflexo', 2: { defPct: 0.1 }, 4: { efeito: { reflexo: 0.15 }, texto: 'Devolve 15% do dano que você recebe' } },
+    peconha: { nome: 'Peçonha', estilo: 'Veneno', 2: { atkPct: 0.08 }, 4: { efeito: { veneno: 0.2 }, texto: 'Cada golpe envenena: +20% do ataque, ignora defesa' } },
+    teia: { nome: 'Teia Sombria', estilo: 'Esquiva e contra-ataque', 2: { esquiva: 0.06 }, 4: { efeito: { contra: 0.6 }, texto: 'Ao esquivar, contra-ataca com 60% do dano' } },
+    geada: { nome: 'Coração de Gelo', estilo: 'Tanque que congela', 2: { defPct: 0.12 }, 4: { efeito: { atordoar: 0.18 }, texto: '18% de chance de congelar (o inimigo perde a vez)' } },
+    presa: { nome: 'Presa Glacial', estilo: 'Abrir com tudo', 2: { critDano: 0.25 }, 4: { efeito: { primeiroGolpe: 1 }, texto: 'O primeiro golpe da luta é crítico e dá +100% de dano' } },
+    carrasco: { nome: 'Carrasco', estilo: 'Dano crítico e execução', 2: { critDano: 0.3 }, 4: { efeito: { executar: 0.5 }, texto: '+50% de dano em quem está abaixo de 35% da vida' } },
+    rubro: { nome: 'Conde Rubro', estilo: 'Vampírico', 2: { roubo: 0.06 }, 4: { efeito: { curaCritico: 0.06 }, texto: 'Cada crítico cura 6% da sua vida' } },
+    pacto: { nome: 'Pacto Abissal', estilo: 'Ataque e segunda chance', 2: { atkPct: 0.12 }, 4: { efeito: { suspiro: 0.3 }, texto: 'Uma vez por luta, um golpe fatal te deixa com 30% da vida' } },
+    arquimago: { nome: 'Arquimago', estilo: 'Habilidade', 2: { habilidade: 0.2 }, 4: { efeito: { custoHab: 0.35 }, texto: 'A habilidade custa 35% menos mana (na luta por turnos)' } },
+    luz: { nome: 'Luz Caída', estilo: 'Tanque que devolve', 2: { hpPct: 0.12 }, 4: { efeito: { reflexo: 0.3 }, texto: 'Devolve 30% do dano que você recebe' } },
+    celestial: { nome: 'Lâmina Celestial', estilo: 'Crítico supremo', 2: { crit: 0.08 }, 4: { efeito: { critDuplo: 0.8 }, texto: 'Todo crítico bate de novo com 80% do dano' } },
+    vazio: { nome: 'Vazio Faminto', estilo: 'Veneno e roubo', 2: { roubo: 0.08 }, 4: { efeito: { veneno: 0.45 }, texto: 'Cada golpe corrói: +45% do ataque, ignora defesa' } },
+    fim: { nome: 'Fim dos Tempos', estilo: 'Execução', 2: { atkPct: 0.15 }, 4: { efeito: { executar: 0.9 }, texto: '+90% de dano em quem está abaixo de 35% da vida' } }
 }
 export const pecasDoSet = (set) => Object.entries(BASES).filter(([, b]) => b.set === set).map(([id]) => id)
 export function textoDoSet(set, n) {
@@ -212,6 +309,42 @@ export const BOSSES = {
         texto: 'No fundo das Minas de Cobre, o cristal criou vida. Cada golpe nele espalha estilhaços.',
         habilidade: { nome: 'Chuva de Estilhaços', emoji: '💎', custo: 40, mult: 0.75, golpes: 3 },
         drops: { comum: 0.48, raro: 0.31, epico: 0.15, lendario: 0.048, mitico: 0.01, secreto: 0.002 }
+    },
+    rainha: {
+        nome: 'Rainha Aracnídea', emoji: '🕷️', nivel: 20, regiao: 'brejo', vida: 0.9, sets: ['peconha', 'teia'], valorItem: 12000, poeira: [20, 30],
+        texto: 'Debaixo do Brejo das Almas, uma teia do tamanho de uma vila. A rainha dela nunca deixa ninguém sair.',
+        habilidade: { nome: 'Picada Paralisante', emoji: '🕷️', custo: 40, mult: 1.4, atordoar: 0.35 },
+        drops: { comum: 0.45, raro: 0.31, epico: 0.17, lendario: 0.055, mitico: 0.012, secreto: 0.003 }
+    },
+    wyrm: {
+        nome: 'Wyrm de Gelo', emoji: '🐉', nivel: 28, regiao: 'picos', defesa: 1.5, ataque: 1.12, sets: ['geada', 'presa'], valorItem: 22000, poeira: [28, 40],
+        texto: 'No topo dos Picos Gelados dorme um dragão sem asas. O sopro dele congela o sangue.',
+        habilidade: { nome: 'Sopro Glacial', emoji: '❄️', custo: 45, mult: 1.6, ignorarDef: true },
+        drops: { comum: 0.42, raro: 0.31, epico: 0.18, lendario: 0.068, mitico: 0.018, secreto: 0.004 }
+    },
+    cavaleiro: {
+        nome: 'Cavaleiro da Morte', emoji: '💀', nivel: 36, regiao: 'castelo', ataque: 1.06, sets: ['carrasco', 'rubro'], valorItem: 40000, poeira: [38, 55],
+        texto: 'O guarda-costas do rei morto ainda patrulha o Castelo Sombrio. A espada dele nunca errou.',
+        habilidade: { nome: 'Golpe Ceifador', emoji: '⚔️', custo: 45, mult: 1.5, critico: true },
+        drops: { comum: 0.4, raro: 0.3, epico: 0.2, lendario: 0.075, mitico: 0.02, secreto: 0.005 }
+    },
+    abismo: {
+        nome: 'Senhor do Abismo', emoji: '😈', nivel: 45, renascer: 1, sets: ['pacto', 'arquimago'], valorItem: 70000, poeira: [55, 80],
+        texto: 'Quem renasce uma vez ouve um chamado vindo de baixo. O Senhor do Abismo quer a sua alma de volta.',
+        habilidade: { nome: 'Chamas do Abismo', emoji: '🔥', custo: 40, mult: 0.7, golpes: 4 },
+        drops: { comum: 0.36, raro: 0.31, epico: 0.21, lendario: 0.09, mitico: 0.024, secreto: 0.006 }
+    },
+    arcanjo: {
+        nome: 'Arcanjo Caído', emoji: '👼', nivel: 55, renascer: 3, vida: 1.25, ataque: 1.22, sets: ['luz', 'celestial'], valorItem: 120000, poeira: [80, 115],
+        texto: 'Ele caiu do céu tentando proteger os Monarcas. Agora protege só a própria queda.',
+        habilidade: { nome: 'Julgamento', emoji: '✨', custo: 45, mult: 1.3, cura: 0.12 },
+        drops: { comum: 0.32, raro: 0.3, epico: 0.23, lendario: 0.11, mitico: 0.032, secreto: 0.008 }
+    },
+    devorador: {
+        nome: 'Devorador de Mundos', emoji: '🌌', nivel: 70, renascer: 5, vida: 1.2, sets: ['vazio', 'fim'], valorItem: 220000, poeira: [120, 170],
+        texto: 'Já engoliu reinos inteiros. O seu é só o próximo da lista.',
+        habilidade: { nome: 'Fome Infinita', emoji: '🌌', custo: 40, mult: 2.0, atordoar: 0.25 },
+        drops: { comum: 0.28, raro: 0.29, epico: 0.25, lendario: 0.13, mitico: 0.04, secreto: 0.01 }
     }
 }
 export const pecasDoBoss = (boss) => Object.entries(BASES).filter(([, b]) => b.boss === boss).map(([id]) => id)
