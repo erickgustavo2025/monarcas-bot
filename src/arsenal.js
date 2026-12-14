@@ -2,8 +2,9 @@
 // equipados ficam com slot preenchido; o resto fica guardado. Cada item tem a sua rolagem de nascença.
 import {
     criarEquipamento, buscarEquipamento, equipamentosDe, equipadosDe, equiparNoSlot, desequiparSlot, apagarEquipamento,
-    salvarEquipamento, salvarHeroi, quantidadeDoItem, tirarItem, darItem, fazerTransacao
+    salvarEquipamento, salvarHeroi, quantidadeDoItem, tirarItem, darItem, fazerTransacao, runasNaArma, criarRuna, buscarRuna, runasDe, encaixarRuna, travarRuna, apagarRuna
 } from './banco.js'
+import { RUNAS, TIPOS_RUNA, FORJA_MINIMO, ESCOLHER_TIPO, sortearDaForja, fichaDaRuna, idDaRuna, encaixesDaArma } from './runas.js'
 import {
     BASES, ACESSORIOS, SETS, NOME_RARIDADE, EMOJI_RARIDADE, NOME_SLOT, EMOJI_SLOT, ATRIBUTOS, rolar, atributosDoItem, faixasDoItem,
     qualidadeDoItem, codigoDoItem, idDoCodigo, ordemRaridade, textoCurto, RARIDADES
@@ -59,7 +60,7 @@ export function prepararArsenal(h) {
             if (n > 0 && tirarItem(h.usuario, id, n)) for (let i = 0; i < n; i++) criarEquipamento(h.usuario, { base: id, raridade: a.raridade, rolagens: meio(id, a.raridade), origem: 'bau' })
         }
     })
-    h.equip = equipadosDe(h.usuario)
+    definirEquip(h, equipadosDe(h.usuario))
     return h
 }
 // Os campos antigos do herói (arma, armadura, refino_*, acessorio) são o espelho do que está equipado. Se algum código
@@ -94,13 +95,19 @@ function espelhar(h) {
     h.refino_armadura = eq.armadura?.refino ?? 0
     h.hp_ts ||= Date.now()
     salvarHeroi(h)
-    h.equip = Object.values(eq)
+    definirEquip(h, Object.values(eq))
 }
 
 // Rolagem média (50% em tudo): os itens que já existiam ficam com os mesmos números de antes
 const meio = (base, raridade) => Object.fromEntries(Object.keys(rolar(base, raridade, () => 0.5)).map((k) => [k, 0.5]))
 
-const recarregar = (h) => { h.equip = equipadosDe(h.usuario) }
+// h.equip: o que está equipado; h.runas: as runas encaixadas na arma equipada
+function definirEquip(h, lista) {
+    h.equip = lista
+    const arma = lista.find((e) => e.slot === 'arma')
+    h.runas = arma ? runasNaArma(arma.id) : []
+}
+const recarregar = (h) => definirEquip(h, equipadosDe(h.usuario))
 
 // Cria um item novo pro herói (drop, baú, loja). rolagens: null = sorteia; 'meio' = 50% em tudo.
 export function darEquipamento(usuario, base, raridade, { rolagens = null, origem = '', rnd = Math.random } = {}) {
@@ -190,3 +197,57 @@ export function gravarRefino(h, f, refino) {
 // Arsenal cheio? (os drops avisam e não somem: ficam, mas o jogo pede pra desmontar)
 export const arsenalCheio = (h) => arsenalDe(h).filter((f) => !f.equipado).length >= MAX_ARSENAL
 export { RARIDADES, NOME_RARIDADE, EMOJI_RARIDADE, NOME_SLOT, EMOJI_SLOT }
+
+// ---- runas ----
+// Forja: gasta poeira e cria uma runa (tipo sorteado, ou escolhido pagando +50%). Retorna a ficha ou { erro }
+export function forjar(h, poeira, tipo = null, rnd = Math.random) {
+    if (poeira < FORJA_MINIMO) return { erro: 'pouca', minimo: FORJA_MINIMO }
+    const custo = tipo ? Math.ceil(poeira * ESCOLHER_TIPO) : poeira
+    if (tipo && !RUNAS[tipo]) return { erro: 'tipo' }
+    if (quantidadeDoItem(h.usuario, POEIRA) < custo) return { erro: 'sem_poeira', custo, tem: quantidadeDoItem(h.usuario, POEIRA) }
+    let id
+    fazerTransacao(() => {
+        if (!tirarItem(h.usuario, POEIRA, custo)) throw new Error('poeira sumiu')
+        const raridade = sortearDaForja(poeira, rnd)
+        id = criarRuna(h.usuario, { tipo: tipo ?? TIPOS_RUNA[Math.floor(rnd() * TIPOS_RUNA.length)], raridade, q: Math.round(rnd() * 1000) / 1000 })
+    })
+    return { ...fichaDaRuna(buscarRuna(id)), custo }
+}
+export const runasDoHeroi = (h) => runasDe(h.usuario).map(fichaDaRuna)
+export function runaDoHeroi(h, texto) {
+    const id = idDaRuna(texto)
+    const r = id && buscarRuna(id)
+    return r && r.usuario === h.usuario ? fichaDaRuna(r) : null
+}
+const armaEquipada = (h) => (h.equip ?? []).find((e) => e.slot === 'arma')
+// Encaixa na arma equipada. Retorna { ok, arma } ou { erro: 'sem_arma' | 'cheia' | 'ja' }
+export function encaixar(h, f) {
+    const arma = armaEquipada(h)
+    if (!arma) return { erro: 'sem_arma' }
+    if (f.arma === arma.id) return { erro: 'ja' }
+    const ocupados = runasNaArma(arma.id).length
+    if (ocupados >= encaixesDaArma(arma)) return { erro: 'cheia', encaixes: encaixesDaArma(arma) }
+    encaixarRuna(f.id, arma.id)
+    recarregar(h)
+    return { ok: true, arma: fichaDoItem(arma) }
+}
+export function tirarRuna(h, f) {
+    if (!f.arma) return { erro: 'solta' }
+    encaixarRuna(f.id, null)
+    recarregar(h)
+    return { ok: true }
+}
+export const POEIRA_DA_RUNA = { comum: 30, raro: 70, epico: 150, lendario: 350, mitico: 800, secreto: 2000 }
+export function desmontarRuna(h, f) {
+    if (f.arma) return { erro: 'encaixada' }
+    if (f.travado) return { erro: 'travado' }
+    const poeira = POEIRA_DA_RUNA[f.raridade]
+    fazerTransacao(() => { apagarRuna(f.id); darItem(h.usuario, POEIRA, poeira) })
+    return { poeira }
+}
+export const alternarTravaRuna = (f) => { travarRuna(f.id, !f.travado); return !f.travado }
+// As runas da arma equipada (fichas) e quantos encaixes ela tem
+export function runasEquipadas(h) {
+    const arma = armaEquipada(h)
+    return { arma: arma && fichaDoItem(arma), encaixes: encaixesDaArma(arma), runas: arma ? runasNaArma(arma.id).map(fichaDaRuna) : [] }
+}

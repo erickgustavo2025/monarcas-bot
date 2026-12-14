@@ -4,6 +4,7 @@
 import { combatenteDoHeroi, DANO_K, DEF_K } from './combate.js'
 import { danoMedio } from './golpe.js'
 import { montarBoss } from './bosses.js'
+import { danoMedioComRunas } from './runas.js'
 
 const OPC = { K: DANO_K, defK: DEF_K }
 
@@ -26,16 +27,25 @@ export const PACOTES = [
     { chave: 'atk', nome: '+4% ataque', aplicar: (c) => ({ ...c, atk: c.atk * 1.04 }) }
 ]
 
+// Dano médio de um ataque (com as runas, se tiver). exato: sem arredondar
+export function danoDoAtaque(c, alvo, exato = false) {
+    const danoDe = (mult, o = {}) => danoMedio(o.critico ? { ...c, crit: 1 } : c, { def: o.ignorarDef ? 0 : alvo.def },
+        { ...OPC, mult, defK: DEF_K * (o.defK ?? 1), perfuracaoExtra: o.perfuracaoExtra ?? 0, exato: true })
+    const normal = danoDe(1)
+    const v = c.runas?.length ? danoMedioComRunas(c.runas, normal, danoDe, c.atk * DANO_K, c) : normal
+    return exato ? v : Math.round(v)
+}
+
 export function analisarBuild(h, bossId) {
     const c = combatenteDoHeroi(h, { nome: 'eu', hpCheio: true })
     const b = montarBoss(bossId)
     const alvo = { def: b.def }
-    const normal = danoMedio(c, alvo, OPC)
+    const normal = danoDoAtaque(c, alvo)
     const habilidade = Math.round(danoDaHabilidade(c, alvo))
     const recebido = Math.max(1, Math.round(danoMedio({ atk: b.atk, crit: b.crit }, { def: c.def }, OPC) * (1 - (c.esquiva ?? 0))))
-    const base = danoMedio(c, alvo, { ...OPC, exato: true })
+    const base = danoDoAtaque(c, alvo, true)
     const ganhos = PACOTES.map((p) => {
-        const novo = danoMedio(p.aplicar(c), alvo, { ...OPC, exato: true })
+        const novo = danoDoAtaque(p.aplicar(c), alvo, true)
         return { ...p, ganho: (novo - base) / base }
     }).sort((x, y) => y.ganho - x.ganho)
     return {

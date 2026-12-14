@@ -3,6 +3,7 @@ import { buscarHeroi, salvarHeroi, clanDe, xpProClan, mudarMoedas, quantidadeDoI
 import { sortear, escolher } from './util.js'
 import { ARMAS, ARMADURAS, ACESSORIOS, BASES, EMOJI_RARIDADE, ATRIBUTOS, TETO, atributosDoItem, somarEquipamento, textoCurto } from './loot.js'
 import { calcularGolpe, efeitosDoGolpe, CRIT_DANO_BASE } from './golpe.js'
+import { atacarComRunas } from './runas.js'
 import { prepararArsenal } from './arsenal.js'
 
 export const CLASSES = {
@@ -107,7 +108,9 @@ export function statsDe(h) {
         esquiva: Math.min(TETO.esquiva, a('esquiva')),
         habilidade: a('habilidade'),
         efeito: eq.efeito,
-        sets: eq.sets
+        sets: eq.sets,
+        // runas da arma equipada (numa troca hipotética de arma, as da outra arma não contam)
+        runas: (h.runas ?? []).filter((r) => r.arma === equipDe(h).find((e) => e.slot === 'arma')?.id)
     }
 }
 
@@ -265,20 +268,38 @@ export function lutar(h, monstro, { pocoes = {}, limite = 0, rnd = Math.random }
     let rodadas = 0; let causado = 0; let sofrido = 0
     let atordoado = false
     let suspiroUsado = false
+    let primeiroFeito = false
+    const heroiLuta = { ...s, K: 1, furia: 0 } // as runas guardam a Fúria aqui
     // o mago ignora metade da defesa na luta automática (a Bola de Fogo dele)
     const opcoes = { perfuracaoExtra: h.classe === 'mago' ? 0.5 : 0 }
     while (h.hp > 0 && hpMonstro > 0 && rodadas < 40) {
         rodadas++
-        const g = calcularGolpe(s, { ...monstro, hp: hpMonstro, hpMax: monstro.hp }, { ...opcoes, primeiro: rodadas === 1 }, rnd)
-        let dano = g.dano
-        // Arqueiro: 30% de chance de uma segunda flecha (60% do dano)
-        if (h.classe === 'arqueiro' && rnd() < 0.3) dano += Math.max(1, Math.round(dano * 0.6))
-        const e = efeitosDoGolpe(s, g, rnd)
-        dano += e.extra
-        if (e.atordoou) atordoado = true
-        if (s.roubo) h.hp = Math.min(s.hpMax, h.hp + Math.round(dano * s.roubo))
-        if (e.cura) h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * e.cura))
-        hpMonstro -= dano; causado += dano
+        // um golpe (o ataque normal, ou cada golpe de uma runa)
+        const bater = (mult = 1, o = {}) => {
+            const g = calcularGolpe(s, { ...monstro, hp: hpMonstro, hpMax: monstro.hp }, { ...opcoes, ...o, mult, defK: 0.5 * (o.defK ?? 1), perfuracaoExtra: (opcoes.perfuracaoExtra ?? 0) + (o.perfuracaoExtra ?? 0), primeiro: rodadas === 1 && !primeiroFeito }, rnd)
+            primeiroFeito = true
+            let dano = g.dano
+            const e = efeitosDoGolpe(s, g, rnd)
+            dano += e.extra
+            if (e.atordoou) atordoado = true
+            if (s.roubo) h.hp = Math.min(s.hpMax, h.hp + Math.round(dano * s.roubo))
+            if (e.cura) h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * e.cura))
+            hpMonstro -= dano; causado += dano
+            return { ...g, dano }
+        }
+        if (s.runas?.length) {
+            const alvo = { get hp() { return hpMonstro }, hpMax: monstro.hp }
+            atacarComRunas(heroiLuta, alvo, {
+                bater, rnd,
+                ferir: (d) => { hpMonstro -= d; causado += d },
+                curar: (c) => { h.hp = Math.min(s.hpMax, h.hp + c) },
+                congelar: () => { atordoado = true }
+            })
+        } else {
+            const g = bater()
+            // Arqueiro: 30% de chance de uma segunda flecha (60% do dano)
+            if (h.classe === 'arqueiro' && rnd() < 0.3) { const d = Math.max(1, Math.round(g.dano * 0.6)); hpMonstro -= d; causado += d }
+        }
         if (hpMonstro <= 0) break
         if (atordoado) { atordoado = false } else {
             const r = calcularGolpe({ atk: monstro.atk, crit: 0 }, s, {}, rnd)
