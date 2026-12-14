@@ -190,6 +190,32 @@ ${(d.novidades ?? []).slice(0, 4).map((n, i) => tx(340, 290 + i * 34, `+ ${semMa
     `<radialGradient id="fundoNivel" cx="0.3" cy="0.5" r="0.9"><stop offset="0" stop-color="${d.cor ?? '#b9770e'}"/><stop offset="1" stop-color="#11111b"/></radialGradient>`)
 }
 
+// ---- equipamento: o que o herói está usando ----
+// d: { heroi: { nome, classe, nivel }, cor, slots: [{ rotulo, sprite, nome, bonus, vazio }], stats: { hpMax, atk, def, crit } }
+export async function svgEquipamento(d) {
+    const slots = []
+    for (const [i, s] of d.slots.entries()) {
+        const y = 92 + i * 104
+        slots.push(`${painel(300, y, 470, 92, 0.6)}
+<rect x="312" y="${y + 8}" width="76" height="76" rx="12" fill="#ffffff" fill-opacity="0.08"/>
+${s.vazio ? tx(350, y + 58, '—', { tam: 34, ancora: 'middle', contorno: false, op: 0.5 }) : await spriteOuVazio(s.sprite, 314, y + 10, 72)}
+${tx(404, y + 27, s.rotulo.toUpperCase(), { tam: 15, contorno: false, op: 0.65 })}
+${tx(404, y + 56, s.nome.slice(0, 26), { tam: 25, contorno: false, op: s.vazio ? 0.55 : 1 })}
+${s.bonus ? tx(404, y + 81, s.bonus, { tam: 17, contorno: false, cor: '#f9e79f' }) : ''}`)
+    }
+    const st = d.stats
+    return svg(`<rect width="${L}" height="${A}" fill="url(#fundoEquip)"/>
+<circle cx="150" cy="250" r="170" fill="url(#brilhoRpg)" opacity="0.35"/>
+${tx(30, 58, d.heroi.nome, { tam: 32 })}
+${tx(770, 58, `Nível ${d.heroi.nivel}`, { tam: 24, ancora: 'end', peso: 'normal' })}
+${sombraNoChao(150, 382, 90)}${await sprite(`classes/${d.heroi.classe}`, 38, 150, 224)}
+${slots.join('\n')}
+<rect x="0" y="${A - 50}" width="${L}" height="50" fill="#0b0b14" fill-opacity="0.85"/>
+${tx(L / 2, A - 17, `Vida ${st.hpMax}   ·   Ataque ${st.atk}   ·   Defesa ${st.def}   ·   Crítico ${Math.round(st.crit * 100)}%`, { tam: 22, ancora: 'middle', contorno: false })}`,
+    `<linearGradient id="fundoEquip" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${d.cor ?? '#34495e'}"/><stop offset="1" stop-color="#11111b"/></linearGradient>`)
+}
+
+export const cartaoEquipamento = seguro(svgEquipamento)
 export const cartaoLugar = seguro(svgLugar)
 export const cartaoNpc = seguro(svgNpc)
 export const cartaoResultado = seguro(svgResultado)
