@@ -7,7 +7,7 @@ const USAVEIS = ['pocao', 'pocao_grande', 'pocao_suprema', 'energetico', 'elixir
 
 export default {
     nome: 'usar',
-    apelidos: ['consumir', 'beber'],
+    apelidos: ['consumir'],
     descricao: 'Usa um item da mochila: poções curam a vida (35%, 65% ou tudo), energético dá +10 de energia e o elixir enche a energia',
     uso: 'usar pocao | pocao grande | pocao suprema | energetico | elixir',
     async executar(ctx) {
