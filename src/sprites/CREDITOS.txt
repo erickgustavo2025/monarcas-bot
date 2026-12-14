@@ -15,6 +15,9 @@ item/ring, item/amulet e item/book do mesmo pacote (a lista de qual arquivo viro
 Bosses (monstros/): ent_anciao (wood_golem), golem_de_cristal (crystal_golem), rainha_aracnidea (wolf_spider, cor trocada),
 wyrm_de_gelo (ice_dragon), cavaleiro_da_morte (hell_knight), senhor_do_abismo (pit_fiend), arcanjo_caido (angel, cor trocada)
 e devorador_de_mundos (tentacled_monstrosity), do mesmo pacote.
+Runas (runas/), do mesmo pacote (item/misc/runes e misc_rune): chuva (rune_lom_lobon), devastador (rune_gehenna), trovao (rune_dis),
+acido (rune_mnoleg), vampirica (rune_tartarus), executor (rune_cerebov), furia (rune_gloorx_vloq), gelo (rune_cocytus) e
+eco e espectral (misc_rune, cor trocada).
 A vara de pesca (itens/vara.png) não existe no pacote: foi desenhada à parte, no mesmo estilo, e vai junto sob CC0.
 
 Cenários (lugares/), todos CC0, ampliados sem suavizar pra 800x450:
