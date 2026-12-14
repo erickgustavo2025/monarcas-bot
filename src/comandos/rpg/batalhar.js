@@ -13,7 +13,7 @@ async function escolherMonstro(ctx, h) {
         const m = monstroDaDificuldade(h.nivel, dif)
         const [etiqueta, cor, rotulo] = NOMES_DIF[dif]
         return {
-            imagem: await cartaoMonstro({ emoji: m.emoji, nome: m.nome, hp: m.hp, hpMax: m.hp, recompensa: `+${m.xp} XP · até +${m.moedas} moedas`, etiqueta, cor }),
+            imagem: await cartaoMonstro({ emoji: m.emoji, nome: m.nome, nivel: m.nivel, hp: m.hp, hpMax: m.hp, recompensa: `+${m.xp} XP · até +${m.moedas} moedas`, etiqueta, cor }),
             titulo: `${rotulo}: ${m.nome}`,
             texto: `❤️ ${m.hp} · ⚔️ ${m.atk} · 🛡️ ${m.def}\n+${m.xp} XP`,
             botoes: [{ id: `${p}batalhar ${dif}`, texto: '⚔️ Lutar' }]

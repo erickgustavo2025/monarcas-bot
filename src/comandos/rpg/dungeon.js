@@ -15,7 +15,8 @@ export default {
         if (h.hp < s.hpMax * 0.6) return ctx.responder(`🩹 Cure-se antes! Precisa de pelo menos 60% do HP (${h.hp}/${s.hpMax}).`)
 
         if (!gastarEnergia(h, 3)) return ctx.responder(`⚡ A masmorra gasta 3 de energia (você tem ${h.energia}). Veja *${ctx.config.prefixo}energia*.`)
-        const inimigos = [monstroPara(h.nivel), monstroPara(h.nivel), monstroPara(h.nivel), monstroPara(h.nivel + 1), chefe(h.nivel)]
+        // Os 4 primeiros um pouco abaixo do herói (a masmorra é seguida, sem descanso); a Hidra no fim
+        const inimigos = [monstroPara(h.nivel - 3), monstroPara(h.nivel - 3), monstroPara(h.nivel - 3), monstroPara(h.nivel - 2), chefe(h.nivel)]
         const linhas = []; let xp = 0; let moedas = 0; let chegou = 0
         // até 3 poções na masmorra toda (sem descanso entre as lutas)
         const estoque = pocoesDaLuta(h); let bebidas = 0
