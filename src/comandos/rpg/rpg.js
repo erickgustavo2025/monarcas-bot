@@ -1,7 +1,7 @@
 // !rpg: a porta de entrada do RPG. Mostra o lugar onde o herói está (cenário, barras, próximo objetivo) e tudo se faz
 // pelos botões: caçar, missão da história, falar com o NPC, viajar, mapa, jornada, mural e arena. Cada botão é o próprio
 // comando ("!rpg cacar"), então digitar também funciona. Os comandos antigos (!batalhar, !historia...) continuam.
-import { carregarHeroi, statsDe, guardar, custoDaCura, gastarPocoes } from '../../rpg.js'
+import { carregarHeroi, statsDe, guardar, custoDaCura, gastarPocoes, motivoSemRenascer, renascer, nivelParaRenascer, energiaMax, RENASCER_MAX, BONUS_RENASCER } from '../../rpg.js'
 import { LUGAR, LUGARES, acharLugar, estaAberto, requisito, lugarDoHeroi, lugarDoCapitulo, nivelDoLugar } from '../../mundo.js'
 import { contarDia, cacar, cacarEmLote, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
 import { prepararFase, montarFase, concluirFase } from '../../fases.js'
@@ -9,7 +9,7 @@ import { simularTudo } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
 import { obterUsuario } from '../../banco.js'
 import { BAUS } from '../../baus.js'
-import { cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
+import { cartaoRenascer, cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
 import { equipadoDe } from '../../itens.js'
 import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
@@ -23,8 +23,9 @@ function botoesDoLugar(p, h, lugar) {
             { id: `${p}rpg viajar`, texto: '🗺️ Viajar' }, { id: `${p}rpg falar`, texto: '💬 Falar com o Ancião' },
             { id: `${p}rpg curandeira`, texto: '🩹 Curandeira' }, { id: `${p}lojarpg`, texto: '⚒️ Ferreira' },
             { id: `${p}loja`, texto: '🧺 Mercador' }, { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }, { id: `${p}mochila`, texto: '🎒 Mochila' },
-            { id: `${p}rpg arena`, texto: '⚔️ Arena' },
-            { id: `${p}rpg mural`, texto: '🏆 Mural' }, { id: `${p}rpg jornada`, texto: '📈 Minha jornada' }
+            { id: `${p}rpg salao`, texto: '🏛️ Salão dos Heróis' },
+            { id: `${p}rpg jornada`, texto: '📈 Minha jornada' },
+            ...(motivoSemRenascer(h) ? [] : [{ id: `${p}rpg renascer`, texto: '✨ Renascer' }])
         ]
     }
     const missao = lugar.capitulo === h.capitulo
@@ -259,7 +260,7 @@ async function jornada(ctx, h) {
     const vistos = d.bestiario.filter((m) => m.visto)
     const texto = [
         `📈 *Jornada de ${nomeCurto(ctx.nome)}*`, '',
-        `⚔️ ${h.classe[0].toUpperCase() + h.classe.slice(1)} · Nível ${h.nivel}${h.ciclo ? ` · Novo Jogo+ ${h.ciclo}` : ''}`,
+        `⚔️ ${h.classe[0].toUpperCase() + h.classe.slice(1)} · Nível ${h.nivel}${h.renascimentos ? ` · ✨ ★${h.renascimentos}` : ''}${h.ciclo ? ` · Novo Jogo+ ${h.ciclo}` : ''}`,
         `💎 Fragmentos da coroa: ${d.fragmentos}/5`,
         `🗺️ Terras abertas: ${d.terras.join(', ')}`,
         `📖 Bestiário: ${vistos.length}/${d.bestiario.length}${vistos.length ? ` (${vistos.map((m) => m.nome).join(', ')})` : ''}`,
@@ -360,12 +361,76 @@ async function semHeroi(ctx) {
     return ctx.responderComBotoes(`💬 *${npc.nome}:* "${fala}"`, [{ id: `${p}rpgcriar`, texto: '🐉 Criar meu herói' }], { imagem })
 }
 
+// ---- Salão dos Heróis: arena, mural e renascimento (a vila só cabe 10 botões) ----
+async function salao(ctx, h) {
+    const p = ctx.config.prefixo
+    const r = h.renascimentos ?? 0
+    const motivo = motivoSemRenascer(h)
+    const texto = [
+        '🏛️ *Salão dos Heróis*', '',
+        '_Estátuas dos que vieram antes olham pra você. No centro, um altar brilha fraco._', '',
+        `✨ Renascimentos: *${r}/${RENASCER_MAX}*${r ? ` (vida, ataque e defesa +${r * 10}%, XP e moedas +${r * 10}%)` : ''}`,
+        motivo ? `Pra renascer: ${motivo}` : '*O altar responde a você. Você pode renascer!*'
+    ].join('\n')
+    return ctx.responderComBotoes(texto, [
+        { id: `${p}rpg renascer`, texto: motivo ? '✨ Sobre o renascimento' : '✨ Renascer' },
+        { id: `${p}rpg arena`, texto: '⚔️ Arena' }, { id: `${p}rpg mural`, texto: '🏆 Mural' }, { id: `${p}rpg jornada`, texto: '📈 Minha jornada' },
+        { id: `${p}rpg vila`, texto: '↩️ Voltar' }
+    ])
+}
+
+// O que o renascimento N dá (pros textos e pro cartão)
+const ganhosDoRenascimento = (n) => [
+    `Vida, ataque e defesa +${n * BONUS_RENASCER.atributos * 100}%`,
+    `XP e moedas +${n * BONUS_RENASCER.ganhos * 100}%`,
+    `Energia máxima ${energiaMax({ renascimentos: n })}`
+]
+
+async function renascerAcao(ctx, h) {
+    const p = ctx.config.prefixo
+    const voltar = { id: `${p}rpg salao`, texto: '↩️ Voltar' }
+    const r = h.renascimentos ?? 0
+    const motivo = motivoSemRenascer(h)
+    if (motivo) {
+        return ctx.responderComBotoes([
+            '✨ *Renascimento*', '',
+            'Quem renasce volta pro nível 1, mas fica mais forte pra sempre. Cada renascimento dá:',
+            `• Vida, ataque e defesa +${BONUS_RENASCER.atributos * 100}%`,
+            `• XP e moedas +${BONUS_RENASCER.ganhos * 100}%`,
+            `• Energia máxima +${BONUS_RENASCER.energia}`,
+            'Equipamento, mochila, moedas, história e ranking ficam.', '',
+            `Pede: história zerada e nível ${nivelParaRenascer(h)} (sobe 5 a cada um). Máximo ${RENASCER_MAX}.`,
+            `❌ ${motivo}`
+        ].join('\n'), [voltar])
+    }
+    if (ctx.args[1]?.toLowerCase() !== 'confirmar') {
+        const imagem = await cartaoRenascer({ heroi: { nome: nomeCurto(ctx.nome), classe: h.classe }, n: r, titulo: `Renascer? ★${r + 1}`, linhas: ['Volta pro nível 1', ...ganhosDoRenascimento(r + 1), 'Equipamento e mochila ficam'] })
+        return ctx.responderComBotoes([
+            `✨ *Renascer pela ${r + 1}ª vez?*`, '',
+            `Você volta pro *nível 1* (está no ${h.nivel}). Em troca, pra sempre:`,
+            ...ganhosDoRenascimento(r + 1).map((t) => `• ${t}`),
+            '', 'Equipamento, mochila, moedas, história e ranking ficam.'
+        ].join('\n'), [{ id: `${p}rpg renascer confirmar`, texto: '✨ Renascer agora' }, voltar], { imagem })
+    }
+    const nivelAntes = h.nivel
+    renascer(h)
+    guardar(h)
+    const imagem = await cartaoRenascer({ heroi: { nome: nomeCurto(ctx.nome), classe: h.classe }, n: h.renascimentos, titulo: `Renascimento ★${h.renascimentos}`, linhas: ganhosDoRenascimento(h.renascimentos) })
+    return ctx.responderComBotoes([
+        `✨ *${nomeCurto(ctx.nome)} renasceu!* ★${h.renascimentos}`, '',
+        `Nível ${nivelAntes} → 1. Agora, pra sempre:`,
+        ...ganhosDoRenascimento(h.renascimentos).map((t) => `• ${t}`),
+        ...(h.renascimentos < RENASCER_MAX ? ['', `Próximo renascimento: nível ${nivelParaRenascer(h)}.`] : ['', '👑 *Renascimento máximo!*'])
+    ].join('\n'), [{ id: `${p}rpg`, texto: '▶️ Continuar' }], { imagem })
+}
+
 const ACOES = {
     ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, cacar5: cacarCinco, missao, missão: missao, jornada, curandeira, equipamento, equip: equipamento, pocoes: pocoesAuto, poções: pocoesAuto,
     vila: (ctx, h) => { h.local = 'vila'; guardar(h); return mostrarLugar(ctx, h) },
     mural: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     ranking: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     arena: (ctx) => arena(ctx),
+    salao, salão: salao, renascer: renascerAcao,
     tutorial, pular
 }
 
@@ -374,7 +439,7 @@ export default {
     cooldown: 3, // segundos: evita tocar nos botões várias vezes seguidas
     apelidos: ['jogar', 'aventura', 'reino'],
     descricao: 'O RPG num lugar só, tudo pelos botões. Mostra onde seu herói está (caçar, missões da história, viajar pelo mapa, NPCs, jornada, ranking e arena)',
-    uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|equipamento|jornada|mural|arena]',
+    uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|equipamento|jornada|salao|renascer|mural|arena]',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return semHeroi(ctx)
@@ -385,7 +450,7 @@ export default {
         const nome = ctx.args[0]?.toLowerCase()
         const acao = ACOES[nome]
         // no meio de uma luta por turnos (chefe, PvP) não dá pra caçar, viajar nem começar outra missão
-        if (['cacar', 'caçar', 'cacar5', 'ir', 'viajar', 'vila', 'missao', 'missão'].includes(nome) && sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você está numa luta! Termine ela primeiro.')
+        if (['cacar', 'caçar', 'cacar5', 'ir', 'viajar', 'vila', 'missao', 'missão', 'renascer'].includes(nome) && sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você está numa luta! Termine ela primeiro.')
         // o passo do tutorial pode ter sido feito fora do !rpg (ex.: equipar a arma)
         if (emTutorial(h) && nome !== 'pular') { await conferirTutorial(ctx); Object.assign(h, carregarHeroi(ctx.usuarioId)) }
         if (!acao) await mostrarLugar(ctx, h, aviso)

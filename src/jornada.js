@@ -81,7 +81,7 @@ export function energiaCheiaEm(h) {
 export function dadosDoHeroi(h, nome) {
     const s = statsDe(h)
     return {
-        nome: nomeCurto(nome), classe: h.classe, nivel: h.nivel, hp: h.hp, hpMax: s.hpMax, xp: h.xp, xpMax: xpParaProximo(h.nivel),
+        nome: nomeCurto(nome), classe: h.classe, nivel: h.nivel, renascimentos: h.renascimentos ?? 0, hp: h.hp, hpMax: s.hpMax, xp: h.xp, xpMax: xpParaProximo(h.nivel),
         energia: h.energia, energiaMax: energiaMax(h), energiaCheia: energiaCheiaEm(h)
     }
 }
@@ -125,7 +125,7 @@ export function dadosDoRanking(tipo) {
         const lista = todos.map((h) => ({ h, chefes: chefesDe(h) })).filter((x) => x.chefes > 0).sort((a, b) => b.chefes - a.chefes || b.h.nivel - a.h.nivel).slice(0, 10)
         return { titulo: 'CAÇADORES DE CHEFES', linhas: lista.map(({ h, chefes }, i) => ({ pos: i + 1, nome: nomeCurto(h.nome), classe: h.classe, valor: `${chefes} chefe${chefes === 1 ? '' : 's'}` })) }
     }
-    return { titulo: 'HERÓIS MAIS FORTES', linhas: todos.slice(0, 10).map((h, i) => ({ pos: i + 1, nome: nomeCurto(h.nome), classe: h.classe, valor: `Nível ${h.nivel}` })) }
+    return { titulo: 'HERÓIS MAIS FORTES', linhas: todos.slice(0, 10).map((h, i) => ({ pos: i + 1, nome: nomeCurto(h.nome), classe: h.classe, valor: `${h.renascimentos ? `★${h.renascimentos} · ` : ''}Nível ${h.nivel}` })) }
 }
 
 // O que melhorou ao subir de nível (compara os atributos de antes e de agora)
