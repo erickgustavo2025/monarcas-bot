@@ -2,10 +2,10 @@
 // Cada lado é um "combatente". Na sua vez ele escolhe: atacar, defender, habilidade ou poção.
 // No modo automático (ou pros inimigos) a IA escolhe por ele.
 import { statsDe, POCOES, escolherPocao } from './rpg.js'
+import { calcularGolpe, efeitosDoGolpe } from './golpe.js'
 
 const DANO_K = 1.6 // multiplicador geral de dano (deixa as lutas com ~5-8 turnos)
 const DEF_K = 0.5 // quanto da defesa do alvo é descontado
-const CRITICO = 1.6
 const MANA_INICIAL = 40
 const MANA_MAX = 100
 const MANA_POR_TURNO = 12
@@ -38,10 +38,11 @@ export function combatenteDoHeroi(h, { nome, jid, usuarioId, pocoes = 0, limiteP
     return {
         nome, jid, usuarioId, classe: h.classe, nivel: h.nivel, humano: true, auto: false, afk: 0,
         hpMax: s.hpMax, hp: hpCheio ? s.hpMax : Math.min(h.hp, s.hpMax), atk: s.atk, def: s.def, crit: s.crit,
+        critDano: s.critDano, perfuracao: s.perfuracao, roubo: s.roubo, esquiva: s.esquiva, bonusHabilidade: s.habilidade, efeito: s.efeito,
         mana: MANA_INICIAL, defendendo: false, atordoado: false,
         pocoes: Math.min(total, limitePocoes), estoque, pocoesUsadas: 0, usadasPorTipo: {},
         habilidade: HABILIDADES[h.classe],
-        regen: h.classe === 'clerigo' ? 0.03 : 0 // passiva do clérigo
+        regen: (h.classe === 'clerigo' ? 0.03 : 0) + (s.efeito?.regen ?? 0) // passiva do clérigo + set
     }
 }
 
@@ -56,15 +57,21 @@ export function combatenteInimigo(i) {
 }
 
 function golpe(ator, alvo, mult, { ignorarDef = false, critico = false } = {}) {
-    const ehCritico = critico || Math.random() < ator.crit
-    let dano = ator.atk * mult * DANO_K * varia() * (ehCritico ? CRITICO : 1) - (ignorarDef ? 0 : alvo.def * DEF_K)
-    if (alvo.defendendo) dano *= 0.5
-    dano = Math.max(1, Math.round(dano))
+    const r = calcularGolpe(ator, alvo, { mult, K: DANO_K, variacao: [0.85, 1.15], defK: DEF_K, ignorarDef, critico })
+    if (r.esquivou) return r
+    let dano = r.dano
+    if (alvo.defendendo) dano = Math.max(1, Math.round(dano * 0.5))
+    const e = efeitosDoGolpe(ator, r)
+    dano += e.extra
     alvo.hp = Math.max(0, alvo.hp - dano)
-    return { dano, ehCritico }
+    if (ator.roubo) ator.hp = Math.min(ator.hpMax, ator.hp + Math.round(dano * ator.roubo))
+    // Muralha de Pedra: devolve parte do dano recebido
+    if (alvo.efeito?.reflexo && alvo.hp > 0) ator.hp = Math.max(0, ator.hp - Math.round(dano * alvo.efeito.reflexo))
+    if (e.atordoou && alvo.hp > 0) alvo.atordoado = true
+    return { dano, ehCritico: r.ehCritico, esquivou: false, atordoou: e.atordoou && alvo.hp > 0 }
 }
 
-const textoGolpe = (r) => `*${r.dano}*${r.ehCritico ? ' 💥 CRÍTICO' : ''}`
+const textoGolpe = (r) => (r.esquivou ? '💨 *esquivou!*' : `*${r.dano}*${r.ehCritico ? ' 💥 CRÍTICO' : ''}${r.atordoou ? ' 💫' : ''}`)
 
 // Valida uma ação de um humano antes de gastar o turno. Retorna mensagem de erro ou undefined.
 export function validarAcao(c, acao) {
@@ -112,7 +119,7 @@ export function executarAcao(bat, acao) {
         ator.usadasPorTipo[id] = (ator.usadasPorTipo[id] ?? 0) + 1
         linhas.push(`🧪 ${ator.nome} bebe uma ${{ pocao: 'poção', pocao_grande: 'poção grande', pocao_suprema: 'poção suprema' }[id]} e recupera *${cura}* de vida`)
     } else if (acao === 'habilidade' && ator.habilidade && ator.mana >= ator.habilidade.custo) {
-        const h = ator.habilidade
+        const h = { ...ator.habilidade, mult: ator.habilidade.mult * (1 + (ator.bonusHabilidade ?? 0)) }
         ator.mana -= h.custo
         if (h.cura) {
             const cura = Math.round(ator.hpMax * h.cura)
@@ -149,6 +156,11 @@ export function executarAcao(bat, acao) {
     if (alvo.hp <= 0) {
         bat.fim = { vencedor: bat.vez, motivo: 'nocaute' }
         linhas.push(`☠️ ${alvo.nome} caiu!`)
+        return linhas
+    }
+    if (ator.hp <= 0) { // o reflexo da Muralha de Pedra derrubou quem atacou
+        bat.fim = { vencedor: 1 - bat.vez, motivo: 'nocaute' }
+        linhas.push(`☠️ ${ator.nome} caiu com o próprio golpe refletido!`)
         return linhas
     }
     if (bat.vez !== bat.primeiro) bat.rodada++ // os dois já jogaram nesta rodada
