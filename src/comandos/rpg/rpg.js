@@ -14,6 +14,7 @@ import { cartaoTorre, cartaoRenascer, cartaoEquipamento, cartaoLugar, cartaoNpc,
 import { formatarMoedas } from '../../util.js'
 import { equipadoDe } from '../../itens.js'
 import { SETS, BOSSES, textoDoSet } from '../../loot.js'
+import { RUNAS } from '../../runas.js'
 import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
 
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -256,11 +257,13 @@ async function equipamento(ctx, h) {
         ...(sets.length ? [...sets.flatMap((x) => [`🧩 *${x.nome}* ${x.n}/4`, ...textoDoSet(x.set, x.n)]), ''] : []),
         `❤️ Vida ${s.hpMax} · ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def}`,
         `🎯 Crítico ${pct(s.crit)} · 💥 Dano crítico +${pct(s.critDano)}${s.perfuracao ? ` · 🗡️ Perfuração ${pct(s.perfuracao)}` : ''}${s.roubo ? ` · 🩸 Roubo ${pct(s.roubo)}` : ''}${s.esquiva ? ` · 💨 Esquiva ${pct(s.esquiva)}` : ''}`,
+        ...(s.runas?.length ? [`💠 Runas: ${s.runas.map((r) => `${RUNAS[r.tipo].emoji} ${RUNAS[r.tipo].nome}`).join(', ')}`] : []),
         `🧪 Poção automática nas lutas automáticas: *${h.auto_pocao ? 'ligada' : 'desligada'}*`
     ].join('\n')
     return ctx.responderComBotoes(texto, [
         { id: `${p}arsenal`, texto: '🗃️ Arsenal' },
         { id: `${p}build`, texto: '📊 Minha build' },
+        { id: `${p}runa`, texto: '💠 Runas' }, { id: `${p}forja`, texto: '🔮 Forja' },
         { id: `${p}boss`, texto: '👹 Bosses' },
         { id: `${p}lojarpg`, texto: '⚒️ Ferreira' },
         { id: `${p}refinar`, texto: '🔨 Refinar' },

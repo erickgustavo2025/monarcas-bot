@@ -18,7 +18,7 @@ export const CORES_CLASSE = { guerreiro: '#c0392b', mago: '#8e44ad', arqueiro: '
 export const CORES_RARIDADE = { comum: '#7f8c8d', raro: '#2471a3', epico: '#7d3c98', lendario: '#d68910', mitico: '#b03a2e', secreto: '#0e8a7a' }
 // Cor clara de cada raridade (raios atrás do item e borda dos quadros)
 export const LUZ_RARIDADE = { comum: '#d5dbdb', raro: '#7fb3ff', epico: '#d7a6f5', lendario: '#ffd36b', mitico: '#ff8f80', secreto: '#7dfff0' }
-const NOMES_RARIDADE = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário', mitico: 'Mítico', secreto: 'Secreto' }
+export const NOMES_RARIDADE = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário', mitico: 'Mítico', secreto: 'Secreto' }
 
 // Quebra o texto em linhas de até `max` letras (no máximo `linhas` linhas, a última com "…" se sobrar)
 export function quebrarLinhas(texto, max, linhas) {

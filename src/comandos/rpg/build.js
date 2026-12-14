@@ -5,6 +5,7 @@ import { itemDoHeroi, comItem, nomeCompleto, resumoDoItem } from '../../arsenal.
 import { BOSSES, SETS } from '../../loot.js'
 import { cartaoBuild } from '../../cartoesrpg.js'
 import { CORES_CLASSE } from '../../cartoes.js'
+import { fichaDaRuna, nomeDaRuna, textoDaRuna } from '../../runas.js'
 
 const pct = (v) => `${Math.round((v ?? 0) * 100)}%`
 
@@ -36,6 +37,7 @@ export default {
         const hab = a.c.habilidade
         let comparar = null
         const texto = [`📊 *SUA BUILD* (${h.classe}, nível ${h.nivel})`, '', ...linhasDeStats(s).map(([r, v]) => `${r}: *${v}*`)]
+        if (s.runas?.length) texto.push('', ...s.runas.map((r) => `💠 ${nomeDaRuna(fichaDaRuna(r))}: _${textoDaRuna(r)}_`))
         if (s.sets.length) texto.push('', ...s.sets.map((x) => `🧩 ${SETS[x.set].nome} ${x.n}/4${x.n >= 4 ? ' ✅✅' : x.n >= 2 ? ' ✅' : ''}`))
         texto.push('', `👹 Contra *${BOSSES[bossId].nome}*:`, `⚔️ Ataque: ~*${a.normal}* de dano · ${hab.emoji} ${hab.nome}: ~*${a.habilidade}*`,
             `⏱️ ~${a.turnosPraVencer} ataques pra derrubar · ele precisa de ~${a.turnosPraCair} golpes pra te derrubar`)
@@ -51,7 +53,7 @@ export default {
                 `⏱️ Aguenta: ${a.turnosPraCair} → *${b.turnosPraCair}* golpes`)
         }
         texto.push('', '📈 *O que rende mais agora* (no ataque normal):', ...a.ganhos.map((g, i) => `${i === 0 ? '🥇' : '▫️'} ${g.nome}: +${(g.ganho * 100).toFixed(1)}%`),
-            '_Muda com a sua build: muito crítico deixa o dano crítico valendo mais; boss com muita defesa valoriza a perfuração._')
+            '_Muda com a sua build e a runa: muito crítico deixa o dano crítico valendo mais; boss com muita defesa valoriza a perfuração; cada runa puxa pra um lado._')
         const imagem = await cartaoBuild({
             heroi: { nome: ctx.nome, classe: h.classe }, cor: CORES_CLASSE[h.classe], boss: { nome: BOSSES[bossId].nome }, normal: a.normal, habilidade: a.habilidade, nomeHab: hab.nome,
             turnosPraVencer: a.turnosPraVencer, turnosPraCair: a.turnosPraCair, linhas: linhasDeStats(s).map(([r, v]) => [r.replace(/^\S+\s/, ''), String(v)]), ganhos: a.ganhos, comparar
