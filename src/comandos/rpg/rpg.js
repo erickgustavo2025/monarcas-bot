@@ -9,8 +9,9 @@ import { simularTudo } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
 import { tirarItem, obterUsuario } from '../../banco.js'
 import { BAUS } from '../../baus.js'
-import { cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
+import { cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
+import { equipadoDe } from '../../itens.js'
 import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
 
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -21,7 +22,8 @@ function botoesDoLugar(p, h, lugar) {
         return [
             { id: `${p}rpg viajar`, texto: '🗺️ Viajar' }, { id: `${p}rpg falar`, texto: '💬 Falar com o Ancião' },
             { id: `${p}rpg curandeira`, texto: '🩹 Curandeira' }, { id: `${p}lojarpg`, texto: '⚒️ Ferreira' },
-            { id: `${p}loja`, texto: '🧺 Mercador' }, { id: `${p}mochila`, texto: '🎒 Mochila' }, { id: `${p}rpg arena`, texto: '⚔️ Arena' },
+            { id: `${p}loja`, texto: '🧺 Mercador' }, { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }, { id: `${p}mochila`, texto: '🎒 Mochila' },
+            { id: `${p}rpg arena`, texto: '⚔️ Arena' },
             { id: `${p}rpg mural`, texto: '🏆 Mural' }, { id: `${p}rpg jornada`, texto: '📈 Minha jornada' }
         ]
     }
@@ -31,6 +33,7 @@ function botoesDoLugar(p, h, lugar) {
         ...(missao ? [{ id: `${p}rpg missao`, texto: h.fase === 5 ? '👑 Enfrentar o chefe' : '📜 Missão' }] : []),
         { id: `${p}rpg falar`, texto: `💬 Falar com ${lugar.npc.nome.split(' ')[0]}` },
         { id: `${p}dungeon`, texto: '🏰 Masmorra' },
+        { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' },
         { id: `${p}rpg viajar`, texto: '🚶 Viajar' },
         { id: `${p}rpg mapa`, texto: '🗺️ Mapa' },
         { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }
@@ -185,6 +188,28 @@ async function missao(ctx, h) {
     if (fim.venceu) await comemorarNivel(ctx, fim.heroi, nivelAntes)
 }
 
+// O que o herói está usando: cartão com os 3 slots e os atributos totais
+async function equipamento(ctx, h) {
+    const p = ctx.config.prefixo
+    const s = statsDe(h)
+    const slots = equipadoDe(h)
+    const imagem = await cartaoEquipamento({
+        heroi: { nome: nomeCurto(ctx.nome), classe: h.classe, nivel: h.nivel }, cor: { guerreiro: '#922b21', mago: '#6c3483', arqueiro: '#1e8449', ladino: '#2c3e50', clerigo: '#9a7d0a' }[h.classe],
+        slots: slots.map((x) => ({ rotulo: x.rotulo, sprite: x.info?.sprite, nome: x.nome, bonus: x.bonus, vazio: x.vazio })), stats: s
+    })
+    const texto = [
+        `🧰 *Equipamento de ${nomeCurto(ctx.nome)}*`, '',
+        ...slots.map((x) => `${{ arma: '🗡️', armadura: '🥋', acessorio: '💍' }[x.slot]} ${x.rotulo}: *${x.nome}*${x.bonus ? ` (${x.bonus})` : ''}`), '',
+        `❤️ Vida ${s.hpMax} · ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def} · 💥 Crítico ${Math.round(s.crit * 100)}%`
+    ].join('\n')
+    const temAcessorio = Boolean(h.acessorio)
+    return ctx.responderComBotoes(texto, [
+        { id: `${p}lojarpg`, texto: '⚒️ Melhorar na Ferreira' },
+        temAcessorio ? { id: `${p}desequipar acessorio`, texto: '💍 Tirar o acessório' } : { id: `${p}mochila`, texto: '🎒 Mochila' },
+        { id: `${p}rpg`, texto: '↩️ Voltar' }
+    ], { imagem })
+}
+
 async function jornada(ctx, h) {
     const d = dadosDaJornada(h, ctx.nome)
     const imagem = await cartaoJornada(d)
@@ -280,7 +305,7 @@ async function semHeroi(ctx) {
 }
 
 const ACOES = {
-    ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, missao, missão: missao, jornada, curandeira,
+    ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, missao, missão: missao, jornada, curandeira, equipamento, equip: equipamento,
     vila: (ctx, h) => { h.local = 'vila'; guardar(h); return mostrarLugar(ctx, h) },
     mural: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     ranking: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
@@ -293,7 +318,7 @@ export default {
     cooldown: 3, // segundos: evita tocar nos botões várias vezes seguidas
     apelidos: ['jogar', 'aventura', 'reino'],
     descricao: 'O RPG num lugar só, tudo pelos botões. Mostra onde seu herói está (caçar, missões da história, viajar pelo mapa, NPCs, jornada, ranking e arena)',
-    uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|jornada|mural|arena]',
+    uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|equipamento|jornada|mural|arena]',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return semHeroi(ctx)

@@ -56,6 +56,19 @@ export function infoDoEquip(id) {
     return null
 }
 
+// O que o herói está usando, slot por slot (pra tela de equipamento e pra mochila)
+// [{ slot: 'arma'|'armadura'|'acessorio', rotulo, id, info, nome, bonus, vazio }]
+export function equipadoDe(h) {
+    const arma = infoDoEquip(h.arma)
+    const armadura = infoDoEquip(h.armadura)
+    const ac = h.acessorio ? infoDoItem(h.acessorio) : null
+    return [
+        { slot: 'arma', rotulo: 'Arma', id: h.arma, info: arma, nome: arma?.nome ?? '—', bonus: arma?.bonus ? `+${arma.bonus} ataque` : '', vazio: !arma },
+        { slot: 'armadura', rotulo: 'Armadura', id: h.armadura, info: armadura, nome: armadura?.nome ?? '—', bonus: armadura?.bonus ? `+${armadura.bonus} defesa` : '', vazio: !armadura },
+        { slot: 'acessorio', rotulo: 'Acessório', id: h.acessorio, info: ac, nome: ac?.nome ?? 'Nenhum', bonus: ac?.bonus ?? '', vazio: !ac }
+    ]
+}
+
 // Acha um item da mochila pelo id ou pelo nome ("baú raro", "anel de prata", "pocao")
 export function acharNaMochila(texto) {
     const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/\s+/g, '_')
