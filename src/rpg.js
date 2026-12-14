@@ -71,7 +71,9 @@ export function statsDe(h) {
     }
 }
 
-const REGEN_MS = 20_000 // 1 HP a cada 20s
+// Vida volta 1% da máxima por minuto (cheia em 100 min em qualquer nível; antes era 1 HP a cada 20s e no nível
+// alto levava horas)
+export const REGEN_CHEIA_MS = 100 * 60_000
 export const ENERGIA_MAX = 15
 export const ENERGIA_MS = 10 * 60_000 // 1 de energia a cada 10 min
 
@@ -81,8 +83,15 @@ export function carregarHeroi(usuario) {
     if (!h) return undefined
     const { hpMax } = statsDe(h)
     const agora = Date.now()
-    h.hp = Math.min(hpMax, h.hp + Math.floor((agora - h.hp_ts) / REGEN_MS))
-    h.hp_ts = agora
+    // o relógio só anda o tempo que virou vida (igual à energia): quem joga sem parar não perde a sobra
+    const msPorHp = REGEN_CHEIA_MS / hpMax
+    if (!h.hp_ts || h.hp >= hpMax) { h.hp = Math.min(h.hp, hpMax); h.hp_ts = agora } else {
+        const ganhos = Math.floor((agora - h.hp_ts) / msPorHp)
+        if (ganhos > 0) {
+            h.hp = Math.min(hpMax, h.hp + ganhos)
+            h.hp_ts = h.hp >= hpMax ? agora : h.hp_ts + ganhos * msPorHp
+        }
+    }
     if (!h.energia_ts) h.energia_ts = agora
     const ganhos = Math.floor((agora - h.energia_ts) / ENERGIA_MS)
     if (h.energia >= ENERGIA_MAX) h.energia_ts = agora
@@ -92,6 +101,10 @@ export function carregarHeroi(usuario) {
     }
     return h
 }
+
+// Curandeira: 1 moeda a cada 2 HP perdidos; grátis até o nível 10 (pra não travar quem está começando)
+export const CURA_GRATIS_ATE = 10
+export const custoDaCura = (h, falta) => (h.nivel <= CURA_GRATIS_ATE ? 0 : Math.max(1, Math.ceil(falta / 2)))
 
 // Gasta energia (salva depois com guardar). Retorna false se não tem.
 export function gastarEnergia(h, qtd) {
@@ -201,5 +214,6 @@ export function ganharXpHeroi(h, xp) {
     return subiu
 }
 
-export const guardar = (h) => { h.hp_ts = Date.now(); salvarHeroi(h) }
+// Salva o herói. Não mexe no hp_ts: o carregarHeroi já acertou o relógio da vida (zerar aqui jogava fora a sobra)
+export const guardar = (h) => { h.hp_ts ||= Date.now(); salvarHeroi(h) }
 export { sortear, escolher }
