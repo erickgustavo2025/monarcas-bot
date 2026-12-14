@@ -418,7 +418,11 @@ export const equiparNoSlot = (usuario, id, slot) => transacao(() => {
     db.prepare('UPDATE equipamentos SET slot = ? WHERE id = ? AND usuario = ?').run(slot, id, usuario)
 })
 export const desequiparSlot = (usuario, slot) => db.prepare('UPDATE equipamentos SET slot = NULL WHERE usuario = ? AND slot = ?').run(usuario, slot).changes > 0
-export const apagarEquipamento = (id) => db.prepare('DELETE FROM equipamentos WHERE id = ?').run(id).changes > 0
+// as runas que estavam encaixadas nele voltam soltas
+export const apagarEquipamento = (id) => {
+    db.prepare('UPDATE runas SET arma = NULL WHERE arma = ?').run(id)
+    return db.prepare('DELETE FROM equipamentos WHERE id = ?').run(id).changes > 0
+}
 export const salvarEquipamento = (e) => db.prepare('UPDATE equipamentos SET refino = ?, travado = ?, runas = ? WHERE id = ?').run(e.refino ?? 0, e.travado ? 1 : 0, JSON.stringify(e.runas ?? []), e.id)
 export const contarEquipamentos = (usuario) => db.prepare('SELECT COUNT(*) AS n FROM equipamentos WHERE usuario = ?').get(usuario).n
 // Proteção contra azar dos bosses: vitórias seguidas sem Lendário (ou melhor) por herói e boss
@@ -429,6 +433,29 @@ export const salvarPity = (p) => db.prepare('INSERT INTO boss_pity (usuario, bos
 export const descoberta = (chave) => db.prepare('SELECT * FROM descobertas WHERE chave = ?').get(chave)
 export const registrarDescoberta = (chave, usuario) => db.prepare('INSERT OR IGNORE INTO descobertas (chave, usuario, quando) VALUES (?, ?, ?)').run(chave, usuario, Date.now()).changes > 0
 export const fazerTransacao = (fn) => transacao(fn)
+
+// Runas: cada uma tem tipo, raridade e qualidade de nascença. arma = id do equipamento onde está encaixada (ou NULL)
+db.exec(`
+    CREATE TABLE IF NOT EXISTS runas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario TEXT NOT NULL,
+        tipo TEXT NOT NULL,
+        raridade TEXT NOT NULL,
+        q REAL NOT NULL,
+        arma INTEGER,
+        travado INTEGER NOT NULL DEFAULT 0,
+        criado INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS runas_usuario ON runas (usuario);
+`)
+export const criarRuna = (usuario, { tipo, raridade, q }) =>
+    Number(db.prepare('INSERT INTO runas (usuario, tipo, raridade, q, criado) VALUES (?, ?, ?, ?, ?)').run(usuario, tipo, raridade, q, Date.now()).lastInsertRowid)
+export const buscarRuna = (id) => db.prepare('SELECT * FROM runas WHERE id = ?').get(id)
+export const runasDe = (usuario) => db.prepare('SELECT * FROM runas WHERE usuario = ? ORDER BY id DESC').all(usuario)
+export const runasNaArma = (arma) => db.prepare('SELECT * FROM runas WHERE arma = ? ORDER BY id').all(arma)
+export const encaixarRuna = (id, arma) => db.prepare('UPDATE runas SET arma = ? WHERE id = ?').run(arma, id).changes > 0
+export const travarRuna = (id, travado) => db.prepare('UPDATE runas SET travado = ? WHERE id = ?').run(travado ? 1 : 0, id).changes > 0
+export const apagarRuna = (id) => db.prepare('DELETE FROM runas WHERE id = ?').run(id).changes > 0
 
 // ---------- atividade dos membros nos grupos (pra !sider e !ativos) ----------
 db.exec(`
