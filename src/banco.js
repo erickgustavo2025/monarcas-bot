@@ -336,7 +336,8 @@ migrar('herois', {
     tutorial: 'INTEGER NOT NULL DEFAULT 99', // passo do tutorial do Ancião; 99 = concluído (heróis antigos já sabem jogar)
     seq_dias: 'INTEGER NOT NULL DEFAULT 0', // dias seguidos jogando
     seq_ultimo: "TEXT NOT NULL DEFAULT ''", // último dia (AAAA-MM-DD) que contou pra sequência
-    auto_pocao: 'INTEGER NOT NULL DEFAULT 1' // 1 = bebe poção sozinho nas lutas automáticas quando a vida cai
+    auto_pocao: 'INTEGER NOT NULL DEFAULT 1', // 1 = bebe poção sozinho nas lutas automáticas quando a vida cai
+    renascimentos: 'INTEGER NOT NULL DEFAULT 0' // quantas vezes renasceu (volta pro nível 1 com bônus permanentes)
 })
 // Bestiário: quantos de cada monstro o herói já derrotou
 db.exec(`
@@ -365,7 +366,7 @@ export const salvarHeroi = (h) => sqlSalvarHeroi.run(...COLUNAS_HEROI.map((c) =>
 export const topPvp = (limite = 10) =>
     db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario WHERE h.pvp_v + h.pvp_d > 0 ORDER BY rating DESC LIMIT ?').all(limite)
 export const topHerois = (limite = 10) =>
-    db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario ORDER BY nivel DESC, xp DESC LIMIT ?').all(limite)
+    db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario ORDER BY renascimentos DESC, nivel DESC, xp DESC LIMIT ?').all(limite)
 
 // ---------- atividade dos membros nos grupos (pra !sider e !ativos) ----------
 db.exec(`

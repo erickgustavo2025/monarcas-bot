@@ -54,7 +54,7 @@ export function concluirFase(ctx, luta, bat) {
     const r = recompensar(heroi, { xp: rec.xp, moedas: rec.moedas, xpClan: dados.chefe ? 30 : 10 })
     heroi.vitorias++
     if (rec.bau) darItem(ctx.usuarioId, rec.bau, 1)
-    const linhas = [`🏆 *VITÓRIA!*`, `+${r.xp} XP · +${formatarMoedas(r.moedas)}${r.bonus > 1 ? ` _(bônus do clã +${Math.round((r.bonus - 1) * 100)}%)_` : ''}`,
+    const linhas = [`🏆 *VITÓRIA!*`, `+${r.xp} XP · +${formatarMoedas(r.moedas)}${r.bonus > 1 ? ` _(bônus +${Math.round((r.bonus - 1) * 100)}%)_` : ''}`,
         ...(rec.bau ? [`🎁 Ganhou um ${BAUS[rec.bau].emoji} *${BAUS[rec.bau].nome}*! (*!bau*)`] : []),
         ...(r.subiu ? [`🆙 Subiu pro nível *${heroi.nivel}*!`] : [])]
     let capituloFechado = false
