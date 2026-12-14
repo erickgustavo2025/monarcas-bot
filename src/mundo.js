@@ -1,7 +1,8 @@
 // O mapa do RPG: a vila (segura) e as 5 regiões da história, uma por capítulo. Cada região tem os seus monstros
 // pra caçar, um NPC e abre quando o chefe da anterior cai. Os cenários e retratos ficam em src/sprites (lugares/,
 // npcs/); sem o arquivo, o cartão mostra um escudo com "?".
-import { MONSTROS, montarMonstro, motivoSemRenascer } from './rpg.js'
+import { MONSTROS, montarMonstro, motivoSemRenascer, nivelParaRenascer, RENASCER_MAX } from './rpg.js'
+import { semanaAtual } from './torre.js'
 import { CAPITULOS, inimigoDaFase, nivelRecomendado, indiceDaFase } from './historia.js'
 
 // npc: { nome, emoji, retrato, falas }. Na vila são vários (cada serviço tem o seu).
@@ -152,5 +153,11 @@ export function proximoObjetivo(h) {
         : `${prefixo}📜 Capítulo ${h.capitulo} (${cap.titulo}): missão ${h.fase}/5 em ${lugar.nome}`
     // Quem já pode renascer vê isso primeiro (senão ia ficar no Novo Jogo+ sem saber que existe)
     if (h.ciclo && h.usuario && !motivoSemRenascer(h)) return { texto: '✨ O altar do Salão dos Heróis te chama: você pode *renascer*!', lugar: LUGAR.vila, feitas: h.fase - 1, total: 5 }
+    // Depois de zerar, o fim de jogo vem na frente: a torre da semana e quando dá pra renascer
+    if (h.ciclo && h.usuario) {
+        const andar = h.torre_semana === semanaAtual() ? h.torre_andar : 1
+        const renascer = (h.renascimentos ?? 0) < RENASCER_MAX ? ` · ✨ renascer no nível ${nivelParaRenascer(h)}` : ''
+        return { texto: `🗼 Torre: andar ${andar} (recorde ${h.torre_recorde ?? 0})${renascer}`, lugar: LUGAR.castelo, feitas: h.fase - 1, total: 5 }
+    }
     return { texto, lugar, feitas: h.fase - 1, total: 5 }
 }
