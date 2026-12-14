@@ -4,8 +4,8 @@
 import { statsDe, POCOES, escolherPocao } from './rpg.js'
 import { calcularGolpe, efeitosDoGolpe } from './golpe.js'
 
-const DANO_K = 1.6 // multiplicador geral de dano (deixa as lutas com ~5-8 turnos)
-const DEF_K = 0.5 // quanto da defesa do alvo é descontado
+export const DANO_K = 1.6 // multiplicador geral de dano (deixa as lutas com ~5-8 turnos)
+export const DEF_K = 0.5 // quanto da defesa do alvo é descontado
 const MANA_INICIAL = 40
 const MANA_MAX = 100
 const MANA_POR_TURNO = 12
