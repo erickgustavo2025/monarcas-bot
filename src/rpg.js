@@ -165,10 +165,13 @@ export const chefe = (nivel) => {
 
 // Poções: quanto cada uma cura (fração da vida máxima)
 export const POCOES = { pocao: 0.35, pocao_grande: 0.65, pocao_suprema: 1 }
-// Qual poção beber: a menor que enche a vida que falta; se nenhuma enche, a maior que tiver
-export function escolherPocao(estoque, hp, hpMax) {
+// Qual poção beber: a menor que enche a vida que falta; se nenhuma enche, a maior que tiver.
+// barata: a mais barata que tiver (no automático: ele só bebe com a vida baixa, e aí só a suprema "enche" — gastaria
+// as supremas guardadas pro chefe em slime)
+export function escolherPocao(estoque, hp, hpMax, { barata = false } = {}) {
     const tem = Object.keys(POCOES).filter((id) => (estoque[id] ?? 0) > 0).sort((a, b) => POCOES[a] - POCOES[b])
     if (!tem.length) return null
+    if (barata) return tem[0]
     return tem.find((id) => POCOES[id] * hpMax >= hpMax - hp) ?? tem.at(-1)
 }
 // Poções que a pessoa tem na mochila: { pocao: 3, ... }
@@ -199,7 +202,7 @@ export function lutar(h, monstro, { pocoes = {}, limite = 0, rnd = Math.random }
         h.hp -= recebido; sofrido += recebido
         if (h.classe === 'clerigo' && h.hp > 0) h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * 0.06))
         if (h.hp > 0 && h.hp < s.hpMax * 0.3 && bebidas < limite) {
-            const id = escolherPocao(estoque, h.hp, s.hpMax)
+            const id = escolherPocao(estoque, h.hp, s.hpMax, { barata: true })
             if (id) {
                 estoque[id]--; usadas[id] = (usadas[id] ?? 0) + 1; bebidas++
                 h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * POCOES[id]))
