@@ -10,20 +10,22 @@ export const CLASSES = {
     clerigo: { emoji: '✨', hp: 110, atk: 11, def: 7, cresce: { hp: 12.5, atk: 2.15, def: 1.3 }, perk: 'Resistente; Luz Sagrada cura e fere' }
 }
 
-// [id, nome, preço, bônus]
+// [id, nome, preço, bônus, renascimentos que pede (os ★ do fim de jogo)]
 export const ARMAS = [
     ['graveto', 'Graveto', 0, 0], ['espada_ferro', 'Espada de Ferro', 300, 5], ['espada_aco', 'Espada de Aço', 900, 12],
-    ['lamina_rubi', 'Lâmina de Rubi', 2500, 24], ['excalibur', 'Excalibur', 8000, 45]
+    ['lamina_rubi', 'Lâmina de Rubi', 2500, 24], ['excalibur', 'Excalibur', 8000, 45],
+    ['foice_abismo', 'Foice do Abismo', 18000, 70, 1], ['lanca_celestial', 'Lança Celestial', 50000, 100, 3], ['lamina_monarcas', 'Lâmina dos Monarcas', 150000, 140, 5]
 ]
 export const ARMADURAS = [
     ['trapos', 'Trapos', 0, 0], ['couro', 'Armadura de Couro', 250, 4], ['malha', 'Cota de Malha', 800, 9],
-    ['placas', 'Armadura de Placas', 2200, 18], ['dragao', 'Armadura de Dragão', 7500, 34]
+    ['placas', 'Armadura de Placas', 2200, 18], ['dragao', 'Armadura de Dragão', 7500, 34],
+    ['manto_abissal', 'Manto Abissal', 16000, 50, 1], ['armadura_celestial', 'Armadura Celestial', 45000, 72, 3], ['couraca_monarcas', 'Couraça dos Monarcas', 130000, 100, 5]
 ]
 export const acharEquip = (texto) => {
     const t = String(texto ?? '').toLowerCase().replace(/\s+/g, '_')
     for (const [lista, tipo] of [[ARMAS, 'arma'], [ARMADURAS, 'armadura']]) {
         const e = lista.find(([id, nome]) => id === t || nome.toLowerCase().replace(/\s+/g, '_') === t)
-        if (e) return { tipo, id: e[0], nome: e[1], preco: e[2], bonus: e[3] }
+        if (e) return { tipo, id: e[0], nome: e[1], preco: e[2], bonus: e[3], renascer: e[4] ?? 0 }
     }
 }
 
@@ -51,7 +53,7 @@ export const ACESSORIOS = {
 export const descreverAcessorio = (id) => {
     const a = ACESSORIOS[id]
     if (!a) return '—'
-    const b = [a.atk && `+${a.atk * 100}% ⚔️`, a.def && `+${a.def * 100}% 🛡️`, a.hp && `+${a.hp * 100}% ❤️`, a.crit && `+${a.crit * 100}% crítico`].filter(Boolean)
+    const b = [a.atk && `+${Math.round(a.atk * 100)}% ⚔️`, a.def && `+${Math.round(a.def * 100)}% 🛡️`, a.hp && `+${Math.round(a.hp * 100)}% ❤️`, a.crit && `+${Math.round(a.crit * 100)}% crítico`].filter(Boolean)
     return `${RARIDADES[a.raridade]} ${a.nome} (${b.join(', ')})`
 }
 
@@ -80,11 +82,22 @@ export function renascer(h) {
     return h
 }
 
+// Refino na Ferreira: +1 a +10, cada um +10% do bônus da arma/armadura. Custa moedas (pelo preço do item) e Essência
+// Sombria; do +6 em diante pode falhar (perde o que gastou, nunca o item nem o refino que já tinha).
+export const REFINO_MAX = 10
+export const CHANCE_REFINO = [1, 1, 1, 1, 1, 0.8, 0.65, 0.5, 0.35, 0.25] // de +r pra +(r+1)
+export const bonusRefinado = (bonus, refino = 0) => Math.round(bonus * (1 + 0.1 * (refino ?? 0)))
+export const custoDoRefino = (preco, refino = 0) => ({ moedas: Math.max(300, Math.round(preco * 0.12 * (refino + 1))), essencias: refino + 1, chance: CHANCE_REFINO[refino] ?? 0 })
+// Essência Sombria: cai caçando do nível 20 em diante (15%) e no fim da masmorra
+export const ESSENCIA = 'essencia'
+export const CHANCE_ESSENCIA = 0.15
+export const NIVEL_ESSENCIA = 20
+
 export function statsDe(h) {
     const c = CLASSES[h.classe]
     const n = h.nivel - 1
-    const arma = ARMAS.find((a) => a[0] === h.arma)?.[3] ?? 0
-    const arm = ARMADURAS.find((a) => a[0] === h.armadura)?.[3] ?? 0
+    const arma = bonusRefinado(ARMAS.find((a) => a[0] === h.arma)?.[3] ?? 0, h.refino_arma)
+    const arm = bonusRefinado(ARMADURAS.find((a) => a[0] === h.armadura)?.[3] ?? 0, h.refino_armadura)
     const ac = ACESSORIOS[h.acessorio] ?? {}
     const r = 1 + BONUS_RENASCER.atributos * (h.renascimentos ?? 0)
     return {

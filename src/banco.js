@@ -337,7 +337,9 @@ migrar('herois', {
     seq_dias: 'INTEGER NOT NULL DEFAULT 0', // dias seguidos jogando
     seq_ultimo: "TEXT NOT NULL DEFAULT ''", // último dia (AAAA-MM-DD) que contou pra sequência
     auto_pocao: 'INTEGER NOT NULL DEFAULT 1', // 1 = bebe poção sozinho nas lutas automáticas quando a vida cai
-    renascimentos: 'INTEGER NOT NULL DEFAULT 0' // quantas vezes renasceu (volta pro nível 1 com bônus permanentes)
+    renascimentos: 'INTEGER NOT NULL DEFAULT 0', // quantas vezes renasceu (volta pro nível 1 com bônus permanentes)
+    refino_arma: 'INTEGER NOT NULL DEFAULT 0', // +0..+10 (Ferreira; volta a 0 ao trocar de arma)
+    refino_armadura: 'INTEGER NOT NULL DEFAULT 0'
 })
 // Bestiário: quantos de cada monstro o herói já derrotou
 db.exec(`
