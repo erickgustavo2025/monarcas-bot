@@ -339,7 +339,10 @@ migrar('herois', {
     auto_pocao: 'INTEGER NOT NULL DEFAULT 1', // 1 = bebe poção sozinho nas lutas automáticas quando a vida cai
     renascimentos: 'INTEGER NOT NULL DEFAULT 0', // quantas vezes renasceu (volta pro nível 1 com bônus permanentes)
     refino_arma: 'INTEGER NOT NULL DEFAULT 0', // +0..+10 (Ferreira; volta a 0 ao trocar de arma)
-    refino_armadura: 'INTEGER NOT NULL DEFAULT 0'
+    refino_armadura: 'INTEGER NOT NULL DEFAULT 0',
+    torre_andar: 'INTEGER NOT NULL DEFAULT 1', // Torre Infinita: andar a enfrentar nesta semana
+    torre_recorde: 'INTEGER NOT NULL DEFAULT 0', // maior andar vencido em qualquer semana
+    torre_semana: "TEXT NOT NULL DEFAULT ''" // segunda-feira (AAAA-MM-DD) da temporada do torre_andar
 })
 // Bestiário: quantos de cada monstro o herói já derrotou
 db.exec(`
