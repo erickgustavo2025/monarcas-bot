@@ -3,6 +3,7 @@ import { buscarHeroi, salvarHeroi, clanDe, xpProClan, mudarMoedas, quantidadeDoI
 import { sortear, escolher } from './util.js'
 import { ARMAS, ARMADURAS, ACESSORIOS, BASES, EMOJI_RARIDADE, ATRIBUTOS, TETO, atributosDoItem, somarEquipamento, textoCurto } from './loot.js'
 import { calcularGolpe, efeitosDoGolpe, CRIT_DANO_BASE } from './golpe.js'
+import { prepararArsenal } from './arsenal.js'
 
 export const CLASSES = {
     guerreiro: { emoji: '🛡️', hp: 120, atk: 12, def: 8, cresce: { hp: 14, atk: 2.3, def: 1.5 }, perk: 'Muita vida e defesa; Golpe Brutal atordoa' },
@@ -143,6 +144,9 @@ export function carregarHeroi(usuario) {
         h.energia = Math.min(max, h.energia + ganhos)
         h.energia_ts = h.energia >= max ? agora : h.energia_ts + ganhos * ENERGIA_MS
     }
+    prepararArsenal(h)
+    // com as peças carregadas a vida máxima pode ser outra
+    h.hp = Math.min(h.hp, statsDe(h).hpMax)
     return h
 }
 
