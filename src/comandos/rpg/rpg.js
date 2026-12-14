@@ -119,11 +119,12 @@ async function cacarAqui(ctx, h) {
     const recompensa = r.venceu ? `+${r.xp} XP · +${r.moedas} moedas` : `-${r.perda} moedas`
     const imagem = await cartaoResultado({
         cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: r.venceu ? h.hp : 0 }, monstro: { nome: r.monstro.nome, emoji: r.monstro.emoji, hp: r.hpMonstro, hpMax: r.monstro.hp, nivel: r.monstro.nivel },
-        venceu: r.venceu, recompensa, drop: r.drop ? { sprite: `itens/${r.drop}`, nome: BAUS[r.drop].nome } : null, novo: r.novo, subiu: h.nivel > nivelAntes ? h.nivel : 0
+        venceu: r.venceu, recompensa, drop: r.drop ? { sprite: `itens/${r.drop}`, nome: BAUS[r.drop].nome } : r.essencia ? { sprite: 'itens/essencia', nome: 'Essência Sombria' } : null, novo: r.novo, subiu: h.nivel > nivelAntes ? h.nivel : 0
     })
     const texto = r.venceu
         ? [`⚔️ Você derrotou *${r.monstro.nome}*!`, `+${r.xp} XP · +${formatarMoedas(r.moedas)}`,
             ...(r.novo ? [`📖 Novo no bestiário: *${r.monstro.nome}*!`] : []), ...(r.drop ? [`🎁 Caiu um ${BAUS[r.drop].emoji} *${BAUS[r.drop].nome}*!`] : []),
+            ...(r.essencia ? ['🌑 Caiu uma *Essência Sombria*! (refino na Ferreira)'] : []),
             ...(r.pocoes ? ['🧪 Você bebeu uma poção no meio da luta.'] : []),
             `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`]
         : [`💀 *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, ...(r.pocoes ? ['🧪 Nem a poção que você bebeu segurou.'] : []), '_Cure-se na vila antes de voltar._']
@@ -152,7 +153,7 @@ async function cacarCinco(ctx, h) {
     const recompensa = `${r.vitorias}/${r.lutas.length} vitórias · +${r.xp} XP · +${r.moedas} moedas`
     const imagem = await cartaoResultado({
         cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: perdeu ? 0 : h.hp }, monstro: { nome: ultima.monstro.nome, hp: ultima.hpMonstro, hpMax: ultima.monstro.hp, nivel: ultima.monstro.nivel },
-        venceu: !perdeu, recompensa, drop: r.drops.length ? { sprite: `itens/${r.drops[0]}`, nome: r.drops.length > 1 ? `${r.drops.length} baús` : BAUS[r.drops[0]].nome } : null,
+        venceu: !perdeu, recompensa, drop: r.drops.length ? { sprite: `itens/${r.drops[0]}`, nome: r.drops.length > 1 ? `${r.drops.length} baús` : BAUS[r.drops[0]].nome } : r.essencias ? { sprite: 'itens/essencia', nome: r.essencias > 1 ? `${r.essencias} essências` : 'Essência Sombria' } : null,
         novo: r.novos.length > 0, subiu: h.nivel > nivelAntes ? h.nivel : 0
     })
     const motivo = { derrota: `💀 *${ultima.monstro.nome}* te derrubou${r.perda ? ` (-${formatarMoedas(r.perda)})` : ''}.`, ferido: '🩹 Parou: sua vida ficou baixa.', energia: '⚡ Parou: a energia acabou.' }[r.parou]
@@ -162,6 +163,7 @@ async function cacarCinco(ctx, h) {
         `+${r.xp} XP · +${formatarMoedas(r.moedas)}`,
         ...(r.novos.length ? [`📖 Novo no bestiário: ${r.novos.map((n) => `*${n}*`).join(', ')}`] : []),
         ...r.drops.map((d) => `🎁 Caiu um ${BAUS[d].emoji} *${BAUS[d].nome}*!`),
+        ...(r.essencias ? [`🌑 ${r.essencias > 1 ? `${r.essencias} *Essências Sombrias*` : 'Uma *Essência Sombria*'} pro refino!`] : []),
         ...(r.pocoes ? [`🧪 Bebeu ${r.pocoes} ${r.pocoes === 1 ? 'poção' : 'poções'}.`] : []),
         ...(motivo ? [motivo] : []),
         `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`
@@ -249,6 +251,7 @@ async function equipamento(ctx, h) {
     return ctx.responderComBotoes(texto, [
         { id: `${p}lojarpg`, texto: '⚒️ Melhorar na Ferreira' },
         temAcessorio ? { id: `${p}desequipar acessorio`, texto: '💍 Tirar o acessório' } : { id: `${p}mochila`, texto: '🎒 Mochila' },
+        { id: `${p}refinar`, texto: '🔨 Refinar' },
         { id: `${p}rpg pocoes ${h.auto_pocao ? 'off' : 'on'}`, texto: h.auto_pocao ? '🚫 Poção auto: desligar' : '🧪 Poção auto: ligar' },
         { id: `${p}rpg`, texto: '↩️ Voltar' }
     ], { imagem })

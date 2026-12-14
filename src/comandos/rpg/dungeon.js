@@ -1,4 +1,5 @@
-import { carregarHeroi, statsDe, monstroPara, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, chefe, gastarEnergia, recompensar } from '../../rpg.js'
+import { carregarHeroi, statsDe, monstroPara, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, chefe, gastarEnergia, recompensar, ESSENCIA, NIVEL_ESSENCIA } from '../../rpg.js'
+import { darItem } from '../../banco.js'
 import { formatarMoedas } from '../../util.js'
 
 export default {
@@ -33,9 +34,12 @@ export default {
         let subiu = 0
         if (chegou > 0) { const g = recompensar(h, { xp, moedas: Math.round(moedas / 2), xpClan: 5 * chegou }); subiu = g.subiu; xp = g.xp; moedas = g.moedas; h.vitorias++ } else h.derrotas++
         if (!zerou) { h.hp = Math.max(1, h.hp); h.derrotas += chegou > 0 ? 1 : 0 }
+        // quem zera do nível 20 em diante leva 1 ou 2 Essências Sombrias (refino)
+        const essencias = zerou && h.nivel >= NIVEL_ESSENCIA ? 1 + (Math.random() < 0.5 ? 1 : 0) : 0
+        if (essencias) darItem(ctx.usuarioId, ESSENCIA, essencias)
         guardar(h)
         const p = ctx.config.prefixo
-        await ctx.responderComBotoes(`🏰 *MASMORRA*\n\n${linhas.join('\n')}\n\n${zerou ? '👑 *Você zerou a masmorra!*' : `😵 Você caiu no monstro ${chegou + 1}.`}\n+${xp} XP · +${formatarMoedas(moedas)}${bebidas ? `\n🧪 Bebeu ${bebidas} ${bebidas === 1 ? 'poção' : 'poções'}` : ''}${subiu ? `\n🆙 Nível ${h.nivel}!` : ''}\n❤️ HP: ${Math.max(1, h.hp)}/${statsDe(h).hpMax}`,
+        await ctx.responderComBotoes(`🏰 *MASMORRA*\n\n${linhas.join('\n')}\n\n${zerou ? '👑 *Você zerou a masmorra!*' : `😵 Você caiu no monstro ${chegou + 1}.`}\n+${xp} XP · +${formatarMoedas(moedas)}${essencias ? `\n🌑 +${essencias} Essência${essencias > 1 ? 's' : ''} Sombria${essencias > 1 ? 's' : ''}` : ''}${bebidas ? `\n🧪 Bebeu ${bebidas} ${bebidas === 1 ? 'poção' : 'poções'}` : ''}${subiu ? `\n🆙 Nível ${h.nivel}!` : ''}\n❤️ HP: ${Math.max(1, h.hp)}/${statsDe(h).hpMax}`,
             [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}energia`, texto: '⚡ Energia' }, { id: `${p}rpgperfil`, texto: '🧙 Meu herói' }])
     }
 }
