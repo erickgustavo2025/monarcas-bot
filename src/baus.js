@@ -18,17 +18,32 @@ function sortearRaridade(tabela) {
 
 // Abre um baú do inventário. Retorna as linhas do que saiu, ou null se a pessoa não tem esse baú.
 export function abrirBau(usuario, tipo) {
+    return abrirVarios(usuario, tipo, 1)?.linhas ?? null
+}
+
+// Abre até `qtd` baús do tipo. Devolve { abertos, moedas, pocoes, acessorios: [id], linhas } ou null se não tinha nenhum.
+const ORDEM_RARIDADE = ['comum', 'raro', 'epico', 'lendario']
+// O melhor acessório primeiro (é o que vai no cartão)
+export const ordenarPorRaridade = (ids) => ids.sort((a, b) => ORDEM_RARIDADE.indexOf(ACESSORIOS[b].raridade) - ORDEM_RARIDADE.indexOf(ACESSORIOS[a].raridade))
+export function abrirVarios(usuario, tipo, qtd = 1) {
     const b = BAUS[tipo]
-    if (!b || !tirarItem(usuario, tipo, 1)) return null
-    const moedas = sortear(...b.moedas)
-    mudarMoedas(usuario, moedas)
-    darItem(usuario, 'pocao', b.pocoes)
-    const linhas = [`💰 ${moedas.toLocaleString('pt-BR')} moedas`, `🧪 ${b.pocoes} ${b.pocoes === 1 ? 'poção' : 'poções'}`]
-    if (Math.random() < b.chance) {
-        const raridade = sortearRaridade(b.raridades)
-        const id = escolher(Object.keys(ACESSORIOS).filter((a) => ACESSORIOS[a].raridade === raridade))
-        darItem(usuario, id, 1)
-        linhas.push(`✨ ${descreverAcessorio(id)}  _(equipe com !equipar ${id})_`)
+    if (!b) return null
+    const r = { abertos: 0, moedas: 0, pocoes: 0, acessorios: [] }
+    for (let i = 0; i < qtd && tirarItem(usuario, tipo, 1); i++) {
+        r.abertos++
+        r.moedas += sortear(...b.moedas)
+        r.pocoes += b.pocoes
+        if (Math.random() < b.chance) {
+            const raridade = sortearRaridade(b.raridades)
+            r.acessorios.push(escolher(Object.keys(ACESSORIOS).filter((a) => ACESSORIOS[a].raridade === raridade)))
+        }
     }
-    return linhas
+    if (!r.abertos) return null
+    mudarMoedas(usuario, r.moedas)
+    darItem(usuario, 'pocao', r.pocoes)
+    for (const id of r.acessorios) darItem(usuario, id, 1)
+    ordenarPorRaridade(r.acessorios)
+    r.linhas = [`💰 ${r.moedas.toLocaleString('pt-BR')} moedas`, `🧪 ${r.pocoes} ${r.pocoes === 1 ? 'poção' : 'poções'}`,
+        ...r.acessorios.map((id) => `✨ ${descreverAcessorio(id)}  _(equipe com !equipar ${id})_`)]
+    return r
 }
