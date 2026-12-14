@@ -1,6 +1,6 @@
 // Regras do RPG novo (!rpg) que não dependem do chat: sequência de dias, caçar numa região, dados dos cartões
 // (lugar, mapa, jornada, rankings) e o que melhorou ao subir de nível.
-import { statsDe, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, energiaMax, ENERGIA_MS, MONSTROS, BOSS } from './rpg.js'
+import { statsDe, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, energiaMax, ENERGIA_MS, MONSTROS, BOSS, ESSENCIA, CHANCE_ESSENCIA, NIVEL_ESSENCIA } from './rpg.js'
 import { LUGARES, lugarDoHeroi, estaAberto, proximoObjetivo, monstroDoLugar } from './mundo.js'
 import { mudarMoedas, buscarUsuario, darItem, registrarAbate, bestiarioDe, topPvp, topHerois } from './banco.js'
 import { hoje } from './missoes.js'
@@ -23,7 +23,7 @@ export function contarDia(h, dia = hoje()) {
 
 // ---- caçar na região onde o herói está ----
 // Luta automática contra um monstro da região (gasta 1 de energia). Devolve null se não há energia, ou o resultado:
-// { monstro, venceu, hpMonstro, xp, moedas, perda, subiu, novo (primeiro desse tipo), drop (id do baú), pocoes (quantas bebeu) }
+// { monstro, venceu, hpMonstro, xp, moedas, perda, subiu, novo (primeiro desse tipo), drop (id do baú), essencia (0/1), pocoes (quantas bebeu) }
 // facil: monstro pela metade (a primeira caçada do tutorial)
 export const CHANCE_DROP = 0.08
 export function cacar(h, lugar, { rnd = Math.random, facil = false } = {}) {
@@ -32,13 +32,14 @@ export function cacar(h, lugar, { rnd = Math.random, facil = false } = {}) {
     if (facil) { monstro.hp = Math.ceil(monstro.hp / 2); monstro.atk = Math.ceil(monstro.atk / 2) }
     const r = lutar(h, monstro, { pocoes: pocoesDaLuta(h), limite: 1, rnd })
     gastarPocoes(h.usuario, r.pocoesUsadas)
-    const res = { monstro, venceu: r.venceu, hpMonstro: Math.max(0, monstro.hp - r.danoCausado), xp: 0, moedas: 0, perda: 0, subiu: 0, novo: false, drop: null, pocoes: somarPocoes(r.pocoesUsadas) }
+    const res = { monstro, venceu: r.venceu, hpMonstro: Math.max(0, monstro.hp - r.danoCausado), xp: 0, moedas: 0, perda: 0, subiu: 0, novo: false, drop: null, essencia: 0, pocoes: somarPocoes(r.pocoesUsadas) }
     if (r.venceu) {
         h.vitorias++
         const g = recompensar(h, { xp: monstro.xp, moedas: Math.round(monstro.moedas / 2), xpClan: 5 })
         Object.assign(res, { xp: g.xp, moedas: g.moedas, subiu: g.subiu })
         res.novo = registrarAbate(h.usuario, monstro.nome)
         if (rnd() < CHANCE_DROP) { res.drop = 'bau_comum'; darItem(h.usuario, 'bau_comum', 1) }
+        if (h.nivel >= NIVEL_ESSENCIA && rnd() < CHANCE_ESSENCIA) { res.essencia = 1; darItem(h.usuario, ESSENCIA, 1) }
     } else {
         h.derrotas++
         h.hp = 1
@@ -53,13 +54,13 @@ export function cacar(h, lugar, { rnd = Math.random, facil = false } = {}) {
 // 25% ou se a energia acabar. Devolve { lutas: [resultado do cacar], parou: 'derrota'|'ferido'|'energia'|null, xp, moedas,
 // perda, drops: [id], novos: [nome], pocoes, vitorias }
 export function cacarEmLote(h, lugar, n = 5, opcoes = {}) {
-    const soma = { lutas: [], parou: null, xp: 0, moedas: 0, perda: 0, drops: [], novos: [], pocoes: 0, vitorias: 0 }
+    const soma = { lutas: [], parou: null, xp: 0, moedas: 0, perda: 0, drops: [], novos: [], pocoes: 0, vitorias: 0, essencias: 0 }
     for (let i = 0; i < n; i++) {
         if (h.hp < statsDe(h).hpMax * 0.25) { soma.parou = 'ferido'; break }
         const r = cacar(h, lugar, opcoes)
         if (!r) { soma.parou = 'energia'; break }
         soma.lutas.push(r)
-        soma.xp += r.xp; soma.moedas += r.moedas; soma.perda += r.perda; soma.pocoes += r.pocoes
+        soma.xp += r.xp; soma.moedas += r.moedas; soma.perda += r.perda; soma.pocoes += r.pocoes; soma.essencias += r.essencia
         if (r.drop) soma.drops.push(r.drop)
         if (r.novo) soma.novos.push(r.monstro.nome)
         if (!r.venceu) { soma.parou = 'derrota'; break }
