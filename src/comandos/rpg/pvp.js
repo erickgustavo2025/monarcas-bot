@@ -1,4 +1,4 @@
-import { carregarHeroi, guardar, recompensar, pocoesDe } from '../../rpg.js'
+import { carregarHeroi, guardar, recompensar, estoquePocoes } from '../../rpg.js'
 import { combatenteDoHeroi, novaBatalha } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
 import { criarPedido, temPedido, botoesDoPedido } from '../../pedidos.js'
@@ -59,8 +59,8 @@ export default {
                     if (!mudarMoedas(alvo.usuarioId, -aposta)) { mudarMoedas(meuId, aposta); return c.responder(`💸 Você precisa de ${formatarMoedas(aposta)} pra aceitar.`) }
                 }
                 const h1 = carregarHeroi(meuId); const h2 = carregarHeroi(alvo.usuarioId)
-                const a = combatenteDoHeroi(h1, { nome: meuNome, jid: meuJid, usuarioId: meuId, pocoes: pocoesDe(meuId), limitePocoes: 2, hpCheio: true, pvp: true })
-                const b = combatenteDoHeroi(h2, { nome: c.nome, jid: alvo.jid, usuarioId: alvo.usuarioId, pocoes: pocoesDe(alvo.usuarioId), limitePocoes: 2, hpCheio: true, pvp: true })
+                const a = combatenteDoHeroi(h1, { nome: meuNome, jid: meuJid, usuarioId: meuId, pocoes: estoquePocoes(meuId), limitePocoes: 2, hpCheio: true, pvp: true })
+                const b = combatenteDoHeroi(h2, { nome: c.nome, jid: alvo.jid, usuarioId: alvo.usuarioId, pocoes: estoquePocoes(alvo.usuarioId), limitePocoes: 2, hpCheio: true, pvp: true })
                 await iniciarLuta({
                     bat: novaBatalha(a, b), jid: c.jid, enviar: c.enviar, enviarComBotoes: c.enviarComBotoes,
                     titulo: `🤺 *PvP*: ${a.nome} (nv ${h1.nivel}) x ${b.nome} (nv ${h2.nivel})${aposta ? ` — valendo ${formatarMoedas(aposta * 2)}` : ''}`,

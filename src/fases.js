@@ -1,7 +1,7 @@
 // Fases da história (os 5 capítulos de src/historia.js): preparar, montar a luta e dar a recompensa no fim.
 // Usado pelo !historia e pelas missões do !rpg (lá a luta é automática, a não ser no chefe).
 import { CAPITULOS, PROLOGO, inimigoDaFase, recompensaDaFase } from './historia.js'
-import { carregarHeroi, statsDe, gastarEnergia, guardar, recompensar, pocoesDe, tempoProximaEnergia } from './rpg.js'
+import { carregarHeroi, statsDe, gastarEnergia, guardar, recompensar, estoquePocoes, pocoesDaLuta, tempoProximaEnergia } from './rpg.js'
 import { combatenteDoHeroi, combatenteInimigo, novaBatalha } from './combate.js'
 import { sessaoDe } from './turnos.js'
 import { darItem } from './banco.js'
@@ -26,7 +26,7 @@ export function montarFase(ctx, h, { auto = false } = {}) {
     const cap = CAPITULOS[capitulo - 1]
     const [, , texto] = cap.fases[fase - 1]
     const dados = inimigoDaFase(capitulo, fase, ciclo)
-    const eu = combatenteDoHeroi(h, { nome: ctx.nome, jid: ctx.m.key.participant || ctx.jid, usuarioId: ctx.usuarioId, pocoes: pocoesDe(ctx.usuarioId) })
+    const eu = combatenteDoHeroi(h, { nome: ctx.nome, jid: ctx.m.key.participant || ctx.jid, usuarioId: ctx.usuarioId, pocoes: auto ? pocoesDaLuta(h) : estoquePocoes(ctx.usuarioId) }) // no automático, respeita o !rpg pocoes off
     eu.auto = auto
     const bat = novaBatalha(eu, combatenteInimigo(dados), { primeiro: 0 })
     const introducao = [

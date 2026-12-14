@@ -1,7 +1,7 @@
 // Motor de combate por turnos. Serve pro PvP e pro modo história.
 // Cada lado é um "combatente". Na sua vez ele escolhe: atacar, defender, habilidade ou poção.
 // No modo automático (ou pros inimigos) a IA escolhe por ele.
-import { statsDe } from './rpg.js'
+import { statsDe, POCOES, escolherPocao } from './rpg.js'
 
 const DANO_K = 1.6 // multiplicador geral de dano (deixa as lutas com ~5-8 turnos)
 const DEF_K = 0.5 // quanto da defesa do alvo é descontado
@@ -10,7 +10,6 @@ const MANA_INICIAL = 40
 const MANA_MAX = 100
 const MANA_POR_TURNO = 12
 const MANA_DEFENDENDO = 20
-const CURA_POCAO = 0.35
 
 export const HABILIDADES = {
     guerreiro: { nome: 'Golpe Brutal', emoji: '🪓', custo: 35, mult: 2.0, atordoar: 0.35, desc: '200% de dano, 35% de chance de atordoar' },
@@ -29,14 +28,18 @@ const barra = (atual, max, n = 10) => {
 // No PvP a vida é multiplicada conforme o nível: sem isso, em nível alto quem ataca primeiro mata em 1 golpe.
 export const multiplicadorPvp = (nivel) => 1.3 + 0.03 * nivel
 
+// pocoes: estoque da mochila ({ pocao: 2, pocao_grande: 1 }); um número conta como poções comuns.
+// Na luta, pocoes é quantas ainda pode beber (o limite vale pra todas juntas); estoque, quais tem.
 export function combatenteDoHeroi(h, { nome, jid, usuarioId, pocoes = 0, limitePocoes = 3, hpCheio = false, pvp = false }) {
+    const estoque = typeof pocoes === 'number' ? { pocao: pocoes } : { ...pocoes }
+    const total = Object.values(estoque).reduce((a, b) => a + b, 0)
     const s = statsDe(h)
     if (pvp) s.hpMax = Math.round(s.hpMax * multiplicadorPvp(h.nivel))
     return {
         nome, jid, usuarioId, classe: h.classe, nivel: h.nivel, humano: true, auto: false, afk: 0,
         hpMax: s.hpMax, hp: hpCheio ? s.hpMax : Math.min(h.hp, s.hpMax), atk: s.atk, def: s.def, crit: s.crit,
         mana: MANA_INICIAL, defendendo: false, atordoado: false,
-        pocoes: Math.min(pocoes, limitePocoes), pocoesUsadas: 0,
+        pocoes: Math.min(total, limitePocoes), estoque, pocoesUsadas: 0, usadasPorTipo: {},
         habilidade: HABILIDADES[h.classe],
         regen: h.classe === 'clerigo' ? 0.03 : 0 // passiva do clérigo
     }
@@ -47,7 +50,7 @@ export function combatenteInimigo(i) {
     return {
         nome: i.nome, humano: false, auto: true, afk: 0,
         hpMax: i.hp, hp: i.hp, atk: i.atk, def: i.def, crit: i.crit ?? 0.06,
-        mana: MANA_INICIAL, defendendo: false, atordoado: false, pocoes: 0, pocoesUsadas: 0,
+        mana: MANA_INICIAL, defendendo: false, atordoado: false, pocoes: 0, estoque: {}, pocoesUsadas: 0, usadasPorTipo: {},
         habilidade: i.habilidade
     }
 }
@@ -100,11 +103,14 @@ export function executarAcao(bat, acao) {
         ator.defendendo = true
         ator.mana = Math.min(MANA_MAX, ator.mana + MANA_DEFENDENDO)
         linhas.push(`🛡️ ${ator.nome} se defende (dano recebido -50%, +${MANA_DEFENDENDO} mana)`)
-    } else if (acao === 'pocao' && ator.pocoes > 0) {
-        const cura = Math.round(ator.hpMax * CURA_POCAO)
-        ator.hp = Math.min(ator.hpMax, ator.hp + cura)
-        ator.pocoes--; ator.pocoesUsadas++
-        linhas.push(`🧪 ${ator.nome} bebe uma poção e recupera *${cura}* de vida`)
+    } else if (acao === 'pocao' && ator.pocoes > 0 && escolherPocao(ator.estoque, ator.hp, ator.hpMax)) {
+        // a menor poção que enche a vida que falta (ou a maior que tiver)
+        const id = escolherPocao(ator.estoque, ator.hp, ator.hpMax)
+        const cura = Math.min(ator.hpMax - ator.hp, Math.round(ator.hpMax * POCOES[id]))
+        ator.hp += cura
+        ator.pocoes--; ator.pocoesUsadas++; ator.estoque[id]--
+        ator.usadasPorTipo[id] = (ator.usadasPorTipo[id] ?? 0) + 1
+        linhas.push(`🧪 ${ator.nome} bebe uma ${{ pocao: 'poção', pocao_grande: 'poção grande', pocao_suprema: 'poção suprema' }[id]} e recupera *${cura}* de vida`)
     } else if (acao === 'habilidade' && ator.habilidade && ator.mana >= ator.habilidade.custo) {
         const h = ator.habilidade
         ator.mana -= h.custo

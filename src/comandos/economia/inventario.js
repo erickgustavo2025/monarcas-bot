@@ -9,7 +9,7 @@ function botoesDoItem(info, qtd, p) {
     const vender = info.venda ? [{ id: `${p}vender ${info.id} 1`, texto: `💰 Vender (${formatarMoedas(info.venda)})` }] : []
     if (info.tipo === 'bau') return [{ id: `${p}bau ${info.raridade}`, texto: '🎁 Abrir' }, ...(qtd > 1 ? [{ id: `${p}bau ${info.raridade} todos`, texto: `🎁 Abrir todos (${qtd})` }] : [])]
     if (info.tipo === 'acessorio') return [{ id: `${p}equipar ${info.id}`, texto: '💍 Equipar' }, ...vender]
-    if (info.id === 'energetico') return [{ id: `${p}usar energetico`, texto: '⚡ Usar' }, ...vender]
+    if (['energetico', 'elixir', 'pocao', 'pocao_grande', 'pocao_suprema'].includes(info.id)) return [{ id: `${p}usar ${info.id}`, texto: info.id.startsWith('pocao') ? '🧪 Beber' : '⚡ Usar' }, ...vender]
     return [...vender, ...(qtd > 1 && info.venda ? [{ id: `${p}vender ${info.id} ${qtd}`, texto: `💰 Vender todos (${qtd})` }] : [])]
 }
 

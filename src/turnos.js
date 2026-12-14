@@ -1,7 +1,7 @@
 // Lutas por turnos acontecendo no chat (PvP e história). Guarda quem está lutando, de quem é a vez
 // e o relógio de cada jogada. Quem demora joga no automático.
 import { executarAcao, escolherAcaoIA, painel, validarAcao, AJUDA_ACOES } from './combate.js'
-import { tirarItem } from './banco.js'
+import { gastarPocoes } from './rpg.js'
 import { textoMencao } from './grupo.js'
 import { config } from './config.js'
 
@@ -24,7 +24,7 @@ function encerrar(s) {
     for (const lado of s.bat.lados) {
         if (!lado.humano) continue
         if (sessoes.get(lado.usuarioId) === s) sessoes.delete(lado.usuarioId)
-        if (lado.pocoesUsadas) tirarItem(lado.usuarioId, 'pocao', lado.pocoesUsadas)
+        gastarPocoes(lado.usuarioId, lado.usadasPorTipo)
     }
 }
 
