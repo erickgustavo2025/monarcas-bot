@@ -3,6 +3,7 @@
 // No modo automático (ou pros inimigos) a IA escolhe por ele.
 import { statsDe, POCOES, escolherPocao } from './rpg.js'
 import { calcularGolpe, efeitosDoGolpe, segundaChance } from './golpe.js'
+import { atacarComRunas } from './runas.js'
 
 export const DANO_K = 1.6 // multiplicador geral de dano (deixa as lutas com ~5-8 turnos)
 export const DEF_K = 0.5 // quanto da defesa do alvo é descontado
@@ -39,6 +40,7 @@ export function combatenteDoHeroi(h, { nome, jid, usuarioId, pocoes = 0, limiteP
         nome, jid, usuarioId, classe: h.classe, nivel: h.nivel, humano: true, auto: false, afk: 0,
         hpMax: s.hpMax, hp: hpCheio ? s.hpMax : Math.min(h.hp, s.hpMax), atk: s.atk, def: s.def, crit: s.crit,
         critDano: s.critDano, perfuracao: s.perfuracao, roubo: s.roubo, esquiva: s.esquiva, bonusHabilidade: s.habilidade, efeito: s.efeito,
+        runas: s.runas, K: DANO_K, furia: 0,
         mana: MANA_INICIAL, defendendo: false, atordoado: false,
         pocoes: Math.min(total, limitePocoes), estoque, pocoesUsadas: 0, usadasPorTipo: {},
         // Arquimago: habilidade mais barata
@@ -57,10 +59,10 @@ export function combatenteInimigo(i) {
     }
 }
 
-function golpe(ator, alvo, mult, { ignorarDef = false, critico = false } = {}) {
+function golpe(ator, alvo, mult, { ignorarDef = false, critico = false, perfuracaoExtra = 0, defK = 1 } = {}) {
     const primeiro = !ator.golpesDados
     ator.golpesDados = (ator.golpesDados ?? 0) + 1
-    const r = calcularGolpe(ator, alvo, { mult, K: DANO_K, variacao: [0.85, 1.15], defK: DEF_K, ignorarDef, critico, primeiro })
+    const r = calcularGolpe(ator, alvo, { mult, K: DANO_K, variacao: [0.85, 1.15], defK: DEF_K * defK, ignorarDef, critico, primeiro, perfuracaoExtra })
     if (r.esquivou) {
         // Teia Sombria: quem esquivou contra-ataca
         if (alvo.efeito?.contra && alvo.hp > 0) {
@@ -158,6 +160,16 @@ export function executarAcao(bat, acao) {
                 linhas.push(`💫 ${alvo.nome} ficou atordoado!`)
             }
         }
+    } else if (ator.runas?.length) {
+        // com runas: cada uma pode trocar o ataque ou somar algo
+        const a = atacarComRunas(ator, alvo, {
+            bater: (m, o) => golpe(ator, alvo, m, o),
+            ferir: (d) => { alvo.hp = Math.max(0, alvo.hp - d); segundaChance(alvo, alvo.hpMax) },
+            curar: (c) => { ator.hp = Math.min(ator.hpMax, ator.hp + c) },
+            congelar: () => { if (alvo.hp > 0) alvo.atordoado = true },
+            textoGolpe
+        })
+        for (const l of a.linhas) linhas.push(l ?? `⚔️ ${ator.nome} ataca: ${textoGolpe(a.resultados[0])}${alvo.defendendo ? ' (defendeu)' : ''}`)
     } else {
         const r = golpe(ator, alvo, 1)
         linhas.push(`⚔️ ${ator.nome} ataca: ${textoGolpe(r)}${alvo.defendendo ? ' (defendeu)' : ''}`)
