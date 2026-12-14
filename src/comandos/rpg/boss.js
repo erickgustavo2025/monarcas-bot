@@ -10,13 +10,15 @@ import { spriteDoMonstro } from '../../cartoes.js'
 import { formatarMoedas } from '../../util.js'
 
 const p_ = (ctx) => ctx.config.prefixo
+// "nível 42 e ★1"
+const requisito = (b) => `nível ${b.nivel - NIVEL_ANTES}${b.renascer ? ` e ★${b.renascer}` : ''}`
 
 async function cartaoDoBoss(h, id) {
     const b = BOSSES[id]
     const lugar = LUGAR[b.regiao] ?? LUGAR.castelo
     return cartaoBoss({
         nome: b.nome, nivel: b.nivel, sprite: spriteDoMonstro(b.nome), cenario: lugar.cenario, cor: lugar.cor, tabela: tabelaDeDrop(id),
-        sets: setsDoBoss(id).map((s) => s.nome), faltam: faltamProGarantido(h.usuario, id), liberado: bossLiberado(h, id), precisa: `A partir do nível ${b.nivel - NIVEL_ANTES}`
+        sets: setsDoBoss(id).map((s) => s.nome), faltam: faltamProGarantido(h.usuario, id), liberado: bossLiberado(h, id), precisa: `Pede ${requisito(b)}`
     })
 }
 
@@ -40,7 +42,7 @@ async function ficha(ctx, h, id) {
     const botoes = liberado
         ? [{ id: `${p}boss ${id} lutar`, texto: `⚔️ Enfrentar (${ENERGIA_BOSS}⚡)` }, { id: `${p}boss ${id} auto`, texto: '🤖 Automático' }, { id: `${p}boss`, texto: '👹 Outros bosses' }]
         : [{ id: `${p}boss`, texto: '👹 Outros bosses' }]
-    return ctx.responderComBotoes(liberado ? texto : `${texto}\n\n🔒 Libera no nível ${b.nivel - NIVEL_ANTES} (você está no ${h.nivel}).`, botoes, { imagem: await cartaoDoBoss(h, id) })
+    return ctx.responderComBotoes(liberado ? texto : `${texto}\n\n🔒 Libera com ${requisito(b)} (você: nível ${h.nivel}${h.renascimentos ? ` ★${h.renascimentos}` : ''}).`, botoes, { imagem: await cartaoDoBoss(h, id) })
 }
 
 async function lutar(ctx, h, id, auto) {
@@ -90,6 +92,10 @@ async function lutar(ctx, h, id, auto) {
             if (!this.premio) return
             const melhor = [...this.premio.itens].sort((a, c) => ordemRaridade(c.raridade) - ordemRaridade(a.raridade))[0]
             const imagem = await cartaoItemUnico({ ...melhor, etiqueta: 'DROP!' })
+            // Mítico ou Secreto: anúncio pro grupo, com o cartão
+            if (ordemRaridade(melhor.raridade) >= ordemRaridade('mitico')) {
+                await ctx.responder(`📣📣 *ATENÇÃO, REINO!* 📣📣\n\n${EMOJI_RARIDADE[melhor.raridade]} *${ctx.nome}* derrotou ${b.emoji} *${b.nome}* e tirou *${nomeCompleto(melhor)}* (${NOME_RARIDADE[melhor.raridade]}, qualidade ${melhor.qualidade}%)!${this.premio.primeiroSecreto ? '\n🌈 É o *primeiro item Secreto* que alguém achou!' : ''}`)
+            }
             await ctx.responderComBotoes(`🎁 ${nomeCompleto(melhor)}`, [
                 { id: `${p}equipar ${melhor.codigo}`, texto: '✅ Equipar' }, { id: `${p}build comparar ${melhor.codigo}`, texto: '📊 Comparar' },
                 { id: `${p}boss ${id} lutar`, texto: '⚔️ Lutar de novo' }, { id: `${p}arsenal`, texto: '🗃️ Arsenal' }
@@ -119,7 +125,7 @@ export default {
         const rec = bossRecomendado(h)
         const texto = [
             '👹 *BOSSES DO REINO*', '_Cada boss solta peças dos seus sets. A loja não chega perto disso._', '',
-            ...lista.map((b) => `${b.liberado ? b.emoji : '🔒'} *${b.nome}* · nível ${b.nivel}${b.liberado ? '' : ` (libera no ${b.nivel - NIVEL_ANTES})`}\n   Sets: ${setsDoBoss(b.id).map((s) => s.nome).join(', ')}`),
+            ...lista.map((b) => `${b.liberado ? b.emoji : '🔒'} *${b.nome}* · nível ${b.nivel}${b.liberado ? '' : ` (libera com ${requisito(b)})`}\n   Sets: ${setsDoBoss(b.id).map((s) => s.nome).join(', ')}`),
             '', `Ver a tabela de drop: *${p}boss nome*`
         ].join('\n')
         return ctx.responderComBotoes(texto, [...lista.filter((b) => b.liberado).slice(-6).map((b) => ({ id: `${p}boss ${b.id}`, texto: `${b.emoji} ${b.nome}` })), { id: `${p}arsenal`, texto: '🗃️ Arsenal' }, { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem: await cartaoDoBoss(h, rec.id) })
