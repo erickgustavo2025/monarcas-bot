@@ -236,7 +236,7 @@ async function equipamento(ctx, h) {
     const slots = equipadoDe(h)
     const imagem = await cartaoEquipamento({
         heroi: { nome: nomeCurto(ctx.nome), classe: h.classe, nivel: h.nivel }, cor: { guerreiro: '#922b21', mago: '#6c3483', arqueiro: '#1e8449', ladino: '#2c3e50', clerigo: '#9a7d0a' }[h.classe],
-        slots: slots.map((x) => ({ rotulo: x.rotulo, sprite: x.info?.sprite, nome: x.nome, bonus: x.bonus, vazio: x.vazio })), stats: s
+        slots: slots.map((x) => ({ rotulo: x.rotulo, sprite: x.info?.sprite, nome: x.nome, bonus: x.bonus, vazio: x.vazio, raridade: x.info?.raridade })), stats: s
     })
     const texto = [
         `🧰 *Equipamento de ${nomeCurto(ctx.nome)}*`, '',
