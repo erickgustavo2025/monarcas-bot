@@ -1,5 +1,7 @@
 import { BAUS } from './baus.js'
-import { ACESSORIOS, ARMAS, ARMADURAS, descreverAcessorio, bonusRefinado } from './rpg.js'
+import { ACESSORIOS, ARMAS, ARMADURAS, descreverAcessorio } from './rpg.js'
+import { equipadosFicha, resumoDoItem, resumoCurto } from './arsenal.js'
+import { SLOTS, NOME_SLOT, EMOJI_SLOT } from './loot.js'
 
 const HORA = 60 * 60 * 1000
 
@@ -16,7 +18,8 @@ export const itens = {
 
 // Materiais: não se compram, caem das lutas (e se vendem, inclusive na feira)
 export const MATERIAIS = {
-    essencia: { emoji: '🌑', nome: 'Essência Sombria', descricao: 'Material de refino da Ferreira (!refinar). Cai caçando do nível 20 em diante e no fim da masmorra', venda: 150 }
+    essencia: { emoji: '🌑', nome: 'Essência Sombria', descricao: 'Material de refino da Ferreira (!refinar). Cai caçando do nível 20 em diante e no fim da masmorra', venda: 150 },
+    poeira: { emoji: '✨', nome: 'Poeira Rúnica', descricao: 'Vira runa na forja. Cai dos bosses (!boss) e de desmontar equipamento (!desmontar)', venda: 15 }
 }
 
 // Nome bonito de qualquer coisa que pode estar na mochila (itens da loja, baús e acessórios)
@@ -67,22 +70,18 @@ export function infoDoEquip(id) {
     return null
 }
 
-// O que o herói está usando, slot por slot (pra tela de equipamento e pra mochila)
-// [{ slot: 'arma'|'armadura'|'acessorio', rotulo, id, info, nome, bonus, vazio }]
+// O que o herói está usando, slot por slot (pra tela de equipamento e pra mochila). Os 7 slots, na ordem.
+// [{ slot, rotulo, emoji, item (ficha do arsenal), info: { sprite, raridade }, nome, bonus, refino, vazio }]
 export function equipadoDe(h) {
-    const arma = infoDoEquip(h.arma)
-    const armadura = infoDoEquip(h.armadura)
-    const ac = h.acessorio ? infoDoItem(h.acessorio) : null
-    // Com refino: "Excalibur +3" e o bônus já refinado
-    const slot = (info, refino, atributo) => ({
-        nome: info ? `${info.nome}${refino ? ` +${refino}` : ''}` : '—',
-        bonus: info?.bonus ? `+${bonusRefinado(info.bonus, refino)} ${atributo}${refino ? ` (refino +${refino})` : ''}` : ''
+    const eq = equipadosFicha(h)
+    return SLOTS.map((slot) => {
+        const f = eq[slot]
+        return {
+            slot, rotulo: NOME_SLOT[slot], emoji: EMOJI_SLOT[slot], item: f ?? null, id: f?.codigo,
+            info: f ? { sprite: f.sprite, raridade: f.raridade } : null,
+            nome: f ? `${f.nome}${f.refino ? ` +${f.refino}` : ''}` : '—', bonus: f ? resumoDoItem(f) : '', bonusCartao: f ? resumoCurto(f) : '', refino: f?.refino ?? 0, vazio: !f
+        }
     })
-    return [
-        { slot: 'arma', rotulo: 'Arma', id: h.arma, info: arma, ...slot(arma, h.refino_arma, 'ataque'), refino: h.refino_arma ?? 0, vazio: !arma },
-        { slot: 'armadura', rotulo: 'Armadura', id: h.armadura, info: armadura, ...slot(armadura, h.refino_armadura, 'defesa'), refino: h.refino_armadura ?? 0, vazio: !armadura },
-        { slot: 'acessorio', rotulo: 'Acessório', id: h.acessorio, info: ac, nome: ac?.nome ?? 'Nenhum', bonus: ac?.bonus ?? '', vazio: !ac }
-    ]
 }
 
 // Acha um item da mochila pelo id ou pelo nome ("baú raro", "anel de prata", "pocao")

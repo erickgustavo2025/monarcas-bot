@@ -8,6 +8,7 @@ import { formatarMoedas } from '../../util.js'
 function botoesDoItem(info, qtd, p) {
     const vender = info.venda ? [{ id: `${p}vender ${info.id} 1`, texto: `💰 Vender (${formatarMoedas(info.venda)})` }] : []
     if (info.tipo === 'bau') return [{ id: `${p}bau ${info.raridade}`, texto: '🎁 Abrir' }, ...(qtd > 1 ? [{ id: `${p}bau ${info.raridade} todos`, texto: `🎁 Abrir todos (${qtd})` }] : [])]
+    if (info.id === 'poeira') return [{ id: `${p}forja`, texto: '🔮 Forja de runas' }, { id: `${p}desmontar`, texto: '✨ Desmontar itens' }]
     if (info.tipo === 'material') return [{ id: `${p}refinar`, texto: '🔨 Refinar' }, ...vender, ...(qtd > 1 ? [{ id: `${p}vender ${info.id} ${qtd}`, texto: `💰 Vender todos (${qtd})` }] : [])]
     if (info.tipo === 'acessorio') return [{ id: `${p}equipar ${info.id}`, texto: '💍 Equipar' }, ...vender]
     if (['energetico', 'elixir', 'pocao', 'pocao_grande', 'pocao_suprema'].includes(info.id)) return [{ id: `${p}usar ${info.id}`, texto: info.id.startsWith('pocao') ? '🧪 Beber' : '⚡ Usar' }, ...vender]
@@ -25,10 +26,10 @@ export default {
         const lista = listarInventario(ctx.usuarioId)
         // o que o herói está usando não fica na mochila: aparece em cima, pra ninguém achar que sumiu
         const h = carregarHeroi(ctx.usuarioId)
-        const equipado = h ? `*Usando:* ${equipadoDe(h).filter((x) => !x.vazio).map((x) => `${x.nome}${x.bonus ? ` (${x.bonus})` : ''}`).join(' · ')}\n_Detalhes: *${p}rpg equipamento*_` : ''
+        const equipado = h ? `*Usando:* ${equipadoDe(h).filter((x) => !x.vazio).map((x) => `${x.nome}${x.bonus ? ` (${x.bonus})` : ''}`).join(' · ')}\n_Detalhes: *${p}rpg equipamento* · guardados: *${p}arsenal*_` : ''
         if (!lista.length) {
             const vazia = `🎒 Sua mochila está vazia. Veja a *${p}loja*!${equipado ? `\n\n${equipado}` : ''}`
-            return h ? ctx.responderComBotoes(vazia, [{ id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }, { id: `${p}loja`, texto: '🧺 Loja' }]) : ctx.responder(vazia)
+            return h ? ctx.responderComBotoes(vazia, [{ id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }, { id: `${p}arsenal`, texto: '🗃️ Arsenal' }, { id: `${p}loja`, texto: '🧺 Loja' }]) : ctx.responder(vazia)
         }
         const linhas = lista.map(({ item, qtd }) => `│ ${nomeDoItem(item)} × *${qtd}*`)
         const texto = [...(equipado ? [equipado, ''] : []), '╭─❮ 🎒 *MOCHILA* ❯', ...linhas, '╰──────────────────'].join('\n')

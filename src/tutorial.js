@@ -18,7 +18,7 @@ export const PASSOS = {
         objetivo: 'Tutorial: compre e equipe uma arma na Ferreira (vila)',
         fala: 'Com essas moedas, a Ferreira Brida te vende uma Espada de Ferro. Compre e equipe, depois volte aqui.',
         botoes: (p) => [{ id: `${p}lojarpg`, texto: '⚒️ Ferreira' }, { id: `${p}rpg`, texto: '↩️ Já equipei' }],
-        cumprido: (h) => ARMAS.findIndex((a) => a[0] === h.arma) > 0,
+        cumprido: (h) => Boolean(h.arma) && h.arma !== 'graveto',
         premio: { item: 'pocao', qtd: 2 },
         parabens: 'Agora sim parece um herói! Leve duas poções.'
     },

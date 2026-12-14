@@ -1,6 +1,7 @@
-import { carregarHeroi, guardar, statsDe, ARMAS, ARMADURAS, REFINO_MAX, custoDoRefino, bonusRefinado, ESSENCIA } from '../../rpg.js'
+import { carregarHeroi, statsDe, ARMAS, ARMADURAS, REFINO_MAX, custoDoRefino, ESSENCIA } from '../../rpg.js'
 import { obterUsuario, mudarMoedas, quantidadeDoItem, tirarItem } from '../../banco.js'
-import { infoDoEquip } from '../../itens.js'
+import { equipadosFicha, gravarRefino } from '../../arsenal.js'
+import { atributosDoItem, valorDaPeca } from '../../loot.js'
 import { cartaoItem } from '../../cartoes.js'
 import { formatarMoedas } from '../../util.js'
 
@@ -11,6 +12,8 @@ const SLOTS = {
 }
 const APELIDOS = { arma: 'arma', armas: 'arma', espada: 'arma', armadura: 'armadura', armaduras: 'armadura', roupa: 'armadura' }
 const pct = (c) => `${Math.round(c * 100)}%`
+// ataque/defesa da peça com um refino
+const refinado = (e, r) => atributosDoItem({ ...e, refino: r })[e.slotDoItem === 'arma' ? 'atk' : 'def'] ?? 0
 
 export default {
     nome: 'refinar',
@@ -23,10 +26,13 @@ export default {
         if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${p}rpg*.`, [{ id: `${p}rpg`, texto: '🐉 Criar herói' }])
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const essencias = quantidadeDoItem(ctx.usuarioId, ESSENCIA)
+        // o item que está no corpo (da Ferreira ou de boss); o bônus de cada refino sai da rolagem dele
         const estado = (slot) => {
-            const e = infoDoEquip(h[slot.campo])
-            const r = h[slot.refino] ?? 0
-            return { e, r, custo: e?.preco ? custoDoRefino(e.preco, r) : null }
+            const f = equipadosFicha(h)[slot.campo]
+            const r = f?.refino ?? 0
+            const preco = f ? valorDaPeca(f) : 0
+            const e = f && { ...f, preco, bonus: atributosDoItem({ ...f, refino: 0 })[slot.chave] ?? 0 }
+            return { e, r, f, custo: preco && e.bonus ? custoDoRefino(preco, r) : null }
         }
         const nomeSlot = (id) => {
             const { e, r } = estado(SLOTS[id])
@@ -38,8 +44,8 @@ export default {
             const linhas = Object.entries(SLOTS).map(([sid, slot]) => {
                 const { e, r, custo } = estado(slot)
                 if (!custo) return `${slot.emoji} *${nomeSlot(sid)}*: não dá pra refinar (compre uma ${sid} na Ferreira)`
-                if (r >= REFINO_MAX) return `${slot.emoji} *${nomeSlot(sid)}*: refino máximo! (+${bonusRefinado(e.bonus, r)} ${slot.atributo})`
-                return `${slot.emoji} *${nomeSlot(sid)}* → +${r + 1}: ${slot.atributo} +${bonusRefinado(e.bonus, r)} → +${bonusRefinado(e.bonus, r + 1)}\n   ${formatarMoedas(custo.moedas)} · 🌑 ${custo.essencias} essência${custo.essencias > 1 ? 's' : ''} · chance ${pct(custo.chance)}`
+                if (r >= REFINO_MAX) return `${slot.emoji} *${nomeSlot(sid)}*: refino máximo! (+${refinado(e, r)} ${slot.atributo})`
+                return `${slot.emoji} *${nomeSlot(sid)}* → +${r + 1}: ${slot.atributo} +${refinado(e, r)} → +${refinado(e, r + 1)}\n   ${formatarMoedas(custo.moedas)} · 🌑 ${custo.essencias} essência${custo.essencias > 1 ? 's' : ''} · chance ${pct(custo.chance)}`
             })
             const botoes = Object.entries(SLOTS).filter(([, slot]) => { const { r, custo } = estado(slot); return custo && r < REFINO_MAX }).map(([sid]) => ({ id: `${p}refinar ${sid}`, texto: `🔨 Refinar ${sid}` }))
             return ctx.responderComBotoes([
@@ -52,7 +58,7 @@ export default {
         }
 
         const slot = SLOTS[id]
-        const { e, r, custo } = estado(slot)
+        const { e, r, f, custo } = estado(slot)
         const voltar = [{ id: `${p}refinar`, texto: '🔨 Refino' }, { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }]
         if (!custo) return ctx.responderComBotoes(`🔨 ${e?.nome ?? 'Isso'} não vale o refino. Compre uma ${id} melhor na Ferreira primeiro.`, [{ id: `${p}lojarpg`, texto: '⚒️ Ferreira' }])
         if (r >= REFINO_MAX) return ctx.responderComBotoes(`🔨 *${nomeSlot(id)}* já está no refino máximo.`, voltar)
@@ -63,12 +69,12 @@ export default {
         tirarItem(ctx.usuarioId, ESSENCIA, custo.essencias)
         mudarMoedas(ctx.usuarioId, -custo.moedas)
         const deu = Math.random() < custo.chance
-        if (deu) { h[slot.refino] = r + 1; guardar(h) }
-        const novo = h[slot.refino] ?? 0
+        if (deu) gravarRefino(h, f, r + 1)
+        const novo = deu ? r + 1 : r
         const imagem = await cartaoItem({
-            ...e, nome: `${e.nome}${novo ? ` +${novo}` : ''}`,
+            ...e, id: e.base, nome: `${e.nome}${novo ? ` +${novo}` : ''}`,
             descricao: deu ? `${slot.atributo[0].toUpperCase()}${slot.atributo.slice(1)} ${antes} → ${statsDe(h)[slot.chave]}` : `O metal rachou a essência. A ${id} continua +${r}.`,
-            bonus: `+${bonusRefinado(e.bonus, novo)} de ${slot.atributo}`,
+            bonus: `+${refinado(e, novo)} de ${slot.atributo}`,
             etiqueta: deu ? `REFINO +${novo}` : 'FALHOU', corEtiqueta: deu ? '#1e8449' : '#922b21'
         })
         const texto = deu

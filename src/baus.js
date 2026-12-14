@@ -1,6 +1,8 @@
 // Baús: dão moedas, poções e às vezes um acessório. Quanto mais raro, melhor.
 import { tirarItem, darItem, mudarMoedas } from './banco.js'
-import { ACESSORIOS, descreverAcessorio } from './rpg.js'
+import { ACESSORIOS } from './loot.js'
+import { darEquipamento, nomeCompleto, resumoDoItem } from './arsenal.js'
+import { ordemRaridade } from './loot.js'
 import { sortear, escolher } from './util.js'
 
 export const BAUS = {
@@ -21,10 +23,10 @@ export function abrirBau(usuario, tipo) {
     return abrirVarios(usuario, tipo, 1)?.linhas ?? null
 }
 
-// Abre até `qtd` baús do tipo. Devolve { abertos, moedas, pocoes, acessorios: [id], linhas } ou null se não tinha nenhum.
-const ORDEM_RARIDADE = ['comum', 'raro', 'epico', 'lendario']
+// Abre até `qtd` baús do tipo. Devolve { abertos, moedas, pocoes, acessorios: [ficha do arsenal], linhas } ou null se não tinha nenhum.
 // O melhor acessório primeiro (é o que vai no cartão)
-export const ordenarPorRaridade = (ids) => ids.sort((a, b) => ORDEM_RARIDADE.indexOf(ACESSORIOS[b].raridade) - ORDEM_RARIDADE.indexOf(ACESSORIOS[a].raridade))
+// acessorios: fichas do arsenal (o melhor primeiro: raridade, depois qualidade)
+export const ordenarPorRaridade = (fichas) => fichas.sort((a, b) => ordemRaridade(b.raridade) - ordemRaridade(a.raridade) || b.qualidade - a.qualidade)
 export function abrirVarios(usuario, tipo, qtd = 1) {
     const b = BAUS[tipo]
     if (!b) return null
@@ -41,9 +43,10 @@ export function abrirVarios(usuario, tipo, qtd = 1) {
     if (!r.abertos) return null
     mudarMoedas(usuario, r.moedas)
     darItem(usuario, 'pocao', r.pocoes)
-    for (const id of r.acessorios) darItem(usuario, id, 1)
+    // cada acessório nasce com a sua rolagem e vai pro arsenal
+    r.acessorios = r.acessorios.map((id) => darEquipamento(usuario, id, ACESSORIOS[id].raridade, { origem: 'bau' }))
     ordenarPorRaridade(r.acessorios)
     r.linhas = [`💰 ${r.moedas.toLocaleString('pt-BR')} moedas`, `🧪 ${r.pocoes} ${r.pocoes === 1 ? 'poção' : 'poções'}`,
-        ...r.acessorios.map((id) => `✨ ${descreverAcessorio(id)}  _(equipe com !equipar ${id})_`)]
+        ...r.acessorios.map((f) => `✨ ${nomeCompleto(f)} (${resumoDoItem(f)}) · ${f.qualidade}%  _(equipe com !equipar ${f.codigo})_`)]
     return r
 }

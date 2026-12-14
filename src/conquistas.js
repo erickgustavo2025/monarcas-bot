@@ -1,8 +1,8 @@
 // Conquistas: checadas depois de cada comando. Cada uma dá moedas uma única vez.
 import { buscarUsuario, buscarHeroi, clanDe, casalDe, conquistasDe, darConquista, mudarMoedas, quantidadeDoItem } from './banco.js'
-import { ACESSORIOS } from './rpg.js'
+import { equipamentosDe } from './banco.js'
 
-const LENDARIOS = Object.entries(ACESSORIOS).filter(([, a]) => a.raridade === 'lendario').map(([id]) => id)
+const LENDARIO_OU_MAIS = ['lendario', 'mitico', 'secreto']
 
 // [id, emoji, nome, como conseguir, recompensa, condição(dados)]
 export const CONQUISTAS = [
@@ -32,7 +32,7 @@ export function checarConquistas(usuario) {
     const h = buscarHeroi(usuario)
     const d = {
         u, h, clan: clanDe(usuario), casal: casalDe(usuario),
-        lendario: LENDARIOS.includes(h?.acessorio) || LENDARIOS.some((id) => quantidadeDoItem(usuario, id) > 0)
+        lendario: Boolean(h) && equipamentosDe(usuario).some((e) => LENDARIO_OU_MAIS.includes(e.raridade))
     }
     const msgs = []
     for (const [id, emoji, nome, , recompensa, cond] of CONQUISTAS) {
