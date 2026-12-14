@@ -9,9 +9,12 @@ export default {
     uso: 'comprar item [quantidade]',
 
     async executar(ctx) {
-        const id = acharItem(ctx.args[0])
+        // "comprar pocao grande 3": o número no fim é a quantidade, o resto é o nome
+        const args = [...ctx.args]
+        const qtdTexto = /^\d+$/.test(args.at(-1) ?? '') ? args.pop() : null
+        const id = acharItem(args.join(' '))
         if (!id) return ctx.responder(`🛒 Qual item? Veja a lista com *${ctx.config.prefixo}loja*.`)
-        const qtd = Math.max(1, Math.min(Number(ctx.args[1]) || 1, 99))
+        const qtd = Math.max(1, Math.min(Number(qtdTexto) || 1, 99))
         const item = itens[id]
         const preco = item.preco * qtd
 
