@@ -104,8 +104,8 @@ export function executarAcao(bat, acao) {
         ator.mana = Math.min(MANA_MAX, ator.mana + MANA_DEFENDENDO)
         linhas.push(`🛡️ ${ator.nome} se defende (dano recebido -50%, +${MANA_DEFENDENDO} mana)`)
     } else if (acao === 'pocao' && ator.pocoes > 0 && escolherPocao(ator.estoque, ator.hp, ator.hpMax)) {
-        // a menor poção que enche a vida que falta (ou a maior que tiver)
-        const id = escolherPocao(ator.estoque, ator.hp, ator.hpMax)
+        // tocando em Poção: a menor que enche a vida que falta (ou a maior que tiver); no automático, a mais barata
+        const id = escolherPocao(ator.estoque, ator.hp, ator.hpMax, { barata: ator.auto })
         const cura = Math.min(ator.hpMax - ator.hp, Math.round(ator.hpMax * POCOES[id]))
         ator.hp += cura
         ator.pocoes--; ator.pocoesUsadas++; ator.estoque[id]--
