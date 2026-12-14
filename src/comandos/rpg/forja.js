@@ -12,7 +12,7 @@ const acharTipo = (t) => (t ? TIPOS_RUNA.find((id) => id === normalizar(t) || no
 export default {
     nome: 'forja',
     cooldown: 3,
-    apelidos: ['forjar', 'forjarunas', 'runaforja'],
+    apelidos: ['forjarunas', 'runaforja', 'forjaruna'],
     descricao: 'Forja Rúnica: transforma Poeira Rúnica (de bosses e de desmontar itens) numa runa. 100 de poeira: até Rara; 500: até Épica; 1000 ou mais: Lendária, Mítica e Secreta ficam possíveis. Quanto mais poeira, mais chance',
     uso: 'forja [quantidade] [tipo] [confirmar]',
     async executar(ctx) {
