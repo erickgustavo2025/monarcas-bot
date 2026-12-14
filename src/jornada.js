@@ -1,6 +1,6 @@
 // Regras do RPG novo (!rpg) que não dependem do chat: sequência de dias, caçar numa região, dados dos cartões
 // (lugar, mapa, jornada, rankings) e o que melhorou ao subir de nível.
-import { statsDe, lutar, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, ENERGIA_MAX, ENERGIA_MS, MONSTROS, BOSS } from './rpg.js'
+import { statsDe, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, ENERGIA_MAX, ENERGIA_MS, MONSTROS, BOSS } from './rpg.js'
 import { LUGARES, lugarDoHeroi, estaAberto, proximoObjetivo, monstroDoLugar } from './mundo.js'
 import { mudarMoedas, buscarUsuario, darItem, registrarAbate, bestiarioDe, topPvp, topHerois } from './banco.js'
 import { hoje } from './missoes.js'
@@ -23,15 +23,16 @@ export function contarDia(h, dia = hoje()) {
 
 // ---- caçar na região onde o herói está ----
 // Luta automática contra um monstro da região (gasta 1 de energia). Devolve null se não há energia, ou o resultado:
-// { monstro, venceu, hpMonstro, xp, moedas, perda, subiu, novo (primeiro desse tipo), drop (id do baú) }
+// { monstro, venceu, hpMonstro, xp, moedas, perda, subiu, novo (primeiro desse tipo), drop (id do baú), pocoes (quantas bebeu) }
 // facil: monstro pela metade (a primeira caçada do tutorial)
 export const CHANCE_DROP = 0.08
 export function cacar(h, lugar, { rnd = Math.random, facil = false } = {}) {
     if (!gastarEnergia(h, 1)) return null
     const monstro = monstroDoLugar(lugar, h.nivel, rnd)
     if (facil) { monstro.hp = Math.ceil(monstro.hp / 2); monstro.atk = Math.ceil(monstro.atk / 2) }
-    const r = lutar(h, monstro)
-    const res = { monstro, venceu: r.venceu, hpMonstro: Math.max(0, monstro.hp - r.danoCausado), xp: 0, moedas: 0, perda: 0, subiu: 0, novo: false, drop: null }
+    const r = lutar(h, monstro, { pocoes: pocoesDaLuta(h), limite: 1, rnd })
+    gastarPocoes(h.usuario, r.pocoesUsadas)
+    const res = { monstro, venceu: r.venceu, hpMonstro: Math.max(0, monstro.hp - r.danoCausado), xp: 0, moedas: 0, perda: 0, subiu: 0, novo: false, drop: null, pocoes: somarPocoes(r.pocoesUsadas) }
     if (r.venceu) {
         h.vitorias++
         const g = recompensar(h, { xp: monstro.xp, moedas: Math.round(monstro.moedas / 2), xpClan: 5 })

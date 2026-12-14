@@ -335,7 +335,8 @@ migrar('herois', {
     local: "TEXT NOT NULL DEFAULT ''", // lugar do mapa onde o herói está ('' = ainda não escolheu: vai pra vila)
     tutorial: 'INTEGER NOT NULL DEFAULT 99', // passo do tutorial do Ancião; 99 = concluído (heróis antigos já sabem jogar)
     seq_dias: 'INTEGER NOT NULL DEFAULT 0', // dias seguidos jogando
-    seq_ultimo: "TEXT NOT NULL DEFAULT ''" // último dia (AAAA-MM-DD) que contou pra sequência
+    seq_ultimo: "TEXT NOT NULL DEFAULT ''", // último dia (AAAA-MM-DD) que contou pra sequência
+    auto_pocao: 'INTEGER NOT NULL DEFAULT 1' // 1 = bebe poção sozinho nas lutas automáticas quando a vida cai
 })
 // Bestiário: quantos de cada monstro o herói já derrotou
 db.exec(`

@@ -1,4 +1,4 @@
-import { carregarHeroi, statsDe, monstroPara, monstroDaDificuldade, DIFICULDADES, lutar, guardar, chefe, gastarEnergia, recompensar, tempoProximaEnergia } from '../../rpg.js'
+import { carregarHeroi, statsDe, monstroPara, monstroDaDificuldade, DIFICULDADES, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, chefe, gastarEnergia, recompensar, tempoProximaEnergia } from '../../rpg.js'
 import { cartaoMonstro } from '../../cartoes.js'
 import { mudarMoedas, buscarUsuario } from '../../banco.js'
 import { formatarMoedas, formatarTempo } from '../../util.js'
@@ -25,7 +25,8 @@ async function escolherMonstro(ctx, h) {
 
 export function relatorio(ctx, h, monstro, r, subiu, moedas, xp) {
     const s = statsDe(h)
-    const topo = `*${monstro.nome}* (❤️ ${monstro.hp} ⚔️ ${monstro.atk})  —  ${r.rodadas} rodadas`
+    const bebeu = somarPocoes(r.pocoesUsadas)
+    const topo = `*${monstro.nome}* (❤️ ${monstro.hp} ⚔️ ${monstro.atk})  —  ${r.rodadas} rodadas${bebeu ? `\n🧪 Bebeu ${bebeu} poção no meio da luta` : ''}`
     if (r.venceu) {
         return `⚔️ *BATALHA*\n\n${topo}\n\n🏆 *Vitória!* +${xp} XP · +${formatarMoedas(moedas)}${subiu ? `\n🆙 *Subiu para o nível ${h.nivel}!*` : ''}\n❤️ HP: ${h.hp}/${s.hpMax}`
     }
@@ -51,7 +52,8 @@ export default {
         if (!dif && !['rapido', 'rápido'].includes(pedido)) return escolherMonstro(ctx, h)
         if (!gastarEnergia(h, 1)) return ctx.responder(`⚡ Sem energia! +1 em ${formatarTempo(tempoProximaEnergia(h))}. Veja *${ctx.config.prefixo}energia*.`)
         const monstro = dif ? monstroDaDificuldade(h.nivel, dif) : monstroPara(h.nivel)
-        const r = lutar(h, monstro)
+        const r = lutar(h, monstro, { pocoes: pocoesDaLuta(h), limite: 1 })
+        gastarPocoes(ctx.usuarioId, r.pocoesUsadas)
         let moedas = 0; let subiu = 0; let xp = monstro.xp
         if (r.venceu) {
             h.vitorias++

@@ -1,4 +1,4 @@
-import { carregarHeroi, statsDe, monstroPara, lutar, guardar, chefe, gastarEnergia, recompensar } from '../../rpg.js'
+import { carregarHeroi, statsDe, monstroPara, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, chefe, gastarEnergia, recompensar } from '../../rpg.js'
 import { formatarMoedas } from '../../util.js'
 
 export default {
@@ -17,8 +17,13 @@ export default {
         if (!gastarEnergia(h, 3)) return ctx.responder(`⚡ A masmorra gasta 3 de energia (você tem ${h.energia}). Veja *${ctx.config.prefixo}energia*.`)
         const inimigos = [monstroPara(h.nivel), monstroPara(h.nivel), monstroPara(h.nivel), monstroPara(h.nivel + 1), chefe(h.nivel)]
         const linhas = []; let xp = 0; let moedas = 0; let chegou = 0
+        // até 3 poções na masmorra toda (sem descanso entre as lutas)
+        const estoque = pocoesDaLuta(h); let bebidas = 0
         for (const m of inimigos) {
-            const r = lutar(h, m)
+            const r = lutar(h, m, { pocoes: estoque, limite: 3 - bebidas })
+            for (const [id, n] of Object.entries(r.pocoesUsadas)) estoque[id] -= n
+            bebidas += somarPocoes(r.pocoesUsadas)
+            gastarPocoes(ctx.usuarioId, r.pocoesUsadas)
             if (!r.venceu) { linhas.push(`${m.nome}: 💀 derrota`); break }
             chegou++; xp += m.xp * 2; moedas += m.moedas * 2
             linhas.push(`${m.nome}: ✅ (❤️ ${Math.max(0, h.hp)})`)
@@ -29,7 +34,7 @@ export default {
         if (!zerou) { h.hp = Math.max(1, h.hp); h.derrotas += chegou > 0 ? 1 : 0 }
         guardar(h)
         const p = ctx.config.prefixo
-        await ctx.responderComBotoes(`🏰 *MASMORRA*\n\n${linhas.join('\n')}\n\n${zerou ? '👑 *Você zerou a masmorra!*' : `😵 Você caiu no monstro ${chegou + 1}.`}\n+${xp} XP · +${formatarMoedas(moedas)}${subiu ? `\n🆙 Nível ${h.nivel}!` : ''}\n❤️ HP: ${Math.max(1, h.hp)}/${statsDe(h).hpMax}`,
+        await ctx.responderComBotoes(`🏰 *MASMORRA*\n\n${linhas.join('\n')}\n\n${zerou ? '👑 *Você zerou a masmorra!*' : `😵 Você caiu no monstro ${chegou + 1}.`}\n+${xp} XP · +${formatarMoedas(moedas)}${bebidas ? `\n🧪 Bebeu ${bebidas} ${bebidas === 1 ? 'poção' : 'poções'}` : ''}${subiu ? `\n🆙 Nível ${h.nivel}!` : ''}\n❤️ HP: ${Math.max(1, h.hp)}/${statsDe(h).hpMax}`,
             [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}energia`, texto: '⚡ Energia' }, { id: `${p}rpgperfil`, texto: '🧙 Meu herói' }])
     }
 }
