@@ -112,7 +112,7 @@ async function cacarAqui(ctx, h) {
     if (h.hp < s.hpMax * 0.25) return ctx.responderComBotoes(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} de vida). Cure-se na vila ou espere regenerar.`, [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }])
     const nivelAntes = h.nivel
     const r = cacar(h, lugar, { facil: h.tutorial === 1 })
-    if (!r) return ctx.responder(`⚡ Sem energia! Ela enche em ${dadosDoHeroi(h, ctx.nome).energiaCheia}. Um *energético* (${p}loja) recupera 5.`)
+    if (!r) return ctx.responder(`⚡ Sem energia! Ela enche em ${dadosDoHeroi(h, ctx.nome).energiaCheia}. Um *energético* (${p}loja) recupera 10.`)
     const heroi = dadosDoHeroi(h, ctx.nome)
     const recompensa = r.venceu ? `+${r.xp} XP · +${r.moedas} moedas` : `-${r.perda} moedas`
     const imagem = await cartaoResultado({

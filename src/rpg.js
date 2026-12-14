@@ -74,8 +74,12 @@ export function statsDe(h) {
 // Vida volta 1% da máxima por minuto (cheia em 100 min em qualquer nível; antes era 1 HP a cada 20s e no nível
 // alto levava horas)
 export const REGEN_CHEIA_MS = 100 * 60_000
-export const ENERGIA_MAX = 15
-export const ENERGIA_MS = 10 * 60_000 // 1 de energia a cada 10 min
+// Energia: 40 (+5 por renascimento), +1 a cada 5 min (cheia em ~3h20). Era 15 e 10 min: vivia acabando.
+export const ENERGIA_MAX = 40
+export const ENERGIA_MS = 5 * 60_000
+export const energiaMax = (h) => ENERGIA_MAX + 5 * (h?.renascimentos ?? 0)
+// Quanto dá pra acumular passando do máximo com energético
+export const energiaAcumulavel = (h) => Math.round(energiaMax(h) * 1.5)
 
 // Devolve o herói com HP e energia já regenerados pelo tempo que passou
 export function carregarHeroi(usuario) {
@@ -94,10 +98,11 @@ export function carregarHeroi(usuario) {
     }
     if (!h.energia_ts) h.energia_ts = agora
     const ganhos = Math.floor((agora - h.energia_ts) / ENERGIA_MS)
-    if (h.energia >= ENERGIA_MAX) h.energia_ts = agora
+    const max = energiaMax(h)
+    if (h.energia >= max) h.energia_ts = agora
     else if (ganhos > 0) {
-        h.energia = Math.min(ENERGIA_MAX, h.energia + ganhos)
-        h.energia_ts = h.energia >= ENERGIA_MAX ? agora : h.energia_ts + ganhos * ENERGIA_MS
+        h.energia = Math.min(max, h.energia + ganhos)
+        h.energia_ts = h.energia >= max ? agora : h.energia_ts + ganhos * ENERGIA_MS
     }
     return h
 }
@@ -109,7 +114,7 @@ export const custoDaCura = (h, falta) => (h.nivel <= CURA_GRATIS_ATE ? 0 : Math.
 // Gasta energia (salva depois com guardar). Retorna false se não tem.
 export function gastarEnergia(h, qtd) {
     if (h.energia < qtd) return false
-    if (h.energia >= ENERGIA_MAX) h.energia_ts = Date.now()
+    if (h.energia >= energiaMax(h)) h.energia_ts = Date.now()
     h.energia -= qtd
     return true
 }
