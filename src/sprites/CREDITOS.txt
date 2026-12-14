@@ -10,7 +10,11 @@ coroa_galhos (elven_leather_helm), manto_musgo (cloak4), seiva_viva (crystal_gre
 bracelete_cipo (glove1), capuz_cacador (wizard_hat2), galho_ancestral (quarterstaff), anel_musgo (jade), picareta_cristal (hammer1),
 punho_quartzo (glove4_gauntlets), anel_fraturado (diamond), elmo_minerio (helmet1_visored), couraca_granito (plate_mail2), capa_ardosia (cloak2),
 coracao_cristal (crystal_white), bracadeira_ferro (glove3), geodo_brilhante (stone3_magenta) e capuz_mineiro (helmet4_visor).
-Bosses (monstros/): ent_anciao (wood_golem) e golem_de_cristal (crystal_golem), do mesmo pacote.
+Peças dos bosses seguintes (itens/): as 60 da Rainha Aracnídea ao Devorador de Mundos vêm das pastas item/armour, item/weapon,
+item/ring, item/amulet e item/book do mesmo pacote (a lista de qual arquivo virou qual peça está no histórico do git).
+Bosses (monstros/): ent_anciao (wood_golem), golem_de_cristal (crystal_golem), rainha_aracnidea (wolf_spider, cor trocada),
+wyrm_de_gelo (ice_dragon), cavaleiro_da_morte (hell_knight), senhor_do_abismo (pit_fiend), arcanjo_caido (angel, cor trocada)
+e devorador_de_mundos (tentacled_monstrosity), do mesmo pacote.
 A vara de pesca (itens/vara.png) não existe no pacote: foi desenhada à parte, no mesmo estilo, e vai junto sob CC0.
 
 Cenários (lugares/), todos CC0, ampliados sem suavizar pra 800x450:
