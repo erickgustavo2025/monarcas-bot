@@ -117,7 +117,7 @@ async function cacarAqui(ctx, h) {
     const heroi = dadosDoHeroi(h, ctx.nome)
     const recompensa = r.venceu ? `+${r.xp} XP · +${r.moedas} moedas` : `-${r.perda} moedas`
     const imagem = await cartaoResultado({
-        cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: r.venceu ? h.hp : 0 }, monstro: { nome: r.monstro.nome, emoji: r.monstro.emoji, hp: r.hpMonstro, hpMax: r.monstro.hp },
+        cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: r.venceu ? h.hp : 0 }, monstro: { nome: r.monstro.nome, emoji: r.monstro.emoji, hp: r.hpMonstro, hpMax: r.monstro.hp, nivel: r.monstro.nivel },
         venceu: r.venceu, recompensa, drop: r.drop ? { sprite: `itens/${r.drop}`, nome: BAUS[r.drop].nome } : null, novo: r.novo, subiu: h.nivel > nivelAntes ? h.nivel : 0
     })
     const texto = r.venceu
@@ -150,7 +150,7 @@ async function cacarCinco(ctx, h) {
     const perdeu = r.parou === 'derrota'
     const recompensa = `${r.vitorias}/${r.lutas.length} vitórias · +${r.xp} XP · +${r.moedas} moedas`
     const imagem = await cartaoResultado({
-        cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: perdeu ? 0 : h.hp }, monstro: { nome: ultima.monstro.nome, hp: ultima.hpMonstro, hpMax: ultima.monstro.hp },
+        cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: perdeu ? 0 : h.hp }, monstro: { nome: ultima.monstro.nome, hp: ultima.hpMonstro, hpMax: ultima.monstro.hp, nivel: ultima.monstro.nivel },
         venceu: !perdeu, recompensa, drop: r.drops.length ? { sprite: `itens/${r.drops[0]}`, nome: r.drops.length > 1 ? `${r.drops.length} baús` : BAUS[r.drops[0]].nome } : null,
         novo: r.novos.length > 0, subiu: h.nivel > nivelAntes ? h.nivel : 0
     })

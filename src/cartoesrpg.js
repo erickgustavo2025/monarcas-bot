@@ -109,8 +109,8 @@ ${linhas.map((l, n) => tx(362, topo + n * 34, l, { tam: 22, peso: 'normal', cor:
 // d: { cenario, cor, heroi: { classe, nome, hp, hpMax }, monstro: { nome, emoji, hp, hpMax }, venceu, recompensa (texto),
 //      drop: { sprite, nome }?, novo (primeira vez no bestiário), subiu }
 export async function svgResultado(d) {
-    const nomeLutador = (x, nome, hp, hpMax) => `${painel(x, 96, 210, 54, { op: 0.8 })}
-${tx(x + 105, 118, String(nome).slice(0, 20), { tam: tamQueCabe(nome, 190, 17, 12, 0.62), ancora: 'middle' })}
+    const nomeLutador = (x, nome, hp, hpMax, nivel) => `${painel(x, 96, 210, 54, { op: 0.8 })}
+${tx(x + 105, 118, String(nome).slice(0, 20), { tam: tamQueCabe(nome, 190, 17, 12, 0.62), ancora: 'middle' })}${nivel ? pilula(x + 206, 70, `Nv ${nivel}`, { cor: "#5b1a12", tam: 12 }) : ''}
 ${barrinha(x + 12, 128, 186, hp, hpMax, 'vida', 12)}`
     const larguraDrop = d.drop ? larguraTexto(d.drop.nome, 16) + 100 : 0
     return cartao(`${await fundo(d.cenario, d.cor)}
@@ -118,7 +118,7 @@ ${barrinha(x + 12, 128, 186, hp, hpMax, 'vida', 12)}`
 ${d.venceu ? raios(L / 2, 58, 220, '#ffe08a', { id: 'vit', n: 20, op: 0.2 }) : ''}
 ${titulo(L / 2, 76, d.venceu ? 'VITÓRIA!' : 'DERROTA', { tam: 50, ancora: 'middle', cor: d.venceu ? 'url(#gOuro)' : 'url(#gSangue)' })}
 ${d.novo ? pilula(30, 28, 'BESTIÁRIO +1', { cor: '#1e6b3a', tam: 14, esquerda: true, icone: 'xp' }) : ''}${d.subiu ? pilula(L - 30, 28, `NÍVEL ${d.subiu}!`, { cor: '#8a5a0b', tam: 14, icone: 'seta' }) : ''}
-${nomeLutador(64, d.heroi.nome, d.heroi.hp, d.heroi.hpMax)}${nomeLutador(526, d.monstro.nome, d.monstro.hp, d.monstro.hpMax)}
+${nomeLutador(64, d.heroi.nome, d.heroi.hp, d.heroi.hpMax)}${nomeLutador(526, d.monstro.nome, d.monstro.hp, d.monstro.hpMax, d.monstro.nivel)}
 ${pedestal(170, 352, 88, d.venceu ? '#e6b94a' : '#7f8c8d')}${await sprite(`classes/${d.heroi.classe}`, 58, 124, 224, { derrotado: !d.venceu, sombra: true })}
 ${pedestal(630, 352, 88, d.venceu ? '#7f8c8d' : '#c0392b')}${await spriteOuVazio(spriteDoMonstro(d.monstro.nome), 518, 124, 224, { espelhar: true, derrotado: d.venceu, sombra: true })}
 <circle cx="${L / 2}" cy="236" r="36" fill="#0b0b14" fill-opacity="0.9" stroke="url(#gOuroH)" stroke-width="3"/>

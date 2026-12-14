@@ -1,7 +1,7 @@
 // O mapa do RPG: a vila (segura) e as 5 regiões da história, uma por capítulo. Cada região tem os seus monstros
 // pra caçar, um NPC e abre quando o chefe da anterior cai. Os cenários e retratos ficam em src/sprites (lugares/,
 // npcs/); sem o arquivo, o cartão mostra um escudo com "?".
-import { MONSTROS } from './rpg.js'
+import { MONSTROS, montarMonstro } from './rpg.js'
 import { CAPITULOS, inimigoDaFase, nivelRecomendado, indiceDaFase } from './historia.js'
 
 // npc: { nome, emoji, retrato, falas }. Na vila são vários (cada serviço tem o seu).
@@ -121,16 +121,24 @@ export const nivelDoLugar = (lugar) => (lugar.capitulo ? nivelRecomendado(indice
 // (do herói ou da região, o maior), às vezes um acima ou um abaixo. Cada monstro da lista geral combina com o nível
 // 1 + 2 × a posição dele (Slime 1, Rato 3, Goblin 5...), igual ao !batalhar.
 const nivelDoMonstro = (nome) => 1 + 2 * MONSTROS.findIndex((m) => m[0] === nome)
+// Até que nível os monstros de uma região crescem: 8 acima de onde a próxima região começa; a última não tem teto
+export function tetoDoLugar(lugar) {
+    const i = LUGARES.indexOf(lugar)
+    const proxima = LUGARES.slice(i + 1).find((l) => l.monstros?.length)
+    return proxima ? nivelDoLugar(proxima) + 8 : Infinity
+}
 export function monstroDoLugar(lugar, nivel, rnd = Math.random) {
     const nomes = lugar.monstros ?? []
     if (!nomes.length) return null
     const alvo = Math.max(nivel, nivelDoLugar(lugar))
     let i = Math.max(0, nomes.findLastIndex((n) => nivelDoMonstro(n) <= alvo))
+    const topo = i
     if (rnd() < 0.3) i++
     if (rnd() < 0.25) i--
-    const base = MONSTROS.find((m) => m[0] === nomes[Math.max(0, Math.min(nomes.length - 1, i))])
-    const f = 1 + 0.004 * alvo
-    return { nome: base[0], emoji: base[1], hp: Math.round(base[2] * f), atk: Math.round(base[3] * f), def: Math.round(base[4] * f), xp: base[5], moedas: base[6] }
+    i = Math.max(0, Math.min(nomes.length - 1, i))
+    const base = MONSTROS.find((m) => m[0] === nomes[i])
+    // Um acima ou abaixo do mais forte que combina: o nível dele sobe ou desce 2 junto
+    return montarMonstro(base, alvo + 2 * (i - topo), { teto: tetoDoLugar(lugar) })
 }
 
 // Próximo passo da história: { texto, lugar, feitas, total } (feitas/total = fases do capítulo atual)

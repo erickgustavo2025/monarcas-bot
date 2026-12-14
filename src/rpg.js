@@ -141,26 +141,54 @@ export function recompensar(h, { xp = 0, moedas = 0, xpClan = 0 }) {
 // Todas as poções da mochila somadas (de qualquer tamanho)
 export const pocoesDe = (usuario) => Object.keys(POCOES).reduce((t, id) => t + quantidadeDoItem(usuario, id), 0)
 
+// Nível "natural" de cada monstro da lista: Slime 1, Rato 3, Goblin 5... Dragão 19 (a Hidra, chefe da masmorra, 21)
+export const nivelNatural = (nome) => (nome === BOSS[0] ? 21 : 1 + 2 * Math.max(0, MONSTROS.findIndex((m) => m[0] === nome)))
+// Curva de força por nível, a mesma dos inimigos da história (historia.js): acima do 20 cresce 75% mais devagar
+const curva = (nivel) => {
+    const n = Math.max(0, nivel - 1)
+    const e = n <= 20 ? n : 20 + (n - 20) * 0.75
+    return { hp: 80 + 19.5 * e, atk: 12 + 2.8 * e, def: 4 + 1.25 * e }
+}
+// Monta um monstro da lista pra um nível. Até o nível natural dele, só o ajuste pequeno de sempre (+0,4% por nível);
+// acima, atributos, XP e moedas crescem pela curva (antes, do nível ~20 em diante tudo virava passeio sem prêmio).
+// teto: até que nível ele pode crescer (as regiões do começo não acompanham um herói nível 60).
+export function montarMonstro(base, nivel, { teto = Infinity } = {}) {
+    const natural = nivelNatural(base[0])
+    const alvo = Math.max(1, Math.min(teto, nivel))
+    const f = 1 + 0.004 * alvo
+    const monstro = { nome: base[0], emoji: base[1], hp: Math.round(base[2] * f), atk: Math.round(base[3] * f), def: Math.round(base[4] * f), xp: base[5], moedas: base[6], nivel: Math.max(alvo, natural) }
+    if (alvo <= natural + 1) return monstro
+    const a = curva(alvo)
+    const b = curva(natural)
+    const k = { hp: a.hp / b.hp, atk: a.atk / b.atk, def: a.def / b.def }
+    return {
+        ...monstro, hp: Math.round(base[2] * Math.max(f, k.hp)), atk: Math.round(base[3] * Math.max(f, k.atk)), def: Math.round(base[4] * Math.max(f, k.def)),
+        xp: Math.round(base[5] * k.hp), moedas: Math.round(base[6] * k.hp)
+    }
+}
+
 export function monstroPara(nivel, rnd = Math.random) {
     const faixa = Math.min(MONSTROS.length - 1, Math.floor((nivel - 1) / 2))
-    const base = MONSTROS[Math.max(0, Math.min(MONSTROS.length - 1, faixa + (rnd() < 0.3 ? 1 : 0) - (rnd() < 0.25 ? 1 : 0)))]
-    const f = 1 + 0.004 * nivel
-    return { nome: base[0], emoji: base[1], hp: Math.round(base[2] * f), atk: Math.round(base[3] * f), def: Math.round(base[4] * f), xp: base[5], moedas: base[6] }
+    const desvio = (rnd() < 0.3 ? 1 : 0) - (rnd() < 0.25 ? 1 : 0)
+    const base = MONSTROS[Math.max(0, Math.min(MONSTROS.length - 1, faixa + desvio))]
+    return montarMonstro(base, nivel + 2 * desvio)
 }
 // Monstro de uma dificuldade escolhida: 'facil' (uma faixa abaixo), 'normal' ou 'dificil' (uma acima). Sem sorte:
 // a mesma dificuldade no mesmo nível dá sempre o mesmo monstro (o que a pessoa viu no cartão é o que ela enfrenta).
 export const DIFICULDADES = { facil: -1, normal: 0, dificil: 1 }
 // Os três são sempre monstros diferentes (no começo e no fim da lista, a janela de 3 encosta na ponta).
+// Passando do nível do Dragão os três crescem junto: o fácil 3 níveis abaixo do herói, o difícil 8 acima.
 export function monstroDaDificuldade(nivel, dificuldade) {
     const faixa = Math.min(MONSTROS.length - 1, Math.floor((nivel - 1) / 2))
     const inicio = Math.max(0, Math.min(MONSTROS.length - 3, faixa - 1)) // índice do fácil
-    const base = MONSTROS[inicio + 1 + (DIFICULDADES[dificuldade] ?? 0)]
-    const f = 1 + 0.004 * nivel
-    return { nome: base[0], emoji: base[1], hp: Math.round(base[2] * f), atk: Math.round(base[3] * f), def: Math.round(base[4] * f), xp: base[5], moedas: base[6] }
+    const desvio = DIFICULDADES[dificuldade] ?? 0
+    const noFim = inicio === MONSTROS.length - 3 && nivel > nivelNatural(MONSTROS.at(-1)[0])
+    return montarMonstro(MONSTROS[inicio + 1 + desvio], noFim ? nivel + (desvio > 0 ? 8 : 3 * desvio) : nivel)
 }
 export const chefe = (nivel) => {
+    const m = montarMonstro(BOSS, nivel - 4)
     const f = 1 + 0.012 * nivel
-    return { nome: BOSS[0], emoji: BOSS[1], hp: Math.round(BOSS[2] * f), atk: Math.round(BOSS[3] * f), def: Math.round(BOSS[4] * f), xp: BOSS[5], moedas: BOSS[6] }
+    return { ...m, hp: Math.max(m.hp, Math.round(BOSS[2] * f)), atk: Math.max(m.atk, Math.round(BOSS[3] * f)), def: Math.max(m.def, Math.round(BOSS[4] * f)), xp: Math.max(m.xp, BOSS[5]), moedas: Math.max(m.moedas, BOSS[6]) }
 }
 
 // Poções: quanto cada uma cura (fração da vida máxima)
@@ -196,6 +224,8 @@ export function lutar(h, monstro, { pocoes = {}, limite = 0, rnd = Math.random }
         const defAlvo = h.classe === 'mago' ? monstro.def / 2 : monstro.def
         let dano = Math.max(1, Math.round(s.atk * (0.8 + rnd() * 0.4) - defAlvo / 2))
         if (h.classe === 'ladino' && rnd() < 0.25) dano *= 2
+        // Arqueiro: 30% de chance de uma segunda flecha (60% do dano). Era a única classe sem nada na luta automática
+        if (h.classe === 'arqueiro' && rnd() < 0.3) dano += Math.max(1, Math.round(dano * 0.6))
         hpMonstro -= dano; causado += dano
         if (hpMonstro <= 0) break
         const recebido = Math.max(1, Math.round(monstro.atk * (0.8 + rnd() * 0.4) - s.def / 2))
