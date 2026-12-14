@@ -2,8 +2,8 @@
 // os rankings, o "subiu de nível" e o equipamento. Usam os cenários de src/sprites/lugares, os retratos de
 // src/sprites/npcs e os sprites de classes e monstros; o que não tiver arquivo vira um escudo com "?" (ou some, no
 // caso de enfeites). As peças de desenho (moldura, medidores, placas...) vêm de src/visual.js.
-import { spriteBase64, semDesenho, seguro, quebrarLinhas, spriteDoMonstro, cartao, CORES_RARIDADE, LUZ_RARIDADE, LARGURA as L, ALTURA as A } from './cartoes.js'
-import { ATRIBUTOS } from './loot.js'
+import { spriteBase64, semDesenho, seguro, quebrarLinhas, spriteDoMonstro, cartao, CORES_RARIDADE, LUZ_RARIDADE, NOMES_RARIDADE, LARGURA as L, ALTURA as A } from './cartoes.js'
+import { ATRIBUTOS, RARIDADES as RARIDADES_ORDEM } from './loot.js'
 import { tx, titulo, rotulo, painel, medidor, barrinha, selo, pilula, placa, raios, pedestal, quadro, icone, larguraTexto, FONTE_TITULO } from './visual.js'
 
 // Sprite de pixel art (sem suavizar). espelhar: vira pro outro lado; silhueta: só a sombra preta (monstro não visto);
@@ -343,6 +343,64 @@ ${d.nomeSet ? `${tx(352, baseY + 32, `Set ${d.nomeSet}${d.setN ? ` (${d.setN}/4)
 ${setLinhas.map((t, i) => tx(352, baseY + 52 + i * 18, t.length > 50 ? `${t.slice(0, 49)}…` : t, { tam: 12, peso: 'normal', cor: '#b8b8c8' })).join('')}` : tx(352, baseY + 32, d.loja ? 'Da Ferreira' : d.boss ? 'Peça avulsa (fora de set)' : 'Achado em baú', { tam: 14, peso: 'normal', cor: '#9a9aae' })}`, { defs: g.defs, gema: luz })
 }
 
+// ---- runa: o efeito, o número (com a faixa e a qualidade) e o que rende mais com ela ----
+// d: ficha da runa (runas.js) + { etiqueta?, arma? (nome da arma onde está) }
+export async function svgRuna(d) {
+    const luz = LUZ_RARIDADE[d.raridade] ?? '#d5dbdb'
+    const cor = CORES_RARIDADE[d.raridade] ?? '#7f8c8d'
+    const g = degrade(cor, { cx: 0.2, cy: 0.45 })
+    const fmt = (v) => (v >= 0.995 && v < 10 ? `${Math.round(v * 100)}%` : `${Math.round(v * 1000) / 10}%`)
+    const texto = quebrarLinhas(semMarkdown(d.texto), 46).slice(0, 4)
+    const q = d.qualidade / 100
+    return cartao(`${g.camadas}
+${raios(165, 222, 210, luz, { id: 'ru', op: 0.22 })}
+${pedestal(165, 344, 96, luz)}
+${await spriteOuVazio(d.sprite, 65, 120, 200, { sombra: true })}
+${pilula(32, 34, d.nomeRaridade ?? d.raridade, { cor, tam: 15, esquerda: true })}
+${pilula(32, 72, d.codigo ?? '', { cor: '#1f1f2e', tam: 14, esquerda: true })}
+${d.etiqueta ? pilula(300, 34, d.etiqueta, { cor: '#b9770e', tam: 14 }) : ''}
+${d.qualidade >= 95 ? pilula(300, 400, 'PERFEITA', { cor: '#b9770e', tam: 14, icone: 'coroa' }) : ''}
+${painel(332, 28, 440, 396, { op: 0.74, borda: luz, bordaOp: 0.5 })}
+${rotulo(352, 58, `Runa${d.arma ? ` · em ${d.arma}` : ' · solta'}${d.travado ? ' · Travada' : ''}`, { cor: luz })}
+${titulo(350, 104, d.nome, { tam: tamQueCabe(d.nome, 410, 32, 18, 0.62) })}
+${texto.map((t, i) => tx(352, 146 + i * 24, t, { tam: 16, peso: 'normal', cor: '#e8e8f0' })).join('')}
+${tx(352, 262, 'Força', { tam: 15, cor: '#c9c9d6' })}${tx(750, 262, fmt(d.valor), { tam: 22, ancora: 'end' })}
+${tx(750 - larguraTexto(fmt(d.valor), 22) - 10, 262, `${fmt(d.faixa[0])}–${fmt(d.faixa[1])}`, { tam: 13, peso: 'normal', cor: '#9a9aae', ancora: 'end' })}
+${barrinha(352, 274, 398, d.qualidade, 100, corDaQualidade(q), 10)}
+${tx(352, 318, `Qualidade de nascença: ${d.qualidade}%`, { tam: 15, cor: d.qualidade >= 95 ? '#ffd36b' : '#c9c9d6' })}
+${rotulo(352, 356, 'Rende mais com', { cor: '#7dff9a', tam: 11 })}
+${tx(352, 380, d.rende, { tam: 15, cor: '#e8e8f0' })}`, { defs: g.defs, gema: luz })
+}
+
+// ---- forja: as chances de cada raridade pra quantia de poeira ----
+// d: { poeira, chances: { raridade: p }, tem, tipo?: { nome, emoji } }
+export async function svgForja(d) {
+    const g = degrade('#4a235a', { cx: 0.2, cy: 0.5 })
+    const linhas = RARIDADES_ORDEM.map((r, i) => {
+        const y = 132 + i * 36
+        const c = d.chances[r] ?? 0
+        const corL = LUZ_RARIDADE[r]
+        const w = c > 0 ? Math.max(6, Math.round(150 * Math.sqrt(c))) : 0
+        return `<circle cx="428" cy="${y - 6}" r="8" fill="${CORES_RARIDADE[r]}" stroke="${corL}" stroke-width="2" opacity="${c > 0 ? 1 : 0.3}"/>
+${tx(446, y, NOMES_RARIDADE[r], { tam: 17, cor: c > 0 ? corL : '#6b6b7b' })}
+${w ? `<rect x="560" y="${y - 15}" width="${w}" height="12" rx="6" fill="${corL}" fill-opacity="0.85"/>` : ''}
+${tx(752, y, c > 0 ? textoChance(c) : '—', { tam: 17, ancora: 'end', cor: c > 0 ? '#ffffff' : '#6b6b7b' })}`
+    })
+    return cartao(`${g.camadas}
+${raios(170, 230, 230, '#c39bff', { id: 'fo', op: 0.2 })}
+${pedestal(170, 360, 100, '#c39bff')}
+${await spriteOuVazio('runas/' + (d.tipo?.id ?? 'eco'), 70, 140, 200, { sombra: true })}
+${titulo(30, 64, 'Forja Rúnica', { tam: 34 })}
+${pilula(32, 84, `${d.poeira.toLocaleString('pt-BR')} de poeira`, { cor: '#5b2c8a', tam: 15, esquerda: true })}
+${pilula(32, 120, d.tipo ? `${d.tipo.nome} (+50%)` : 'Tipo sorteado', { cor: '#1f1f2e', tam: 13, esquerda: true })}
+${painel(404, 30, 368, 392, { op: 0.8, borda: '#c39bff', bordaOp: 0.45 })}
+${rotulo(426, 64, 'Chance de cada raridade', { cor: '#c39bff' })}
+${tx(426, 88, '100 = até Rara · 500 = até Épica · 1000+ = todas', { tam: 12, peso: 'normal', cor: '#b8b8c8' })}
+${linhas.join('\n')}
+${tx(426, 380, `Você tem ${d.tem.toLocaleString('pt-BR')} de poeira`, { tam: 14, cor: d.tem >= d.custo ? '#7dff9a' : '#ff8f80' })}
+${tx(426, 404, d.custo > d.poeira ? `Custa ${d.custo.toLocaleString('pt-BR')} (tipo escolhido)` : 'Mais poeira, mais chance (até 5.000)', { tam: 13, peso: 'normal', cor: '#b8b8c8' })}`, { defs: g.defs, gema: '#c39bff' })
+}
+
 // ---- build: o que a build faz contra o boss de referência e o que rende mais ----
 // d: { heroi: { nome, classe }, cor, boss: { nome, sprite }, normal, habilidade, nomeHab, turnosPraVencer, turnosPraCair,
 //      linhas: [[rotulo, valor]], ganhos: [{ nome, ganho }], comparar?: { nome, antes, depois } }
@@ -479,6 +537,8 @@ export const cartaoEquipamento = seguro(svgEquipamento)
 export const cartaoItemUnico = seguro(svgItemUnico)
 export const cartaoBoss = seguro(svgBoss)
 export const cartaoBuild = seguro(svgBuild)
+export const cartaoRuna = seguro(svgRuna)
+export const cartaoForja = seguro(svgForja)
 export const cartaoLugar = seguro(svgLugar)
 export const cartaoNpc = seguro(svgNpc)
 export const cartaoResultado = seguro(svgResultado)
