@@ -55,7 +55,9 @@ migrar('usuarios', {
     assaltado_em: 'INTEGER NOT NULL DEFAULT 0' // proteção depois de ser roubado
 })
 
+// Reentrante: uma transação dentro de outra só roda (a de fora faz o COMMIT/ROLLBACK)
 function transacao(fn) {
+    if (db.isTransaction) return fn()
     db.exec('BEGIN IMMEDIATE')
     try {
         const resultado = fn()
@@ -342,7 +344,8 @@ migrar('herois', {
     refino_armadura: 'INTEGER NOT NULL DEFAULT 0',
     torre_andar: 'INTEGER NOT NULL DEFAULT 1', // Torre Infinita: andar a enfrentar nesta semana
     torre_recorde: 'INTEGER NOT NULL DEFAULT 0', // maior andar vencido em qualquer semana
-    torre_semana: "TEXT NOT NULL DEFAULT ''" // segunda-feira (AAAA-MM-DD) da temporada do torre_andar
+    torre_semana: "TEXT NOT NULL DEFAULT ''", // segunda-feira (AAAA-MM-DD) da temporada do torre_andar
+    migrou_loot: 'INTEGER NOT NULL DEFAULT 0' // 1 = arma, armadura e acessório já viraram itens do arsenal
 })
 // Bestiário: quantos de cada monstro o herói já derrotou
 db.exec(`
@@ -372,6 +375,60 @@ export const topPvp = (limite = 10) =>
     db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario WHERE h.pvp_v + h.pvp_d > 0 ORDER BY rating DESC LIMIT ?').all(limite)
 export const topHerois = (limite = 10) =>
     db.prepare('SELECT h.*, u.nome FROM herois h LEFT JOIN usuarios u ON u.id = h.usuario ORDER BY renascimentos DESC, nivel DESC, xp DESC LIMIT ?').all(limite)
+
+// ---------- arsenal: equipamentos únicos (cada um com a sua rolagem de nascença) ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS equipamentos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario TEXT NOT NULL,
+        base TEXT NOT NULL,
+        raridade TEXT NOT NULL,
+        rolagens TEXT NOT NULL DEFAULT '{}',
+        refino INTEGER NOT NULL DEFAULT 0,
+        slot TEXT,
+        runas TEXT NOT NULL DEFAULT '[]',
+        travado INTEGER NOT NULL DEFAULT 0,
+        origem TEXT NOT NULL DEFAULT '',
+        criado INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS equipamentos_usuario ON equipamentos (usuario);
+    CREATE TABLE IF NOT EXISTS boss_pity (
+        usuario TEXT NOT NULL,
+        boss TEXT NOT NULL,
+        sem_lendario INTEGER NOT NULL DEFAULT 0,
+        vitorias INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (usuario, boss)
+    );
+    CREATE TABLE IF NOT EXISTS descobertas (
+        chave TEXT PRIMARY KEY,
+        usuario TEXT NOT NULL,
+        quando INTEGER NOT NULL
+    );
+`)
+const lerEquip = (r) => r && { ...r, rolagens: JSON.parse(r.rolagens || '{}'), runas: JSON.parse(r.runas || '[]') }
+export const criarEquipamento = (usuario, { base, raridade, rolagens = {}, refino = 0, slot = null, origem = '' }) =>
+    Number(db.prepare('INSERT INTO equipamentos (usuario, base, raridade, rolagens, refino, slot, origem, criado) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(usuario, base, raridade, JSON.stringify(rolagens), refino, slot, origem, Date.now()).lastInsertRowid)
+export const buscarEquipamento = (id) => lerEquip(db.prepare('SELECT * FROM equipamentos WHERE id = ?').get(id))
+export const equipamentosDe = (usuario) => db.prepare('SELECT * FROM equipamentos WHERE usuario = ? ORDER BY id DESC').all(usuario).map(lerEquip)
+export const equipadosDe = (usuario) => db.prepare('SELECT * FROM equipamentos WHERE usuario = ? AND slot IS NOT NULL').all(usuario).map(lerEquip)
+// Põe no slot (o que estava nele volta pro arsenal)
+export const equiparNoSlot = (usuario, id, slot) => transacao(() => {
+    db.prepare('UPDATE equipamentos SET slot = NULL WHERE usuario = ? AND slot = ?').run(usuario, slot)
+    db.prepare('UPDATE equipamentos SET slot = ? WHERE id = ? AND usuario = ?').run(slot, id, usuario)
+})
+export const desequiparSlot = (usuario, slot) => db.prepare('UPDATE equipamentos SET slot = NULL WHERE usuario = ? AND slot = ?').run(usuario, slot).changes > 0
+export const apagarEquipamento = (id) => db.prepare('DELETE FROM equipamentos WHERE id = ?').run(id).changes > 0
+export const salvarEquipamento = (e) => db.prepare('UPDATE equipamentos SET refino = ?, travado = ?, runas = ? WHERE id = ?').run(e.refino ?? 0, e.travado ? 1 : 0, JSON.stringify(e.runas ?? []), e.id)
+export const contarEquipamentos = (usuario) => db.prepare('SELECT COUNT(*) AS n FROM equipamentos WHERE usuario = ?').get(usuario).n
+// Proteção contra azar dos bosses: vitórias seguidas sem Lendário (ou melhor) por herói e boss
+export const pityDe = (usuario, boss) => db.prepare('SELECT * FROM boss_pity WHERE usuario = ? AND boss = ?').get(usuario, boss) ?? { usuario, boss, sem_lendario: 0, vitorias: 0 }
+export const salvarPity = (p) => db.prepare('INSERT INTO boss_pity (usuario, boss, sem_lendario, vitorias) VALUES (?, ?, ?, ?) ON CONFLICT(usuario, boss) DO UPDATE SET sem_lendario = excluded.sem_lendario, vitorias = excluded.vitorias')
+    .run(p.usuario, p.boss, p.sem_lendario, p.vitorias)
+// Descobertas do bot inteiro (ex.: o primeiro Secreto): só a primeira vez grava
+export const descoberta = (chave) => db.prepare('SELECT * FROM descobertas WHERE chave = ?').get(chave)
+export const registrarDescoberta = (chave, usuario) => db.prepare('INSERT OR IGNORE INTO descobertas (chave, usuario, quando) VALUES (?, ?, ?)').run(chave, usuario, Date.now()).changes > 0
+export const fazerTransacao = (fn) => transacao(fn)
 
 // ---------- atividade dos membros nos grupos (pra !sider e !ativos) ----------
 db.exec(`
