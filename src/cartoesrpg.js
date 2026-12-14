@@ -94,8 +94,9 @@ ${barra(70, 120, 200, d.heroi.hp, d.heroi.hpMax, '#e74c3c', d.heroi.nome)}
 ${barra(530, 120, 200, d.monstro.hp, d.monstro.hpMax, '#e74c3c', d.monstro.nome)}
 ${tx(L / 2, 260, 'VS', { tam: 44, ancora: 'middle', cor: '#ffffff' })}
 <rect x="0" y="366" width="${L}" height="${A - 366}" fill="#0b0b14" fill-opacity="0.8"/>
-${tx(d.drop ? 330 : L / 2, 418, semMarkdown(d.recompensa), { tam: 26, ancora: 'middle', cor: '#f9e79f', contorno: false })}
-${d.drop ? `${await sprite(d.drop.sprite, 640, 372, 72)}${tx(630, 418, d.drop.nome, { tam: 20, ancora: 'end', contorno: false })}` : ''}`)
+${d.drop
+        ? `${tx(36, 418, semMarkdown(d.recompensa), { tam: 22, cor: '#f9e79f', contorno: false })}${await sprite(d.drop.sprite, 700, 372, 72)}${tx(694, 418, d.drop.nome, { tam: 18, ancora: 'end', contorno: false })}`
+        : tx(L / 2, 418, semMarkdown(d.recompensa), { tam: 26, ancora: 'middle', cor: '#f9e79f', contorno: false })}`)
 }
 
 // ---- mapa ----
