@@ -1,7 +1,7 @@
 // !rpg: a porta de entrada do RPG. Mostra o lugar onde o herói está (cenário, barras, próximo objetivo) e tudo se faz
 // pelos botões: caçar, missão da história, falar com o NPC, viajar, mapa, jornada, mural e arena. Cada botão é o próprio
 // comando ("!rpg cacar"), então digitar também funciona. Os comandos antigos (!batalhar, !historia...) continuam.
-import { carregarHeroi, statsDe, guardar } from '../../rpg.js'
+import { carregarHeroi, statsDe, guardar, custoDaCura } from '../../rpg.js'
 import { LUGAR, LUGARES, acharLugar, estaAberto, requisito, lugarDoHeroi, lugarDoCapitulo, nivelDoLugar } from '../../mundo.js'
 import { contarDia, cacar, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
 import { prepararFase, montarFase, concluirFase } from '../../fases.js'
@@ -259,7 +259,8 @@ async function curandeira(ctx, h) {
     const npc = LUGAR.vila.servicos.curandeira
     const s = statsDe(h)
     const falta = s.hpMax - h.hp
-    const fala = falta <= 0 ? 'Você está inteirinho! Volte quando a aventura doer.' : `Essas feridas eu fecho por ${Math.max(1, Math.ceil(falta / 2))} moedas. Quer?`
+    const custo = custoDaCura(h, falta)
+    const fala = falta <= 0 ? 'Você está inteirinho! Volte quando a aventura doer.' : custo ? `Essas feridas eu fecho por ${custo} moedas. Quer?` : 'Herói novo não paga aqui. Deixa eu fechar essas feridas.'
     const imagem = await cartaoNpc({ cenario: LUGAR.vila.cenario, cor: LUGAR.vila.cor, npc, fala })
     return ctx.responderComBotoes(`💬 *${npc.nome}:* "${fala}"\n❤️ ${h.hp}/${s.hpMax}`, [...(falta > 0 ? [{ id: `${p}curar`, texto: '🩹 Curar' }] : []), { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem })
 }
