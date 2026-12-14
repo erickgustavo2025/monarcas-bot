@@ -9,7 +9,8 @@ import { simularTudo } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
 import { obterUsuario } from '../../banco.js'
 import { BAUS } from '../../baus.js'
-import { cartaoRenascer, cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
+import { podeEntrar, conferirSemana, subirAndar, subirVarios, inimigoDoAndar, proximaTemporada, NIVEL_TORRE } from '../../torre.js'
+import { cartaoTorre, cartaoRenascer, cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
 import { equipadoDe } from '../../itens.js'
 import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
@@ -35,6 +36,7 @@ function botoesDoLugar(p, h, lugar) {
         ...(missao ? [{ id: `${p}rpg missao`, texto: h.fase === 5 ? '👑 Enfrentar o chefe' : '📜 Missão' }] : []),
         { id: `${p}rpg falar`, texto: `💬 Falar com ${lugar.npc.nome.split(' ')[0]}` },
         { id: `${p}dungeon`, texto: '🏰 Masmorra' },
+        ...(lugar.id === 'castelo' && podeEntrar(h) ? [{ id: `${p}rpg torre`, texto: '🗼 Torre Infinita' }] : []),
         { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' },
         { id: `${p}rpg viajar`, texto: '🚶 Viajar' },
         { id: `${p}rpg mapa`, texto: '🗺️ Mapa' },
@@ -273,12 +275,12 @@ async function jornada(ctx, h) {
     return ctx.responderComBotoes(texto, [{ id: `${ctx.config.prefixo}rpg mapa`, texto: '🗺️ Mapa' }, { id: `${ctx.config.prefixo}rpg`, texto: '↩️ Voltar' }], { imagem })
 }
 
-const TIPOS_MURAL = { nivel: 'nivel', niveis: 'nivel', chefes: 'chefes', chefe: 'chefes', pvp: 'pvp', arena: 'pvp' }
+const TIPOS_MURAL = { nivel: 'nivel', niveis: 'nivel', chefes: 'chefes', chefe: 'chefes', pvp: 'pvp', arena: 'pvp', torre: 'torre' }
 async function mural(ctx, tipoPedido) {
     const p = ctx.config.prefixo
     const tipo = TIPOS_MURAL[tipoPedido] ?? 'nivel'
     const d = dadosDoRanking(tipo)
-    const outros = [['nivel', '💪 Mais fortes'], ['chefes', '👑 Chefes'], ['pvp', '🤺 PvP']].filter(([t]) => t !== tipo).map(([t, rotulo]) => ({ id: `${p}rpg mural ${t}`, texto: rotulo }))
+    const outros = [['nivel', '💪 Mais fortes'], ['torre', '🗼 Torre'], ['chefes', '👑 Chefes'], ['pvp', '🤺 PvP']].filter(([t]) => t !== tipo).map(([t, rotulo]) => ({ id: `${p}rpg mural ${t}`, texto: rotulo }))
     if (!d.linhas.length) return ctx.responderComBotoes(`🏆 *${d.titulo}*\n\nNinguém aqui ainda. Seja o primeiro!`, [...outros, { id: `${p}rpg`, texto: '↩️ Voltar' }])
     const imagem = await cartaoRanking(d)
     const texto = [`🏆 *${d.titulo}*`, '', ...d.linhas.map((l) => `${l.pos}º ${l.nome} — ${l.valor}`)].join('\n')
@@ -371,12 +373,14 @@ async function salao(ctx, h) {
     const motivo = motivoSemRenascer(h)
     const texto = [
         '🏛️ *Salão dos Heróis*', '',
-        '_Estátuas dos que vieram antes olham pra você. No centro, um altar brilha fraco._', '',
+        '_Estátuas dos que vieram antes olham pra você. No centro, um altar brilha fraco. Pela janela, a Torre Infinita._', '',
+        `🗼 Torre: andar *${h.torre_andar ?? 1}* nesta semana · recorde *${h.torre_recorde ?? 0}*`,
         `✨ Renascimentos: *${r}/${RENASCER_MAX}*${r ? ` (vida, ataque e defesa +${r * 10}%, XP e moedas +${r * 10}%)` : ''}`,
         motivo ? `Pra renascer: ${motivo}` : '*O altar responde a você. Você pode renascer!*'
     ].join('\n')
     return ctx.responderComBotoes(texto, [
         { id: `${p}rpg renascer`, texto: motivo ? '✨ Sobre o renascimento' : '✨ Renascer' },
+        { id: `${p}rpg torre`, texto: '🗼 Torre Infinita' },
         { id: `${p}rpg arena`, texto: '⚔️ Arena' }, { id: `${p}rpg mural`, texto: '🏆 Mural' }, { id: `${p}rpg jornada`, texto: '📈 Minha jornada' },
         { id: `${p}rpg vila`, texto: '↩️ Voltar' }
     ])
@@ -427,13 +431,86 @@ async function renascerAcao(ctx, h) {
     ].join('\n'), [{ id: `${p}rpg`, texto: '▶️ Continuar' }], { imagem })
 }
 
+// ---- Torre Infinita ----
+const nomeBau = (id) => BAUS[id] ? `${BAUS[id].emoji} *${BAUS[id].nome}*` : id
+async function torre(ctx, h) {
+    const p = ctx.config.prefixo
+    if (!podeEntrar(h)) {
+        return ctx.responderComBotoes(`🗼 A *Torre Infinita* abre pra quem zerou a história ou chegou ao nível ${NIVEL_TORRE} (você está no ${h.nivel}).`, [{ id: `${p}rpg`, texto: '↩️ Voltar' }])
+    }
+    const virou = conferirSemana(h)
+    guardar(h)
+    const acao = ctx.args[1]?.toLowerCase()
+    if (acao === 'subir') return torreSubir(ctx, h, 1)
+    if (acao === 'subir5') return torreSubir(ctx, h, 5)
+    const inimigo = inimigoDoAndar(h.torre_andar, h.torre_semana)
+    const imagem = await cartaoTorre({ heroi: { nome: nomeCurto(ctx.nome), classe: h.classe }, andar: h.torre_andar, recorde: h.torre_recorde ?? 0, inimigo, semana: proximaTemporada() })
+    const s = statsDe(h)
+    const texto = [
+        ...(virou && (h.torre_recorde ?? 0) > 0 ? ['🔄 *Nova temporada!* Todo mundo voltou pro andar 1. Os prêmios dos guardiões valem de novo.', ''] : []),
+        '🗼 *TORRE INFINITA*', '',
+        `Andar *${h.torre_andar}* · recorde *${h.torre_recorde ?? 0}* · recomeça ${proximaTemporada()}`,
+        `${inimigo.guardiao ? '💀 Guardião' : '⚔️ Inimigo'}: *${inimigo.nome}* (nível ${inimigo.nivel})`,
+        '',
+        '• Cada andar gasta 1 de energia e dá XP, moedas e 1 🌑 Essência Sombria',
+        '• A cada 10 andares, um Guardião: 3 essências e um baú (raro no 20, épico no 30, lendário no 50)',
+        '• Perdeu? Fica no andar, sem perder moedas',
+        `❤️ ${h.hp}/${s.hpMax}  ⚡ ${h.energia}/${energiaMax(h)}`
+    ].join('\n')
+    return ctx.responderComBotoes(texto, [
+        { id: `${p}rpg torre subir`, texto: `⬆️ Subir (andar ${h.torre_andar})` },
+        { id: `${p}rpg torre subir5`, texto: '⬆️ Subir 5 andares' },
+        { id: `${p}rpg mural torre`, texto: '🏆 Ranking da semana' },
+        { id: `${p}rpg salao`, texto: '↩️ Voltar' }
+    ], { imagem })
+}
+
+async function torreSubir(ctx, h, n) {
+    const p = ctx.config.prefixo
+    const s = statsDe(h)
+    if (h.hp < s.hpMax * 0.25) return ctx.responderComBotoes(`🩹 Você está muito ferido (${h.hp}/${s.hpMax}). Cure-se antes de subir.`, [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg torre`, texto: '🗼 Torre' }])
+    if (h.energia < 1) return ctx.responder(`⚡ Sem energia! Ela enche em ${dadosDoHeroi(h, ctx.nome).energiaCheia}. Um *energético* (${p}loja) recupera 10.`)
+    const nivelAntes = h.nivel
+    const r = subirVarios(h, n)
+    const ultima = r.lutas.at(-1)
+    const venceuTudo = r.parou !== 'derrota'
+    const heroi = dadosDoHeroi(h, ctx.nome)
+    const vitorias = r.lutas.filter((l) => l.venceu).length
+    const recompensa = `${n > 1 ? `${vitorias} andar${vitorias === 1 ? '' : 'es'} · ` : `Andar ${ultima.andar} · `}+${r.xp} XP · +${r.moedas} moedas`
+    const imagem = await cartaoResultado({
+        cenario: LUGAR.castelo.cenario, cor: '#1f2a5a', heroi: { ...heroi, hp: venceuTudo ? h.hp : 0 },
+        monstro: { nome: ultima.inimigo.nome, sprite: ultima.inimigo.sprite, hp: ultima.hpInimigo, hpMax: ultima.inimigo.hp, nivel: ultima.inimigo.nivel },
+        venceu: venceuTudo, recompensa,
+        drop: r.baus.length ? { sprite: `itens/${r.baus.at(-1)}`, nome: BAUS[r.baus.at(-1)].nome } : r.essencias ? { sprite: 'itens/essencia', nome: `${r.essencias} essência${r.essencias > 1 ? 's' : ''}` } : null,
+        subiu: h.nivel > nivelAntes ? h.nivel : 0
+    })
+    const motivo = { derrota: `💀 *${ultima.inimigo.nome}* te derrubou no andar ${ultima.andar}. Você continua nele.`, ferido: '🩹 Parou: sua vida ficou baixa.', energia: '⚡ Parou: a energia acabou.' }[r.parou]
+    const texto = [
+        `🗼 *TORRE INFINITA*${r.recorde ? ' · 🏆 *Novo recorde!*' : ''}`, '',
+        ...r.lutas.map((l) => `${l.venceu ? '✅' : '💀'} Andar ${l.andar}: ${l.inimigo.nome}${l.venceu ? ` (+${l.xp} XP)` : ''}`), '',
+        `+${r.xp} XP · +${formatarMoedas(r.moedas)}${r.essencias ? ` · 🌑 +${r.essencias}` : ''}`,
+        ...r.baus.map((b) => `🎁 O Guardião deixou um ${nomeBau(b)}!`),
+        ...(r.pocoes ? [`🧪 Bebeu ${r.pocoes} ${r.pocoes === 1 ? 'poção' : 'poções'}.`] : []),
+        ...(motivo ? [motivo] : []),
+        `Próximo: andar *${h.torre_andar}* · recorde ${h.torre_recorde ?? 0}`,
+        `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`
+    ].join('\n')
+    await ctx.responderComBotoes(texto, r.parou === 'derrota' || r.parou === 'ferido'
+        ? [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg torre`, texto: '🗼 Torre' }]
+        : [{ id: `${p}rpg torre subir`, texto: `⬆️ Andar ${h.torre_andar}` }, { id: `${p}rpg torre subir5`, texto: '⬆️ Subir 5' }, { id: `${p}rpg torre`, texto: '🗼 Torre' }], { imagem })
+    if (vitorias) {
+        await ctx.progredir('batalha', vitorias)
+        await comemorarNivel(ctx, h, nivelAntes)
+    }
+}
+
 const ACOES = {
     ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, cacar5: cacarCinco, missao, missão: missao, jornada, curandeira, equipamento, equip: equipamento, pocoes: pocoesAuto, poções: pocoesAuto,
     vila: (ctx, h) => { h.local = 'vila'; guardar(h); return mostrarLugar(ctx, h) },
     mural: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     ranking: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     arena: (ctx) => arena(ctx),
-    salao, salão: salao, renascer: renascerAcao,
+    salao, salão: salao, renascer: renascerAcao, torre,
     tutorial, pular
 }
 
@@ -442,7 +519,7 @@ export default {
     cooldown: 3, // segundos: evita tocar nos botões várias vezes seguidas
     apelidos: ['jogar', 'aventura', 'reino'],
     descricao: 'O RPG num lugar só, tudo pelos botões. Mostra onde seu herói está (caçar, missões da história, viajar pelo mapa, NPCs, jornada, ranking e arena)',
-    uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|equipamento|jornada|salao|renascer|mural|arena]',
+    uso: 'rpg [cacar|missao|viajar|ir lugar|mapa|falar|vila|equipamento|jornada|salao|renascer|torre|mural|arena]',
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
         if (!h) return semHeroi(ctx)
@@ -453,7 +530,7 @@ export default {
         const nome = ctx.args[0]?.toLowerCase()
         const acao = ACOES[nome]
         // no meio de uma luta por turnos (chefe, PvP) não dá pra caçar, viajar nem começar outra missão
-        if (['cacar', 'caçar', 'cacar5', 'ir', 'viajar', 'vila', 'missao', 'missão', 'renascer'].includes(nome) && sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você está numa luta! Termine ela primeiro.')
+        if (['cacar', 'caçar', 'cacar5', 'ir', 'viajar', 'vila', 'missao', 'missão', 'renascer', 'torre'].includes(nome) && sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você está numa luta! Termine ela primeiro.')
         // o passo do tutorial pode ter sido feito fora do !rpg (ex.: equipar a arma)
         if (emTutorial(h) && nome !== 'pular') { await conferirTutorial(ctx); Object.assign(h, carregarHeroi(ctx.usuarioId)) }
         if (!acao) await mostrarLugar(ctx, h, aviso)

@@ -2,6 +2,7 @@
 // (lugar, mapa, jornada, rankings) e o que melhorou ao subir de nível.
 import { statsDe, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, energiaMax, ENERGIA_MS, MONSTROS, BOSS, ESSENCIA, CHANCE_ESSENCIA, NIVEL_ESSENCIA } from './rpg.js'
 import { LUGARES, lugarDoHeroi, estaAberto, proximoObjetivo, monstroDoLugar } from './mundo.js'
+import { rankingDaTorre } from './torre.js'
 import { mudarMoedas, buscarUsuario, darItem, registrarAbate, bestiarioDe, topPvp, topHerois } from './banco.js'
 import { hoje } from './missoes.js'
 import { formatarTempo } from './util.js'
@@ -118,6 +119,9 @@ export function dadosDaJornada(h, nome) {
 
 // Rankings do Mural: 'nivel', 'chefes' ou 'pvp'
 export function dadosDoRanking(tipo) {
+    if (tipo === 'torre') {
+        return { titulo: 'TORRE INFINITA · SEMANA', linhas: rankingDaTorre(10).map(({ h, andar }, i) => ({ pos: i + 1, nome: nomeCurto(h.nome), classe: h.classe, valor: `Andar ${andar} · recorde ${h.torre_recorde ?? 0}` })) }
+    }
     if (tipo === 'pvp') {
         return { titulo: 'ARENA · RANKING PvP', linhas: topPvp(10).map((h, i) => ({ pos: i + 1, nome: nomeCurto(h.nome), classe: h.classe, valor: `${h.rating} (${h.pvp_v}V/${h.pvp_d}D)` })) }
     }

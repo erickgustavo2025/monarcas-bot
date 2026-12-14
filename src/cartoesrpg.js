@@ -110,7 +110,7 @@ ${linhas.map((l, n) => tx(362, topo + n * 34, l, { tam: 22, peso: 'normal', cor:
 //      drop: { sprite, nome }?, novo (primeira vez no bestiário), subiu }
 export async function svgResultado(d) {
     const nomeLutador = (x, nome, hp, hpMax, nivel) => `${painel(x, 96, 210, 54, { op: 0.8 })}
-${tx(x + 105, 118, String(nome).slice(0, 20), { tam: tamQueCabe(nome, 190, 17, 12, 0.62), ancora: 'middle' })}${nivel ? pilula(x + 206, 70, `Nv ${nivel}`, { cor: "#5b1a12", tam: 12 }) : ''}
+${tx(x + 105, 118, quebrarLinhas(nome, 24, 1)[0] ?? '', { tam: tamQueCabe(quebrarLinhas(nome, 24, 1)[0] ?? '', 190, 17, 12, 0.62), ancora: 'middle' })}${nivel ? pilula(x + 206, 70, `Nv ${nivel}`, { cor: "#5b1a12", tam: 12 }) : ''}
 ${barrinha(x + 12, 128, 186, hp, hpMax, 'vida', 12)}`
     const larguraDrop = d.drop ? larguraTexto(d.drop.nome, 16) + 100 : 0
     return cartao(`${await fundo(d.cenario, d.cor)}
@@ -120,7 +120,7 @@ ${titulo(L / 2, 76, d.venceu ? 'VITÓRIA!' : 'DERROTA', { tam: 50, ancora: 'midd
 ${d.novo ? pilula(30, 28, 'BESTIÁRIO +1', { cor: '#1e6b3a', tam: 14, esquerda: true, icone: 'xp' }) : ''}${d.subiu ? pilula(L - 30, 28, `NÍVEL ${d.subiu}!`, { cor: '#8a5a0b', tam: 14, icone: 'seta' }) : ''}
 ${nomeLutador(64, d.heroi.nome, d.heroi.hp, d.heroi.hpMax)}${nomeLutador(526, d.monstro.nome, d.monstro.hp, d.monstro.hpMax, d.monstro.nivel)}
 ${pedestal(170, 352, 88, d.venceu ? '#e6b94a' : '#7f8c8d')}${await sprite(`classes/${d.heroi.classe}`, 58, 124, 224, { derrotado: !d.venceu, sombra: true })}
-${pedestal(630, 352, 88, d.venceu ? '#7f8c8d' : '#c0392b')}${await spriteOuVazio(spriteDoMonstro(d.monstro.nome), 518, 124, 224, { espelhar: true, derrotado: d.venceu, sombra: true })}
+${pedestal(630, 352, 88, d.venceu ? '#7f8c8d' : '#c0392b')}${await spriteOuVazio(spriteDoMonstro(d.monstro.sprite ?? d.monstro.nome), 518, 124, 224, { espelhar: true, derrotado: d.venceu, sombra: true })}
 <circle cx="${L / 2}" cy="236" r="36" fill="#0b0b14" fill-opacity="0.9" stroke="url(#gOuroH)" stroke-width="3"/>
 <circle cx="${L / 2}" cy="236" r="29" fill="none" stroke="#e6b94a" stroke-opacity="0.35"/>
 <text x="${L / 2}" y="248" font-family="${FONTE_TITULO}" font-size="32" font-weight="bold" fill="url(#gOuro)" text-anchor="middle">VS</text>
@@ -317,6 +317,52 @@ ${linhas.length ? `${painel(330, 196, 438, 20 + linhas.length * 38, { op: 0.72, 
 ${linhas.map((l, i) => `${icone('seta', 346, 210 + i * 38, 20)}${tx(376, 227 + i * 38, l.slice(0, 34), { tam: 19, cor: '#f1e6ff' })}`).join('\n')}` : ''}`, { defs: g.defs, gema: '#d7a6f5' })
 }
 
+// ---- Torre Infinita ----
+// d: { heroi: { nome, classe }, andar (o próximo a enfrentar), recorde, inimigo: { nome, sprite, nivel, guardiao }, semana (quando recomeça: "15/12") }
+export async function svgTorre(d) {
+    const andares = []
+    const base = Math.max(1, d.andar - 3)
+    const xT = 70
+    const wT = 200
+    for (let i = 0; i < 6; i++) {
+        const n = base + i
+        const y = 382 - i * 56
+        const atual = n === d.andar
+        const vencido = n < d.andar
+        const guardiao = n % 10 === 0
+        const cor = atual ? '#4a3a1a' : vencido ? '#2a2a38' : '#1d1d2a'
+        andares.push(`<rect x="${xT}" y="${y}" width="${wT}" height="50" fill="${cor}" stroke="#000000" stroke-width="2"/>
+${[0, 1, 2].map((k) => `<line x1="${xT}" y1="${y + 16 + k * 16}" x2="${xT + wT}" y2="${y + 16 + k * 16}" stroke="#000000" stroke-opacity="0.25"/>`).join('')}
+${Array.from({ length: 6 }, (_, k) => `<line x1="${xT + 20 + k * 34 + (i % 2) * 17}" y1="${y}" x2="${xT + 20 + k * 34 + (i % 2) * 17}" y2="${y + 50}" stroke="#000000" stroke-opacity="0.15"/>`).join('')}
+<rect x="${xT + wT / 2 - 16}" y="${y + 14}" width="32" height="36" rx="14" fill="${atual ? '#ffd36b' : '#05050a'}" fill-opacity="${atual ? 0.85 : 0.8}"/>
+${atual ? `<rect x="${xT - 4}" y="${y - 3}" width="${wT + 8}" height="56" fill="none" stroke="url(#gOuroH)" stroke-width="3"/>` : ''}
+${tx(xT + 14, y + 32, n, { tam: 17, cor: atual ? '#ffe08a' : vencido ? '#8a8a9a' : '#c9c9d6' })}
+${guardiao ? icone('caveira', xT + wT - 34, y + 13, 22, atual ? '#ffd36b' : '#e6e6e6') : vencido ? icone('seta', xT + wT - 32, y + 15, 18, '#58e07c') : ''}`)
+    }
+    const topo = 382 - 6 * 56
+    const ameias = Array.from({ length: 6 }, (_, k) => `<rect x="${xT + k * 36}" y="${topo + 34}" width="20" height="22" fill="#1d1d2a" stroke="#000000" stroke-width="2"/>`).join('')
+    const ini = d.inimigo
+    const yAtual = 382 - (d.andar - base) * 56
+    const g = degrade('#1f2a5a', { cx: 0.2, cy: 0.2 })
+    const estrelas = Array.from({ length: 40 }, (_, i) => `<circle cx="${(i * 197) % 780 + 10}" cy="${(i * 89) % 300 + 20}" r="${i % 3 ? 1 : 1.8}" fill="#ffffff" fill-opacity="${0.25 + (i % 4) * 0.12}"/>`).join('')
+    return cartao(`${g.camadas}${estrelas}
+<rect x="${xT - 10}" y="${topo + 52}" width="${wT + 20}" height="${A}" fill="#000000" fill-opacity="0.35"/>
+${ameias}${andares.join('\n')}
+${await sprite(`classes/${d.heroi.classe}`, xT + wT - 6, yAtual - 30, 80, { sombra: true })}
+${painel(340, 30, 428, 392, { op: 0.75 })}
+${rotulo(362, 62, `Temporada semanal${d.semana ? ` · recomeça ${d.semana}` : ''}`)}
+${titulo(360, 112, 'Torre Infinita', { tam: 38 })}
+${selo(362, 132, 124, 'xp', d.andar, 'Andar')}${selo(496, 132, 124, 'coroa', d.recorde, 'Recorde')}${selo(630, 132, 124, 'caveira', d.andar % 10 === 0 ? 'agora' : `em ${10 - (d.andar % 10)}`, 'Guardião')}
+${rotulo(362, 214, ini.guardiao ? 'Guardião deste andar' : 'Inimigo deste andar', { cor: ini.guardiao ? '#ff9b85' : '#e9c46a' })}
+${quadro(362, 228, 120, 120, ini.guardiao ? '#ff6b5e' : '#e6b94a', { raio: 12 })}
+${await spriteOuVazio(spriteDoMonstro(ini.sprite ?? ini.nome), 370, 236, 104)}
+${quebrarLinhas(ini.nome, 18, 2).map((l, i) => tx(498, 262 + i * 26, l, { tam: 21 })).join('\n')}
+${pilula(498, 300 + (quebrarLinhas(ini.nome, 18, 2).length - 1) * 10, `Nível ${ini.nivel}`, { cor: ini.guardiao ? '#5b1a12' : '#3a2604', tam: 14, esquerda: true, icone: ini.guardiao ? 'caveira' : 'xp' })}
+${tx(362, 388, ini.guardiao ? 'Guardião: mais vida, até 3 poções e um baú' : 'Cada andar: 1 de energia, XP, moedas e 1 essência', { tam: 15, peso: 'normal', cor: '#c9c9d6' })}
+${tx(362, 410, 'Perdeu? Fica no andar (sem perder moedas)', { tam: 15, peso: 'normal', cor: '#8a8a9a' })}`, { defs: g.defs, gema: '#7fb8ff' })
+}
+
+export const cartaoTorre = seguro(svgTorre)
 export const cartaoRenascer = seguro(svgRenascer)
 export const cartaoEquipamento = seguro(svgEquipamento)
 export const cartaoLugar = seguro(svgLugar)
