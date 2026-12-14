@@ -7,8 +7,11 @@ export const itens = {
     picareta: { emoji: '⛏️', nome: 'Picareta', preco: 600, descricao: 'Libera o comando !minerar' },
     vara: { emoji: '🎣', nome: 'Vara de pesca', preco: 450, descricao: 'Libera o comando !pescar' },
     escudo: { emoji: '🛡️', nome: 'Escudo', preco: 900, descricao: 'Protege você de !roubar por 24h (ativa na hora)', duracaoMs: 24 * HORA },
-    pocao: { emoji: '🧪', nome: 'Poção', preco: 150, descricao: 'Cura 35% da vida numa luta (até 3 por luta, 2 no PvP)' },
-    energetico: { emoji: '⚡', nome: 'Energético', preco: 400, descricao: 'Recupera 5 de energia do herói (!usar energetico)' }
+    pocao: { emoji: '🧪', nome: 'Poção', preco: 150, descricao: 'Cura 35% da vida. Na luta ou fora dela (!usar pocao)' },
+    pocao_grande: { emoji: '🧪', nome: 'Poção Grande', preco: 450, descricao: 'Cura 65% da vida. Na luta ou fora dela' },
+    pocao_suprema: { emoji: '🧪', nome: 'Poção Suprema', preco: 1200, descricao: 'Cura a vida inteira. Na luta ou fora dela' },
+    energetico: { emoji: '⚡', nome: 'Energético', preco: 400, descricao: 'Recupera 10 de energia do herói (!usar energetico)' },
+    elixir: { emoji: '🧉', nome: 'Elixir de Vigor', preco: 1500, descricao: 'Enche a energia do herói toda (!usar elixir)' }
 }
 
 // Nome bonito de qualquer coisa que pode estar na mochila (itens da loja, baús e acessórios)
@@ -20,8 +23,9 @@ export function nomeDoItem(id) {
 }
 
 export function acharItem(texto) {
-    const t = String(texto ?? '').toLowerCase()
-    return Object.entries(itens).find(([id, i]) => id === t || i.nome.toLowerCase() === t)?.[0]
+    const t = String(texto ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().replace(/\s+/g, '_')
+    const semAcento = (n) => n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '_')
+    return Object.entries(itens).find(([id, i]) => id === t || semAcento(i.nome) === t)?.[0]
 }
 
 // ---- ficha de qualquer coisa da mochila ou do ferreiro (pros cartões, pra venda e pra feira) ----
