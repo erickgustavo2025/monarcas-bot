@@ -1,5 +1,5 @@
 // Regras do RPG: classes, equipamentos, monstros e combate. Os comandos só chamam isto.
-import { buscarHeroi, salvarHeroi, clanDe, xpProClan, mudarMoedas, quantidadeDoItem } from './banco.js'
+import { buscarHeroi, salvarHeroi, clanDe, xpProClan, mudarMoedas, quantidadeDoItem, tirarItem } from './banco.js'
 import { sortear, escolher } from './util.js'
 
 export const CLASSES = {
@@ -144,24 +144,50 @@ export const chefe = (nivel) => {
     return { nome: BOSS[0], emoji: BOSS[1], hp: Math.round(BOSS[2] * f), atk: Math.round(BOSS[3] * f), def: Math.round(BOSS[4] * f), xp: BOSS[5], moedas: BOSS[6] }
 }
 
-// Simula uma luta inteira. Muda h.hp. Retorna { venceu, rodadas, danoCausado, danoSofrido }
-export function lutar(h, monstro) {
+// Poções: quanto cada uma cura (fração da vida máxima)
+export const POCOES = { pocao: 0.35 }
+// Qual poção beber: a menor que enche a vida que falta; se nenhuma enche, a maior que tiver
+export function escolherPocao(estoque, hp, hpMax) {
+    const tem = Object.keys(POCOES).filter((id) => (estoque[id] ?? 0) > 0).sort((a, b) => POCOES[a] - POCOES[b])
+    if (!tem.length) return null
+    return tem.find((id) => POCOES[id] * hpMax >= hpMax - hp) ?? tem.at(-1)
+}
+// Poções que a pessoa tem na mochila: { pocao: 3, ... }
+export const estoquePocoes = (usuario) => Object.fromEntries(Object.keys(POCOES).map((id) => [id, quantidadeDoItem(usuario, id)]))
+export const somarPocoes = (usadas) => Object.values(usadas ?? {}).reduce((a, b) => a + b, 0)
+export const gastarPocoes = (usuario, usadas) => { for (const [id, n] of Object.entries(usadas ?? {})) if (n > 0) tirarItem(usuario, id, n) }
+// Estoque pra luta automática: vazio se o herói desligou as poções automáticas (!rpg pocoes off)
+export const pocoesDaLuta = (h) => (h.auto_pocao ? estoquePocoes(h.usuario) : {})
+
+// Simula uma luta inteira. Muda h.hp. Retorna { venceu, rodadas, danoCausado, danoSofrido, pocoesUsadas: { id: n } }
+// pocoes: estoque disponível ({ pocao: 2 }); limite: quantas pode beber nesta luta (bebe abaixo de 30% da vida).
+// Não mexe no banco: quem chama desconta as poções (gastarPocoes).
+export function lutar(h, monstro, { pocoes = {}, limite = 0, rnd = Math.random } = {}) {
     const s = statsDe(h)
-    const c = CLASSES[h.classe]
+    const estoque = { ...pocoes }
+    const usadas = {}
+    let bebidas = 0
     let hpMonstro = monstro.hp
     let rodadas = 0; let causado = 0; let sofrido = 0
     while (h.hp > 0 && hpMonstro > 0 && rodadas < 40) {
         rodadas++
         const defAlvo = h.classe === 'mago' ? monstro.def / 2 : monstro.def
-        let dano = Math.max(1, Math.round(s.atk * (0.8 + Math.random() * 0.4) - defAlvo / 2))
-        if (h.classe === 'ladino' && Math.random() < 0.25) dano *= 2
+        let dano = Math.max(1, Math.round(s.atk * (0.8 + rnd() * 0.4) - defAlvo / 2))
+        if (h.classe === 'ladino' && rnd() < 0.25) dano *= 2
         hpMonstro -= dano; causado += dano
         if (hpMonstro <= 0) break
-        const recebido = Math.max(1, Math.round(monstro.atk * (0.8 + Math.random() * 0.4) - s.def / 2))
+        const recebido = Math.max(1, Math.round(monstro.atk * (0.8 + rnd() * 0.4) - s.def / 2))
         h.hp -= recebido; sofrido += recebido
         if (h.classe === 'clerigo' && h.hp > 0) h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * 0.06))
+        if (h.hp > 0 && h.hp < s.hpMax * 0.3 && bebidas < limite) {
+            const id = escolherPocao(estoque, h.hp, s.hpMax)
+            if (id) {
+                estoque[id]--; usadas[id] = (usadas[id] ?? 0) + 1; bebidas++
+                h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * POCOES[id]))
+            }
+        }
     }
-    return { venceu: hpMonstro <= 0 && h.hp > 0, rodadas, danoCausado: causado, danoSofrido: sofrido }
+    return { venceu: hpMonstro <= 0 && h.hp > 0, rodadas, danoCausado: causado, danoSofrido: sofrido, pocoesUsadas: usadas }
 }
 
 // Dá XP e sobe de nível quantas vezes precisar. Retorna quantos níveis subiu.

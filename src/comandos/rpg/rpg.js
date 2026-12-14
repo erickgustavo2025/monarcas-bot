@@ -122,8 +122,9 @@ async function cacarAqui(ctx, h) {
     const texto = r.venceu
         ? [`⚔️ Você derrotou *${r.monstro.nome}*!`, `+${r.xp} XP · +${formatarMoedas(r.moedas)}`,
             ...(r.novo ? [`📖 Novo no bestiário: *${r.monstro.nome}*!`] : []), ...(r.drop ? [`🎁 Caiu um ${BAUS[r.drop].emoji} *${BAUS[r.drop].nome}*!`] : []),
+            ...(r.pocoes ? ['🧪 Você bebeu uma poção no meio da luta.'] : []),
             `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`]
-        : [`💀 *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, '_Cure-se na vila antes de voltar._']
+        : [`💀 *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, ...(r.pocoes ? ['🧪 Nem a poção que você bebeu segurou.'] : []), '_Cure-se na vila antes de voltar._']
     await ctx.responderComBotoes(texto.join('\n'), r.venceu
         ? [{ id: `${p}rpg cacar`, texto: '⚔️ Caçar de novo' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
         : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }], { imagem })
@@ -200,12 +201,14 @@ async function equipamento(ctx, h) {
     const texto = [
         `🧰 *Equipamento de ${nomeCurto(ctx.nome)}*`, '',
         ...slots.map((x) => `${{ arma: '🗡️', armadura: '🥋', acessorio: '💍' }[x.slot]} ${x.rotulo}: *${x.nome}*${x.bonus ? ` (${x.bonus})` : ''}`), '',
-        `❤️ Vida ${s.hpMax} · ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def} · 💥 Crítico ${Math.round(s.crit * 100)}%`
+        `❤️ Vida ${s.hpMax} · ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def} · 💥 Crítico ${Math.round(s.crit * 100)}%`,
+        `🧪 Poção automática nas lutas automáticas: *${h.auto_pocao ? 'ligada' : 'desligada'}*`
     ].join('\n')
     const temAcessorio = Boolean(h.acessorio)
     return ctx.responderComBotoes(texto, [
         { id: `${p}lojarpg`, texto: '⚒️ Melhorar na Ferreira' },
         temAcessorio ? { id: `${p}desequipar acessorio`, texto: '💍 Tirar o acessório' } : { id: `${p}mochila`, texto: '🎒 Mochila' },
+        { id: `${p}rpg pocoes ${h.auto_pocao ? 'off' : 'on'}`, texto: h.auto_pocao ? '🚫 Poção auto: desligar' : '🧪 Poção auto: ligar' },
         { id: `${p}rpg`, texto: '↩️ Voltar' }
     ], { imagem })
 }
@@ -283,6 +286,18 @@ async function pular(ctx, h) {
     return mostrarLugar(ctx, h, '🎓 Tutorial pulado. Qualquer dúvida, *!rpg falar* na vila.')
 }
 
+// Liga/desliga as poções automáticas nas lutas que se resolvem sozinhas (caçar, batalhar, masmorra)
+async function pocoesAuto(ctx, h) {
+    const p = ctx.config.prefixo
+    const pedido = ctx.args[1]?.toLowerCase()
+    if (['on', 'ligar', 'sim'].includes(pedido)) h.auto_pocao = 1
+    else if (['off', 'desligar', 'nao', 'não'].includes(pedido)) h.auto_pocao = 0
+    guardar(h)
+    const ligado = Boolean(h.auto_pocao)
+    return ctx.responderComBotoes(`🧪 Poção automática: *${ligado ? 'LIGADA' : 'DESLIGADA'}*\n_${ligado ? 'Nas lutas automáticas (caçar, batalhar, masmorra), seu herói bebe uma poção quando a vida cai abaixo de 30%.' : 'Seu herói não bebe poção sozinho. Nas lutas por turnos você continua usando *!pocao*.'}_`,
+        [{ id: `${p}rpg pocoes ${ligado ? 'off' : 'on'}`, texto: ligado ? '🚫 Desligar' : '🧪 Ligar' }, { id: `${p}rpg`, texto: '↩️ Voltar' }])
+}
+
 // Confere se o passo do tutorial foi cumprido; se foi, o Ancião dá o prêmio e diz o próximo
 async function conferirTutorial(ctx, acao) {
     const h = carregarHeroi(ctx.usuarioId)
@@ -305,7 +320,7 @@ async function semHeroi(ctx) {
 }
 
 const ACOES = {
-    ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, missao, missão: missao, jornada, curandeira, equipamento, equip: equipamento,
+    ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, missao, missão: missao, jornada, curandeira, equipamento, equip: equipamento, pocoes: pocoesAuto, poções: pocoesAuto,
     vila: (ctx, h) => { h.local = 'vila'; guardar(h); return mostrarLugar(ctx, h) },
     mural: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     ranking: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
