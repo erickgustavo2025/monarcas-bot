@@ -1,6 +1,8 @@
 // Regras do RPG: classes, equipamentos, monstros e combate. Os comandos só chamam isto.
 import { buscarHeroi, salvarHeroi, clanDe, xpProClan, mudarMoedas, quantidadeDoItem, tirarItem } from './banco.js'
 import { sortear, escolher } from './util.js'
+import { ARMAS, ARMADURAS, ACESSORIOS, BASES, EMOJI_RARIDADE, ATRIBUTOS, TETO, atributosDoItem, somarEquipamento, textoCurto } from './loot.js'
+import { calcularGolpe, efeitosDoGolpe, CRIT_DANO_BASE } from './golpe.js'
 
 export const CLASSES = {
     guerreiro: { emoji: '🛡️', hp: 120, atk: 12, def: 8, cresce: { hp: 14, atk: 2.3, def: 1.5 }, perk: 'Muita vida e defesa; Golpe Brutal atordoa' },
@@ -10,17 +12,8 @@ export const CLASSES = {
     clerigo: { emoji: '✨', hp: 110, atk: 11, def: 7, cresce: { hp: 12.5, atk: 2.15, def: 1.3 }, perk: 'Resistente; Luz Sagrada cura e fere' }
 }
 
-// [id, nome, preço, bônus, renascimentos que pede (os ★ do fim de jogo)]
-export const ARMAS = [
-    ['graveto', 'Graveto', 0, 0], ['espada_ferro', 'Espada de Ferro', 300, 5], ['espada_aco', 'Espada de Aço', 900, 12],
-    ['lamina_rubi', 'Lâmina de Rubi', 2500, 24], ['excalibur', 'Excalibur', 8000, 45],
-    ['foice_abismo', 'Foice do Abismo', 18000, 70, 1], ['lanca_celestial', 'Lança Celestial', 50000, 100, 3], ['lamina_monarcas', 'Lâmina dos Monarcas', 150000, 140, 5]
-]
-export const ARMADURAS = [
-    ['trapos', 'Trapos', 0, 0], ['couro', 'Armadura de Couro', 250, 4], ['malha', 'Cota de Malha', 800, 9],
-    ['placas', 'Armadura de Placas', 2200, 18], ['dragao', 'Armadura de Dragão', 7500, 34],
-    ['manto_abissal', 'Manto Abissal', 16000, 50, 1], ['armadura_celestial', 'Armadura Celestial', 45000, 72, 3], ['couraca_monarcas', 'Couraça dos Monarcas', 130000, 100, 5]
-]
+// Equipamento da Ferreira, acessórios e o loot dos bosses ficam em loot.js
+export { ARMAS, ARMADURAS, ACESSORIOS } from './loot.js'
 export const acharEquip = (texto) => {
     const t = String(texto ?? '').toLowerCase().replace(/\s+/g, '_')
     for (const [lista, tipo] of [[ARMAS, 'arma'], [ARMADURAS, 'armadura']]) {
@@ -38,23 +31,13 @@ export const MONSTROS = [
 ]
 export const BOSS = ['Hidra', '🐲', 900, 78, 40, 900, 2000]
 
-// Acessórios: vêm dos baús. Bônus em porcentagem sobre os atributos.
-export const RARIDADES = { comum: '⚪', raro: '🔵', epico: '🟣', lendario: '🟡' }
-export const ACESSORIOS = {
-    anel_cobre: { nome: 'Anel de Cobre', raridade: 'comum', atk: 0.03 },
-    colar_osso: { nome: 'Colar de Osso', raridade: 'comum', def: 0.04 },
-    anel_prata: { nome: 'Anel de Prata', raridade: 'raro', atk: 0.06, hp: 0.03 },
-    amuleto_sorte: { nome: 'Amuleto da Sorte', raridade: 'raro', crit: 0.06 },
-    olho_dragao: { nome: 'Olho de Dragão', raridade: 'epico', atk: 0.10, crit: 0.03 },
-    manto_sombras: { nome: 'Manto das Sombras', raridade: 'epico', def: 0.10, hp: 0.06 },
-    coroa_monarca: { nome: 'Coroa do Monarca', raridade: 'lendario', atk: 0.15, hp: 0.12 },
-    asas_monarca: { nome: 'Asas da Monarca', raridade: 'lendario', def: 0.14, crit: 0.08 }
-}
+export const RARIDADES = EMOJI_RARIDADE
+// Texto de um acessório antigo na qualidade média: "🟡 Coroa do Monarca (+15% ⚔️, +12% ❤️)"
 export const descreverAcessorio = (id) => {
     const a = ACESSORIOS[id]
     if (!a) return '—'
-    const b = [a.atk && `+${Math.round(a.atk * 100)}% ⚔️`, a.def && `+${Math.round(a.def * 100)}% 🛡️`, a.hp && `+${Math.round(a.hp * 100)}% ❤️`, a.crit && `+${Math.round(a.crit * 100)}% crítico`].filter(Boolean)
-    return `${RARIDADES[a.raridade]} ${a.nome} (${b.join(', ')})`
+    const v = atributosDoItem({ base: id, raridade: a.raridade })
+    return `${EMOJI_RARIDADE[a.raridade]} ${a.nome} (${Object.entries(v).map(([k, x]) => `${textoCurto(k, x)} ${ATRIBUTOS[k].emoji}`).join(', ')})`
 }
 
 export const xpParaProximo = (nivel) => Math.floor(50 * nivel ** 1.5)
@@ -93,18 +76,37 @@ export const ESSENCIA = 'essencia'
 export const CHANCE_ESSENCIA = 0.15
 export const NIVEL_ESSENCIA = 20
 
+// Itens equipados do herói. O carregarHeroi põe h.equip (do arsenal); sem ele (simulações, heróis montados à mão)
+// usa os campos antigos (arma, armadura, acessorio, refino_*) na qualidade média.
+export function equipDe(h) {
+    if (Array.isArray(h.equip)) return h.equip
+    const itens = []
+    if (BASES[h.arma]) itens.push({ base: h.arma, slot: 'arma', refino: h.refino_arma ?? 0 })
+    if (BASES[h.armadura]) itens.push({ base: h.armadura, slot: 'armadura', refino: h.refino_armadura ?? 0 })
+    if (BASES[h.acessorio]) itens.push({ base: h.acessorio, slot: BASES[h.acessorio].slot })
+    return itens.map((it) => ({ ...it, raridade: BASES[it.base].raridade ?? 'comum', rolagens: null }))
+}
+
+// Atributos do herói: classe e nível + ataque/defesa/vida das peças, depois as porcentagens, depois o renascimento.
+// Também: crítico, dano crítico, perfuração, roubo de vida, esquiva, bônus de habilidade, sets ativos e efeitos.
 export function statsDe(h) {
     const c = CLASSES[h.classe]
     const n = h.nivel - 1
-    const arma = bonusRefinado(ARMAS.find((a) => a[0] === h.arma)?.[3] ?? 0, h.refino_arma)
-    const arm = bonusRefinado(ARMADURAS.find((a) => a[0] === h.armadura)?.[3] ?? 0, h.refino_armadura)
-    const ac = ACESSORIOS[h.acessorio] ?? {}
+    const eq = somarEquipamento(equipDe(h))
+    const a = (k) => eq.atr[k] ?? 0
     const r = 1 + BONUS_RENASCER.atributos * (h.renascimentos ?? 0)
     return {
-        hpMax: Math.round((c.hp + c.cresce.hp * n) * (1 + (ac.hp ?? 0)) * r),
-        atk: Math.round((c.atk + c.cresce.atk * n + arma) * (1 + (ac.atk ?? 0)) * r),
-        def: Math.round((c.def + c.cresce.def * n + arm) * (1 + (ac.def ?? 0)) * r),
-        crit: (h.classe === 'ladino' ? 0.25 : 0.08) + (ac.crit ?? 0)
+        hpMax: Math.round((c.hp + c.cresce.hp * n + a('hp')) * (1 + a('hpPct')) * r),
+        atk: Math.round((c.atk + c.cresce.atk * n + a('atk')) * (1 + a('atkPct')) * r),
+        def: Math.round((c.def + c.cresce.def * n + a('def')) * (1 + a('defPct')) * r),
+        crit: Math.min(TETO.crit, (h.classe === 'ladino' ? 0.25 : 0.08) + a('crit')),
+        critDano: (h.classe === 'ladino' ? 1 : CRIT_DANO_BASE) + a('critDano'),
+        perfuracao: Math.min(TETO.perfuracao, a('perfuracao')),
+        roubo: Math.min(TETO.roubo, a('roubo')),
+        esquiva: Math.min(TETO.esquiva, a('esquiva')),
+        habilidade: a('habilidade'),
+        efeito: eq.efeito,
+        sets: eq.sets
     }
 }
 
@@ -253,21 +255,35 @@ export function lutar(h, monstro, { pocoes = {}, limite = 0, rnd = Math.random }
     const s = statsDe(h)
     const estoque = { ...pocoes }
     const usadas = {}
+    const ef = s.efeito ?? {}
     let bebidas = 0
     let hpMonstro = monstro.hp
     let rodadas = 0; let causado = 0; let sofrido = 0
+    let atordoado = false
+    // o mago ignora metade da defesa na luta automática (a Bola de Fogo dele)
+    const opcoes = { perfuracaoExtra: h.classe === 'mago' ? 0.5 : 0 }
     while (h.hp > 0 && hpMonstro > 0 && rodadas < 40) {
         rodadas++
-        const defAlvo = h.classe === 'mago' ? monstro.def / 2 : monstro.def
-        let dano = Math.max(1, Math.round(s.atk * (0.8 + rnd() * 0.4) - defAlvo / 2))
-        if (h.classe === 'ladino' && rnd() < 0.25) dano *= 2
-        // Arqueiro: 30% de chance de uma segunda flecha (60% do dano). Era a única classe sem nada na luta automática
+        const g = calcularGolpe(s, monstro, opcoes, rnd)
+        let dano = g.dano
+        // Arqueiro: 30% de chance de uma segunda flecha (60% do dano)
         if (h.classe === 'arqueiro' && rnd() < 0.3) dano += Math.max(1, Math.round(dano * 0.6))
+        const e = efeitosDoGolpe(s, g, rnd)
+        dano += e.extra
+        if (e.atordoou) atordoado = true
+        if (s.roubo) h.hp = Math.min(s.hpMax, h.hp + Math.round(dano * s.roubo))
         hpMonstro -= dano; causado += dano
         if (hpMonstro <= 0) break
-        const recebido = Math.max(1, Math.round(monstro.atk * (0.8 + rnd() * 0.4) - s.def / 2))
-        h.hp -= recebido; sofrido += recebido
-        if (h.classe === 'clerigo' && h.hp > 0) h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * 0.06))
+        if (atordoado) { atordoado = false } else {
+            const recebido = calcularGolpe({ atk: monstro.atk, crit: 0 }, s, {}, rnd).dano
+            h.hp -= recebido; sofrido += recebido
+            if (ef.reflexo && recebido > 1) { const volta = Math.round(recebido * ef.reflexo); hpMonstro -= volta; causado += volta }
+        }
+        if (h.hp > 0) {
+            const regen = (h.classe === 'clerigo' ? 0.06 : 0) + (ef.regen ?? 0)
+            if (regen) h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * regen))
+        }
+        if (hpMonstro <= 0 && h.hp > 0) break
         if (h.hp > 0 && h.hp < s.hpMax * 0.3 && bebidas < limite) {
             const id = escolherPocao(estoque, h.hp, s.hpMax, { barata: true })
             if (id) {
