@@ -2,6 +2,9 @@ Sprites: Dungeon Crawl Stone Soup (tiles 32x32), dos artistas do Crawl e do RLTi
 Licença CC0 (domínio público): https://opengameart.org/content/dungeon-crawl-32x32-tiles
 Recortados e ampliados sem suavizar (pelo maior fator inteiro que cabe), num quadro de 224x224. As classes juntam peças do boneco
 do jogador (corpo, roupa, cabeça, mãos). bau_raro, bau_epico e o slime tiveram a cor trocada; pocao_grande, pocao_suprema e elixir são a poção com a cor do líquido trocada.
+Equipamentos do fim de jogo e material (itens/): foice_abismo (scythe_of_curses), lanca_celestial (crystal_spear, cor trocada),
+lamina_monarcas (sword_of_power), manto_abissal (urand_night), armadura_celestial (crystal_plate_mail), couraca_monarcas
+(urand_dragon_king) e essencia (misc_orb, cor trocada), do mesmo pacote.
 A vara de pesca (itens/vara.png) não existe no pacote: foi desenhada à parte, no mesmo estilo, e vai junto sob CC0.
 
 Cenários (lugares/), todos CC0, ampliados sem suavizar pra 800x450:

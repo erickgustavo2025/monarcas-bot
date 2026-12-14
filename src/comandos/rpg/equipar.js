@@ -27,6 +27,9 @@ export default {
         const atual = lista.find((x) => x[0] === h[e.tipo])
         if (atual[0] === e.id) return ctx.responder('⚒️ Você já está usando esse item.')
         if (e.bonus <= atual[3]) return ctx.responder(`⚒️ Seu equipamento atual (${atual[1]}) é igual ou melhor que esse.`)
+        if (e.renascer > (h.renascimentos ?? 0)) {
+            return ctx.responderComBotoes(`✨ *${e.nome}* é equipamento de quem renasceu: pede ★${e.renascer} (você tem ★${h.renascimentos ?? 0}).`, [{ id: `${ctx.config.prefixo}rpg renascer`, texto: '✨ Sobre o renascimento' }, { id: `${ctx.config.prefixo}lojarpg`, texto: '⚒️ Ferreira' }])
+        }
 
         // a Ferreira fica com o antigo e paga metade do preço dele (antes ele simplesmente sumia)
         const troca = Math.floor(atual[2] / 2)
@@ -36,11 +39,15 @@ export default {
         const antes = statsDe(h)
         mudarMoedas(ctx.usuarioId, -custo)
         h[e.tipo] = e.id
+        // o refino é da peça: a nova começa do +0
+        const campoRefino = e.tipo === 'arma' ? 'refino_arma' : 'refino_armadura'
+        const refinoPerdido = h[campoRefino] ?? 0
+        h[campoRefino] = 0
         guardar(h)
         const depois = statsDe(h)
         const atributo = e.tipo === 'arma' ? `⚔️ Ataque ${antes.atk} → *${depois.atk}*` : `🛡️ Defesa ${antes.def} → *${depois.def}*`
         await ctx.responderComBotoes([`⚒️ Você comprou e equipou *${e.nome}*!`, atributo,
-            ...(troca ? [`🔁 A Ferreira ficou com ${atual[1]} e descontou ${formatarMoedas(troca)}.`] : []),
+            ...(troca ? [`🔁 A Ferreira ficou com ${atual[1]}${refinoPerdido ? ` +${refinoPerdido}` : ''} e descontou ${formatarMoedas(troca)}.`] : []),
             `💰 Pagou ${formatarMoedas(custo)} · saldo ${formatarMoedas(u.moedas - custo)}`].join('\n'),
         [{ id: `${ctx.config.prefixo}rpg equipamento`, texto: '🧰 Equipamento' }, { id: `${ctx.config.prefixo}lojarpg`, texto: '⚒️ Ferreira' }])
     }

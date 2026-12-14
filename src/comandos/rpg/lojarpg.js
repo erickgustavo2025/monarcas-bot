@@ -1,10 +1,10 @@
-import { ARMAS, ARMADURAS, carregarHeroi, statsDe } from '../../rpg.js'
+import { ARMAS, ARMADURAS, carregarHeroi, statsDe, bonusRefinado } from '../../rpg.js'
 import { infoDoEquip } from '../../itens.js'
 import { obterUsuario } from '../../banco.js'
 import { cartaoItem } from '../../cartoes.js'
 import { formatarMoedas } from '../../util.js'
 
-const CATEGORIAS = { armas: { lista: ARMAS, campo: 'arma', titulo: '🗡️ Armas', atributo: 'ataque' }, armaduras: { lista: ARMADURAS, campo: 'armadura', titulo: '🥋 Armaduras', atributo: 'defesa' } }
+const CATEGORIAS = { armas: { lista: ARMAS, campo: 'arma', refino: 'refino_arma', titulo: '🗡️ Armas', atributo: 'ataque' }, armaduras: { lista: ARMADURAS, campo: 'armadura', refino: 'refino_armadura', titulo: '🥋 Armaduras', atributo: 'defesa' } }
 const APELIDOS = { arma: 'armas', armas: 'armas', armadura: 'armaduras', armaduras: 'armaduras' }
 
 export default {
@@ -16,7 +16,7 @@ export default {
         const p = ctx.config.prefixo
         const h = carregarHeroi(ctx.usuarioId)
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
-        const linha = ([id, nome, preco, bonus], sinal) => `┃ ${nome} (+${bonus} ${sinal}) — ${preco ? formatarMoedas(preco) : 'grátis'}\n┃     ${p}equipar ${id}`
+        const linha = ([id, nome, preco, bonus, renascer], sinal) => `┃ ${nome} (+${bonus} ${sinal}) — ${preco ? formatarMoedas(preco) : 'grátis'}${renascer ? ` · ✨ ★${renascer}` : ''}\n┃     ${p}equipar ${id}`
         const texto = [
             '╭━━━〔 ⚒️ *FERREIRO* 〕━━━⬣',
             '┃ 🗡️ *Armas* (ataque)',
@@ -33,7 +33,8 @@ export default {
             // sem categoria: escolher entre armas e armaduras
             return ctx.responderComBotoes(`${texto}\n\nEscolha o que quer ver:`, [
                 { id: `${p}lojarpg armas`, texto: '🗡️ Armas' },
-                { id: `${p}lojarpg armaduras`, texto: '🥋 Armaduras' }
+                { id: `${p}lojarpg armaduras`, texto: '🥋 Armaduras' },
+                { id: `${p}refinar`, texto: '🔨 Refinar' }
             ])
         }
         // carrossel da categoria: cada cartão mostra o bônus, o preço e se é o seu atual (ou pior que ele)
@@ -42,17 +43,26 @@ export default {
             const e = infoDoEquip(id)
             const usando = atual?.[0] === id
             const pior = atual && !usando && e.bonus <= atual[3]
+            const trancado = !usando && !pior && e.renascer > (h?.renascimentos ?? 0)
+            const refino = usando ? h[cat.refino] ?? 0 : 0
             // quanto custa de verdade (a Ferreira paga metade do atual na troca) e quanto o atributo muda
             const troca = atual ? Math.floor(atual[2] / 2) : 0
             const custo = e.preco - troca
-            const etiqueta = usando ? 'EQUIPADO' : pior ? 'VOCÊ TEM MELHOR' : u.moedas < custo ? 'SEM MOEDAS' : undefined
+            const etiqueta = usando ? `EQUIPADO${refino ? ` +${refino}` : ''}` : pior ? 'VOCÊ TEM MELHOR' : trancado ? `PRECISA ★${e.renascer}` : u.moedas < custo ? 'SEM MOEDAS' : undefined
             const chave = cat.campo === 'arma' ? 'atk' : 'def'
-            const comparacao = h && !usando && !pior ? `${cat.atributo[0].toUpperCase()}${cat.atributo.slice(1)} ${statsDe(h)[chave]} → ${statsDe({ ...h, [cat.campo]: id })[chave]}` : ''
+            const comparacao = h && !usando && !pior ? `${cat.atributo[0].toUpperCase()}${cat.atributo.slice(1)} ${statsDe(h)[chave]} → ${statsDe({ ...h, [cat.campo]: id, [cat.refino]: 0 })[chave]}` : ''
             return {
-                imagem: await cartaoItem({ ...e, descricao: comparacao ? `Seu atual: +${atual[3]}. ${comparacao}` : `Bônus de ${cat.atributo}`, bonus: `+${e.bonus} de ${cat.atributo}`, etiqueta, corEtiqueta: usando ? '#1e8449' : '#922b21' }),
-                titulo: `${e.emoji} ${e.nome}`,
+                imagem: await cartaoItem({
+                    ...e, nome: `${e.nome}${refino ? ` +${refino}` : ''}`,
+                    descricao: trancado ? `Equipamento de quem renasceu ${e.renascer} ${e.renascer === 1 ? 'vez' : 'vezes'}.${comparacao ? ` ${comparacao}` : ''}` : comparacao ? `Seu atual: +${atual[3]}. ${comparacao}` : usando && refino ? `Refinada +${refino} na Ferreira.` : `Bônus de ${cat.atributo}`,
+                    bonus: `+${bonusRefinado(e.bonus, refino)} de ${cat.atributo}`, etiqueta, corEtiqueta: usando ? '#1e8449' : trancado ? '#5b2c8a' : '#922b21'
+                }),
+                titulo: `${e.emoji} ${e.nome}${refino ? ` +${refino}` : ''}${e.renascer ? ` ✨★${e.renascer}` : ''}`,
                 texto: `+${e.bonus} de ${cat.atributo} · ${formatarMoedas(e.preco)}${comparacao ? `\n${comparacao}${troca ? `\nNa troca você paga ${formatarMoedas(custo)}` : ''}` : ''}`,
-                botoes: usando || pior ? [{ id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }] : [{ id: `${p}equipar ${id}`, texto: '⚒️ Comprar e equipar' }]
+                botoes: usando
+                    ? [{ id: `${p}refinar ${cat.campo}`, texto: '🔨 Refinar' }, { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }]
+                    : pior ? [{ id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }]
+                        : trancado ? [{ id: `${p}rpg renascer`, texto: '✨ Sobre o renascimento' }] : [{ id: `${p}equipar ${id}`, texto: '⚒️ Comprar e equipar' }]
             }
         }))
         const outra = cat.campo === 'arma' ? 'armaduras' : 'armas'
