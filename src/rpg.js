@@ -57,16 +57,40 @@ export const descreverAcessorio = (id) => {
 
 export const xpParaProximo = (nivel) => Math.floor(50 * nivel ** 1.5)
 
+// Renascimento: volta pro nível 1 e ganha bônus permanentes. Pede nível 30 (+5 a cada renascimento) e a história
+// zerada ao menos uma vez; no máximo 10.
+export const RENASCER_MAX = 10
+export const nivelParaRenascer = (h) => 30 + 5 * (h.renascimentos ?? 0)
+export const BONUS_RENASCER = { atributos: 0.1, ganhos: 0.1, energia: 5 } // por renascimento
+// null se pode; senão o motivo
+export function motivoSemRenascer(h) {
+    if ((h.renascimentos ?? 0) >= RENASCER_MAX) return `Você já renasceu ${RENASCER_MAX} vezes, o máximo.`
+    if (!h.ciclo) return 'Zere a história primeiro (derrote o Rei Sem Coroa).'
+    if (h.nivel < nivelParaRenascer(h)) return `Chegue ao nível ${nivelParaRenascer(h)} (você está no ${h.nivel}).`
+    return null
+}
+// Renasce: nível 1, XP zerado, vida e energia cheias, de volta na vila. Equipamento, mochila, história, rating e bestiário ficam.
+export function renascer(h) {
+    h.renascimentos = (h.renascimentos ?? 0) + 1
+    h.nivel = 1
+    h.xp = 0
+    h.hp = statsDe(h).hpMax
+    h.energia = Math.max(h.energia, energiaMax(h))
+    h.local = 'vila' // nível 1 no castelo seria morte certa
+    return h
+}
+
 export function statsDe(h) {
     const c = CLASSES[h.classe]
     const n = h.nivel - 1
     const arma = ARMAS.find((a) => a[0] === h.arma)?.[3] ?? 0
     const arm = ARMADURAS.find((a) => a[0] === h.armadura)?.[3] ?? 0
     const ac = ACESSORIOS[h.acessorio] ?? {}
+    const r = 1 + BONUS_RENASCER.atributos * (h.renascimentos ?? 0)
     return {
-        hpMax: Math.round((c.hp + c.cresce.hp * n) * (1 + (ac.hp ?? 0))),
-        atk: Math.round((c.atk + c.cresce.atk * n + arma) * (1 + (ac.atk ?? 0))),
-        def: Math.round((c.def + c.cresce.def * n + arm) * (1 + (ac.def ?? 0))),
+        hpMax: Math.round((c.hp + c.cresce.hp * n) * (1 + (ac.hp ?? 0)) * r),
+        atk: Math.round((c.atk + c.cresce.atk * n + arma) * (1 + (ac.atk ?? 0)) * r),
+        def: Math.round((c.def + c.cresce.def * n + arm) * (1 + (ac.def ?? 0)) * r),
         crit: (h.classe === 'ladino' ? 0.25 : 0.08) + (ac.crit ?? 0)
     }
 }
@@ -77,7 +101,7 @@ export const REGEN_CHEIA_MS = 100 * 60_000
 // Energia: 40 (+5 por renascimento), +1 a cada 5 min (cheia em ~3h20). Era 15 e 10 min: vivia acabando.
 export const ENERGIA_MAX = 40
 export const ENERGIA_MS = 5 * 60_000
-export const energiaMax = (h) => ENERGIA_MAX + 5 * (h?.renascimentos ?? 0)
+export const energiaMax = (h) => ENERGIA_MAX + BONUS_RENASCER.energia * (h?.renascimentos ?? 0)
 // Quanto dá pra acumular passando do máximo com energético
 export const energiaAcumulavel = (h) => Math.round(energiaMax(h) * 1.5)
 
@@ -129,7 +153,7 @@ export function bonusDoClan(usuario) {
 
 // Dá moedas e XP de uma vitória (com bônus do clã) e alimenta o XP do clã. Retorna o que foi dado.
 export function recompensar(h, { xp = 0, moedas = 0, xpClan = 0 }) {
-    const bonus = 1 + bonusDoClan(h.usuario)
+    const bonus = (1 + bonusDoClan(h.usuario)) * (1 + BONUS_RENASCER.ganhos * (h.renascimentos ?? 0))
     const ganhoXp = Math.round(xp * bonus)
     const ganhoMoedas = Math.round(moedas * bonus)
     const subiu = ganharXpHeroi(h, ganhoXp)
