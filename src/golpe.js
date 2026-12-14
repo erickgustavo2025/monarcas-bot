@@ -27,11 +27,12 @@ export function efeitosDoGolpe(a, r, rnd = Math.random) {
 
 // Dano médio esperado de um ataque normal (pro !build): conta crítico, perfuração e crítico duplo; ignora esquiva
 export function danoMedio(a, alvo, opcoes = {}) {
-    const { mult = 1, K = 1, defK = 0.5 } = opcoes
+    const { mult = 1, K = 1, defK = 0.5, exato = false } = opcoes
     const perf = Math.min(0.9, (a.perfuracao ?? 0) + (opcoes.perfuracaoExtra ?? 0))
     const def = (alvo.def ?? 0) * defK * (1 - perf)
     const normal = Math.max(1, a.atk * mult * K - def)
     const critico = Math.max(1, a.atk * mult * K * (1 + (a.critDano ?? CRIT_DANO_BASE)) - def) * (1 + (a.efeito?.critDuplo ?? 0))
     const c = Math.min(1, a.crit ?? 0)
-    return Math.round(normal * (1 - c) + critico * c)
+    const media = normal * (1 - c) + critico * c
+    return exato ? media : Math.round(media)
 }
