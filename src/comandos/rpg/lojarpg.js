@@ -1,5 +1,7 @@
 import { ARMAS, ARMADURAS, carregarHeroi, statsDe, bonusRefinado } from '../../rpg.js'
 import { infoDoEquip } from '../../itens.js'
+import { equipadosFicha, comItem } from '../../arsenal.js'
+import { BASES } from '../../loot.js'
 import { obterUsuario } from '../../banco.js'
 import { cartaoItem } from '../../cartoes.js'
 import { formatarMoedas } from '../../util.js'
@@ -38,23 +40,27 @@ export default {
             ])
         }
         // carrossel da categoria: cada cartão mostra o bônus, o preço e se é o seu atual (ou pior que ele)
-        const atual = h ? cat.lista.find((e) => e[0] === h[cat.campo]) : null
+        // o que está no corpo (pode ser loot de boss, que não está na lista da Ferreira)
+        const noCorpo = h ? equipadosFicha(h)[cat.campo] : null
+        const atual = noCorpo?.loja ? cat.lista.find((e) => e[0] === noCorpo.base) : null
+        const chaveAtual = cat.campo === 'arma' ? 'atk' : 'def'
+        const valorAtual = noCorpo?.atributos?.[chaveAtual] ?? 0
         const cartoes = await Promise.all(cat.lista.filter((e) => e[2]).map(async ([id]) => {
             const e = infoDoEquip(id)
-            const usando = atual?.[0] === id
-            const pior = atual && !usando && e.bonus <= atual[3]
+            const usando = noCorpo?.base === id
+            const pior = Boolean(noCorpo) && !usando && e.bonus <= valorAtual
             const trancado = !usando && !pior && e.renascer > (h?.renascimentos ?? 0)
-            const refino = usando ? h[cat.refino] ?? 0 : 0
+            const refino = usando ? noCorpo.refino ?? 0 : 0
             // quanto custa de verdade (a Ferreira paga metade do atual na troca) e quanto o atributo muda
-            const troca = atual ? Math.floor(atual[2] / 2) : 0
+            const troca = atual ? Math.floor((BASES[atual[0]].preco ?? 0) / 2) : 0
             const custo = e.preco - troca
             const etiqueta = usando ? `EQUIPADO${refino ? ` +${refino}` : ''}` : pior ? 'VOCÊ TEM MELHOR' : trancado ? `PRECISA ★${e.renascer}` : u.moedas < custo ? 'SEM MOEDAS' : undefined
             const chave = cat.campo === 'arma' ? 'atk' : 'def'
-            const comparacao = h && !usando && !pior ? `${cat.atributo[0].toUpperCase()}${cat.atributo.slice(1)} ${statsDe(h)[chave]} → ${statsDe({ ...h, [cat.campo]: id, [cat.refino]: 0 })[chave]}` : ''
+            const comparacao = h && !usando && !pior ? `${cat.atributo[0].toUpperCase()}${cat.atributo.slice(1)} ${statsDe(h)[chave]} → ${statsDe(comItem(h, { base: id }))[chave]}` : ''
             return {
                 imagem: await cartaoItem({
                     ...e, nome: `${e.nome}${refino ? ` +${refino}` : ''}`,
-                    descricao: trancado ? `Equipamento de quem renasceu ${e.renascer} ${e.renascer === 1 ? 'vez' : 'vezes'}.${comparacao ? ` ${comparacao}` : ''}` : comparacao ? `Seu atual: +${atual[3]}. ${comparacao}` : usando && refino ? `Refinada +${refino} na Ferreira.` : `Bônus de ${cat.atributo}`,
+                    descricao: trancado ? `Equipamento de quem renasceu ${e.renascer} ${e.renascer === 1 ? 'vez' : 'vezes'}.${comparacao ? ` ${comparacao}` : ''}` : comparacao ? `Seu atual: +${valorAtual}. ${comparacao}` : usando && refino ? `Refinada +${refino} na Ferreira.` : `Bônus de ${cat.atributo}`,
                     bonus: `+${bonusRefinado(e.bonus, refino)} de ${cat.atributo}`, etiqueta, corEtiqueta: usando ? '#1e8449' : trancado ? '#5b2c8a' : '#922b21'
                 }),
                 titulo: `${e.emoji} ${e.nome}${refino ? ` +${refino}` : ''}${e.renascer ? ` ✨★${e.renascer}` : ''}`,
