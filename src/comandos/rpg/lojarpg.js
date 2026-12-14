@@ -1,4 +1,4 @@
-import { ARMAS, ARMADURAS, carregarHeroi } from '../../rpg.js'
+import { ARMAS, ARMADURAS, carregarHeroi, statsDe } from '../../rpg.js'
 import { infoDoEquip } from '../../itens.js'
 import { obterUsuario } from '../../banco.js'
 import { cartaoItem } from '../../cartoes.js'
@@ -42,12 +42,17 @@ export default {
             const e = infoDoEquip(id)
             const usando = atual?.[0] === id
             const pior = atual && !usando && e.bonus <= atual[3]
-            const etiqueta = usando ? 'EQUIPADO' : pior ? 'VOCÊ TEM MELHOR' : u.moedas < e.preco ? 'SEM MOEDAS' : undefined
+            // quanto custa de verdade (a Ferreira paga metade do atual na troca) e quanto o atributo muda
+            const troca = atual ? Math.floor(atual[2] / 2) : 0
+            const custo = e.preco - troca
+            const etiqueta = usando ? 'EQUIPADO' : pior ? 'VOCÊ TEM MELHOR' : u.moedas < custo ? 'SEM MOEDAS' : undefined
+            const chave = cat.campo === 'arma' ? 'atk' : 'def'
+            const comparacao = h && !usando && !pior ? `${cat.atributo[0].toUpperCase()}${cat.atributo.slice(1)} ${statsDe(h)[chave]} → ${statsDe({ ...h, [cat.campo]: id })[chave]}` : ''
             return {
-                imagem: await cartaoItem({ ...e, descricao: `Bônus de ${cat.atributo}`, bonus: `+${e.bonus} de ${cat.atributo}`, etiqueta, corEtiqueta: usando ? '#1e8449' : '#922b21' }),
+                imagem: await cartaoItem({ ...e, descricao: comparacao ? `Seu atual: +${atual[3]}. ${comparacao}` : `Bônus de ${cat.atributo}`, bonus: `+${e.bonus} de ${cat.atributo}`, etiqueta, corEtiqueta: usando ? '#1e8449' : '#922b21' }),
                 titulo: `${e.emoji} ${e.nome}`,
-                texto: `+${e.bonus} de ${cat.atributo} · ${formatarMoedas(e.preco)}`,
-                botoes: usando || pior ? [{ id: `${p}rpgperfil`, texto: '🧙 Meu herói' }] : [{ id: `${p}equipar ${id}`, texto: '⚒️ Comprar e equipar' }]
+                texto: `+${e.bonus} de ${cat.atributo} · ${formatarMoedas(e.preco)}${comparacao ? `\n${comparacao}${troca ? `\nNa troca você paga ${formatarMoedas(custo)}` : ''}` : ''}`,
+                botoes: usando || pior ? [{ id: `${p}rpg equipamento`, texto: '🧰 Equipamento' }] : [{ id: `${p}equipar ${id}`, texto: '⚒️ Comprar e equipar' }]
             }
         }))
         const outra = cat.campo === 'arma' ? 'armaduras' : 'armas'
