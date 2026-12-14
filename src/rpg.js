@@ -138,7 +138,8 @@ export function recompensar(h, { xp = 0, moedas = 0, xpClan = 0 }) {
     return { xp: ganhoXp, moedas: ganhoMoedas, subiu, bonus }
 }
 
-export const pocoesDe = (usuario) => quantidadeDoItem(usuario, 'pocao')
+// Todas as poções da mochila somadas (de qualquer tamanho)
+export const pocoesDe = (usuario) => Object.keys(POCOES).reduce((t, id) => t + quantidadeDoItem(usuario, id), 0)
 
 export function monstroPara(nivel, rnd = Math.random) {
     const faixa = Math.min(MONSTROS.length - 1, Math.floor((nivel - 1) / 2))
@@ -163,7 +164,7 @@ export const chefe = (nivel) => {
 }
 
 // Poções: quanto cada uma cura (fração da vida máxima)
-export const POCOES = { pocao: 0.35 }
+export const POCOES = { pocao: 0.35, pocao_grande: 0.65, pocao_suprema: 1 }
 // Qual poção beber: a menor que enche a vida que falta; se nenhuma enche, a maior que tiver
 export function escolherPocao(estoque, hp, hpMax) {
     const tem = Object.keys(POCOES).filter((id) => (estoque[id] ?? 0) > 0).sort((a, b) => POCOES[a] - POCOES[b])

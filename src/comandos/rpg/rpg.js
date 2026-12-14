@@ -1,13 +1,13 @@
 // !rpg: a porta de entrada do RPG. Mostra o lugar onde o herói está (cenário, barras, próximo objetivo) e tudo se faz
 // pelos botões: caçar, missão da história, falar com o NPC, viajar, mapa, jornada, mural e arena. Cada botão é o próprio
 // comando ("!rpg cacar"), então digitar também funciona. Os comandos antigos (!batalhar, !historia...) continuam.
-import { carregarHeroi, statsDe, guardar, custoDaCura } from '../../rpg.js'
+import { carregarHeroi, statsDe, guardar, custoDaCura, gastarPocoes } from '../../rpg.js'
 import { LUGAR, LUGARES, acharLugar, estaAberto, requisito, lugarDoHeroi, lugarDoCapitulo, nivelDoLugar } from '../../mundo.js'
 import { contarDia, cacar, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
 import { prepararFase, montarFase, concluirFase } from '../../fases.js'
 import { simularTudo } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
-import { tirarItem, obterUsuario } from '../../banco.js'
+import { obterUsuario } from '../../banco.js'
 import { BAUS } from '../../baus.js'
 import { cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
@@ -173,7 +173,7 @@ async function missao(ctx, h) {
     // missão comum: a luta se resolve sozinha numa mensagem só
     simularTudo(luta.bat)
     const usadas = luta.bat.lados[0].pocoesUsadas
-    if (usadas) tirarItem(ctx.usuarioId, 'pocao', usadas)
+    gastarPocoes(ctx.usuarioId, luta.bat.lados[0].usadasPorTipo)
     const fim = concluirFase(ctx, luta, luta.bat)
     const heroi = dadosDoHeroi(fim.heroi, ctx.nome)
     const inimigo = luta.bat.lados[1]
