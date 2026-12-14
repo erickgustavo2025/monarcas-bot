@@ -223,7 +223,7 @@ export function monstroDaDificuldade(nivel, dificuldade) {
     return montarMonstro(MONSTROS[inicio + 1 + desvio], noFim ? nivel + (desvio > 0 ? 8 : 3 * desvio) : nivel)
 }
 export const chefe = (nivel) => {
-    const m = montarMonstro(BOSS, nivel - 4)
+    const m = montarMonstro(BOSS, nivel - 8)
     const f = 1 + 0.012 * nivel
     return { ...m, hp: Math.max(m.hp, Math.round(BOSS[2] * f)), atk: Math.max(m.atk, Math.round(BOSS[3] * f)), def: Math.max(m.def, Math.round(BOSS[4] * f)), xp: Math.max(m.xp, BOSS[5]), moedas: Math.max(m.moedas, BOSS[6]) }
 }
