@@ -343,6 +343,66 @@ ${d.nomeSet ? `${tx(352, baseY + 32, `Set ${d.nomeSet}${d.setN ? ` (${d.setN}/4)
 ${setLinhas.map((t, i) => tx(352, baseY + 52 + i * 18, t.length > 50 ? `${t.slice(0, 49)}…` : t, { tam: 12, peso: 'normal', cor: '#b8b8c8' })).join('')}` : tx(352, baseY + 32, d.loja ? 'Da Ferreira' : d.boss ? 'Peça avulsa (fora de set)' : 'Achado em baú', { tam: 14, peso: 'normal', cor: '#9a9aae' })}`, { defs: g.defs, gema: luz })
 }
 
+// ---- build: o que a build faz contra o boss de referência e o que rende mais ----
+// d: { heroi: { nome, classe }, cor, boss: { nome, sprite }, normal, habilidade, nomeHab, turnosPraVencer, turnosPraCair,
+//      linhas: [[rotulo, valor]], ganhos: [{ nome, ganho }], comparar?: { nome, antes, depois } }
+export async function svgBuild(d) {
+    const g = degrade(d.cor ?? '#34495e', { cx: 0.18, cy: 0.5 })
+    const maxG = Math.max(0.001, ...d.ganhos.map((x) => x.ganho))
+    const barras = d.ganhos.map((x, i) => {
+        const y = 314 + i * 26
+        const w = Math.round(100 * Math.max(0, x.ganho) / maxG)
+        return `${tx(426, y, x.nome, { tam: 14, cor: i === 0 ? '#7dff9a' : '#e8e8f0' })}
+<rect x="608" y="${y - 12}" width="${w}" height="12" rx="6" fill="${i === 0 ? '#7dff9a' : '#8fa3c0'}" fill-opacity="0.85"/>
+${tx(770, y, `+${(x.ganho * 100).toFixed(1)}%`, { tam: 14, ancora: 'end' })}`
+    })
+    const linhas = d.linhas.slice(0, 10).map(([r, v], i) => `${tx(46, 132 + i * 28, r, { tam: 15, peso: 'normal', cor: '#c9c9d6' })}${tx(370, 132 + i * 28, v, { tam: 16, ancora: 'end' })}`)
+    return cartao(`${g.camadas}
+${titulo(30, 58, d.heroi.nome, { tam: tamQueCabe(d.heroi.nome, 340, 30, 16) })}
+${pilula(32, 76, 'Minha build', { cor: '#1f2d3d', tam: 14, esquerda: true })}
+${painel(30, 104, 360, 300, { op: 0.6 })}
+${linhas.join('')}
+${painel(404, 26, 370, 230, { op: 0.75, borda: '#ff8f80', bordaOp: 0.4 })}
+${rotulo(426, 56, `Contra ${d.boss.nome}`, { cor: '#ffb3a1' })}
+${tx(426, 100, `${d.normal}`, { tam: 40, cor: '#ffe08a' })}${tx(426, 122, 'dano médio por ataque', { tam: 13, peso: 'normal', cor: '#c9c9d6' })}
+${tx(600, 100, `${d.habilidade}`, { tam: 40, cor: '#c39bff' })}${tx(600, 122, d.nomeHab, { tam: 13, peso: 'normal', cor: '#c9c9d6' })}
+${tx(426, 170, `~${d.turnosPraVencer} ataques pra derrubar`, { tam: 16 })}
+${tx(426, 198, `~${d.turnosPraCair} golpes dele pra te derrubar`, { tam: 16, cor: d.turnosPraCair < d.turnosPraVencer ? '#ff8f80' : '#7dff9a' })}
+${d.comparar ? tx(426, 236, `${d.comparar.nome}: ${d.comparar.antes} → ${d.comparar.depois}`, { tam: 14, cor: d.comparar.depois >= d.comparar.antes ? '#7dff9a' : '#ff8f80' }) : tx(426, 236, d.turnosPraCair < d.turnosPraVencer ? 'Leve poções ou mais defesa' : 'Você aguenta mais que ele', { tam: 13, peso: 'normal', cor: '#b8b8c8' })}
+${painel(404, 266, 370, 140, { op: 0.75, borda: '#7dff9a', bordaOp: 0.35 })}
+${rotulo(426, 290, 'O que rende mais agora', { cor: '#7dff9a', tam: 11 })}
+${barras.join('')}`, { gema: d.cor })
+}
+
+// ---- boss: retrato, nível e a tabela de drop com as chances ----
+// d: { nome, nivel, sprite, cenario, cor, tabela: [{ raridade, nome, chance, oculto }], sets: [nome], faltam, liberado, precisa }
+const textoChance = (c) => (c >= 0.1 ? `${Math.round(c * 100)}%` : c >= 0.01 ? `${(c * 100).toFixed(1).replace('.0', '')}%` : `${(c * 100).toFixed(2).replace(/0+$/, '')}%`)
+export async function svgBoss(d) {
+    const linhas = d.tabela.map((t, i) => {
+        const y = 132 + i * 36
+        const cor = t.oculto ? '#8d8d9d' : LUZ_RARIDADE[t.raridade] ?? '#d5dbdb'
+        const w = Math.max(6, Math.round(150 * Math.sqrt(t.chance)))
+        return `<circle cx="${428}" cy="${y - 6}" r="8" fill="${t.oculto ? '#2b2b3a' : CORES_RARIDADE[t.raridade]}" stroke="${cor}" stroke-width="2"/>
+${tx(446, y, t.nome, { tam: 17, cor })}
+<rect x="${560}" y="${y - 15}" width="${w}" height="12" rx="6" fill="${cor}" fill-opacity="${t.oculto ? 0.25 : 0.85}"/>
+${tx(752, y, t.oculto ? '???' : textoChance(t.chance), { tam: 17, ancora: 'end' })}`
+    })
+    return cartao(`${await fundo(d.cenario, d.cor)}<rect width="${L}" height="${A}" fill="#05040a" fill-opacity="0.55"/>
+${raios(170, 250, 250, '#ffb3a1', { id: 'boss', op: 0.18, n: 20 })}
+${pedestal(170, 384, 112, '#ff8f80')}
+${await spriteOuVazio(d.sprite, 40, 120, 260, { sombra: true, silhueta: !d.liberado })}
+${titulo(30, 64, d.nome, { tam: tamQueCabe(d.nome, 340, 36, 20, 0.62) })}
+${pilula(32, 82, `Nível ${d.nivel}`, { cor: '#7b241c', tam: 15, esquerda: true, icone: 'caveira' })}
+${d.liberado ? '' : pilula(32, 118, d.precisa ?? 'Bloqueado', { cor: '#1f1f2e', tam: 13, esquerda: true })}
+${painel(404, 30, 368, 392, { op: 0.8, borda: '#ff8f80', bordaOp: 0.45 })}
+${rotulo(426, 64, 'Tabela de drop', { cor: '#ffb3a1' })}
+${tx(426, 88, '1 item garantido + 25% de chance de um 2º', { tam: 12, peso: 'normal', cor: '#b8b8c8' })}
+${linhas.join('\n')}
+${rotulo(426, 352, 'Sets', { cor: '#7dff9a', tam: 12 })}
+${d.sets.map((n, i) => tx(470 + (i % 2) * 0, 352 + i * 20, n, { tam: 14, cor: '#e8e8f0' })).join('')}
+${tx(426, 406, d.faltam != null ? `Lendário garantido em no máximo ${d.faltam} vitória${d.faltam === 1 ? '' : 's'}` : '', { tam: 13, peso: 'normal', cor: '#ffd36b' })}`, { gema: '#ff8f80' })
+}
+
 // ---- renascimento ----
 // d: { heroi: { nome, classe }, n (renascimentos depois deste), titulo, linhas: [texto] }
 const estrela = (cx, cy, r, cheia) => {
@@ -417,6 +477,8 @@ export const cartaoTorre = seguro(svgTorre)
 export const cartaoRenascer = seguro(svgRenascer)
 export const cartaoEquipamento = seguro(svgEquipamento)
 export const cartaoItemUnico = seguro(svgItemUnico)
+export const cartaoBoss = seguro(svgBoss)
+export const cartaoBuild = seguro(svgBuild)
 export const cartaoLugar = seguro(svgLugar)
 export const cartaoNpc = seguro(svgNpc)
 export const cartaoResultado = seguro(svgResultado)

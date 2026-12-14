@@ -13,7 +13,7 @@ import { podeEntrar, conferirSemana, subirAndar, subirVarios, inimigoDoAndar, pr
 import { cartaoTorre, cartaoRenascer, cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
 import { equipadoDe } from '../../itens.js'
-import { SETS, textoDoSet } from '../../loot.js'
+import { SETS, BOSSES, textoDoSet } from '../../loot.js'
 import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
 
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -31,11 +31,13 @@ function botoesDoLugar(p, h, lugar) {
         ]
     }
     const missao = lugar.capitulo === h.capitulo
-    return [
+    const boss = Object.entries(BOSSES).find(([, b]) => b.regiao === lugar.id)
+    const botoes = [
         { id: `${p}rpg cacar`, texto: '⚔️ Caçar' },
         { id: `${p}rpg cacar5`, texto: '⚔️ Caçar 5x' },
         ...(missao ? [{ id: `${p}rpg missao`, texto: h.fase === 5 ? '👑 Enfrentar o chefe' : '📜 Missão' }] : []),
         { id: `${p}rpg falar`, texto: `💬 Falar com ${lugar.npc.nome.split(' ')[0]}` },
+        ...(boss ? [{ id: `${p}boss ${boss[0]}`, texto: `${boss[1].emoji} Boss: ${boss[1].nome.split(' ')[0]}` }] : []),
         { id: `${p}dungeon`, texto: '🏰 Masmorra' },
         ...(lugar.id === 'castelo' && podeEntrar(h) ? [{ id: `${p}rpg torre`, texto: '🗼 Torre Infinita' }] : []),
         { id: `${p}rpg equipamento`, texto: '🧰 Equipamento' },
@@ -43,6 +45,8 @@ function botoesDoLugar(p, h, lugar) {
         { id: `${p}rpg mapa`, texto: '🗺️ Mapa' },
         { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }
     ]
+    // o WhatsApp mostra até 10: o Mapa sai primeiro (o Viajar já mostra o mapa)
+    return botoes.length > 10 ? botoes.filter((b) => b.id !== `${p}rpg mapa`) : botoes
 }
 
 // Mensagem do lugar onde o herói está (o "início" do !rpg)
@@ -386,7 +390,7 @@ async function salao(ctx, h) {
     ].join('\n')
     return ctx.responderComBotoes(texto, [
         { id: `${p}rpg renascer`, texto: motivo ? '✨ Sobre o renascimento' : '✨ Renascer' },
-        { id: `${p}rpg torre`, texto: '🗼 Torre Infinita' },
+        { id: `${p}rpg torre`, texto: '🗼 Torre Infinita' }, { id: `${p}boss`, texto: '👹 Bosses' },
         { id: `${p}rpg arena`, texto: '⚔️ Arena' }, { id: `${p}rpg mural`, texto: '🏆 Mural' }, { id: `${p}rpg jornada`, texto: '📈 Minha jornada' },
         { id: `${p}rpg vila`, texto: '↩️ Voltar' }
     ])

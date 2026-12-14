@@ -100,23 +100,23 @@ peca('casca_carvalho', 'Casca de Carvalho', 'armadura', { def: 8, hpPct: 0.04 },
 peca('coroa_galhos', 'Coroa de Galhos', 'cabeca', { hpPct: 0.05, def: 3 }, { set: 'bosque', boss: 'ent', extra: { defPct: 0.03 } })
 peca('manto_musgo', 'Manto de Musgo', 'capa', { esquiva: 0.03, defPct: 0.03 }, { set: 'bosque', boss: 'ent', extra: { hpPct: 0.03 } })
 peca('seiva_viva', 'Seiva Viva', 'amuleto', { hpPct: 0.05, roubo: 0.02 }, { set: 'bosque', boss: 'ent', extra: { def: 3 } })
-peca('lamina_espinho', 'Lâmina de Espinho', 'arma', { atk: 10, crit: 0.03 }, { set: 'cacador', boss: 'ent', extra: { critDano: 0.08 } })
-peca('anel_espinhos', 'Anel de Espinhos', 'anel', { crit: 0.03, critDano: 0.08 }, { set: 'cacador', boss: 'ent', extra: { atkPct: 0.02 } })
-peca('bracelete_cipo', 'Bracelete de Cipó', 'bracelete', { atkPct: 0.03, crit: 0.02 }, { set: 'cacador', boss: 'ent', extra: { esquiva: 0.02 } })
-peca('capuz_cacador', 'Capuz do Caçador', 'cabeca', { crit: 0.03, atkPct: 0.02 }, { set: 'cacador', boss: 'ent', extra: { critDano: 0.06 } })
+peca('lamina_espinho', 'Lâmina de Espinho', 'arma', { atk: 10, crit: 0.045 }, { set: 'cacador', boss: 'ent', extra: { critDano: 0.12 } })
+peca('anel_espinhos', 'Anel de Espinhos', 'anel', { crit: 0.045, critDano: 0.12 }, { set: 'cacador', boss: 'ent', extra: { atkPct: 0.02 } })
+peca('bracelete_cipo', 'Bracelete de Cipó', 'bracelete', { atkPct: 0.03, crit: 0.03 }, { set: 'cacador', boss: 'ent', extra: { esquiva: 0.02 } })
+peca('capuz_cacador', 'Capuz do Caçador', 'cabeca', { crit: 0.045, atkPct: 0.02 }, { set: 'cacador', boss: 'ent', extra: { critDano: 0.09 } })
 peca('galho_ancestral', 'Galho Ancestral', 'arma', { atk: 9, habilidade: 0.08 }, { boss: 'ent', extra: { hpPct: 0.03 } })
 peca('anel_musgo', 'Anel de Musgo', 'anel', { hpPct: 0.04, defPct: 0.02 }, { boss: 'ent', extra: { roubo: 0.01 } })
 
 // Golem de Cristal (nível 14, Minas)
-peca('picareta_cristal', 'Picareta de Cristal', 'arma', { atk: 19, perfuracao: 0.06 }, { set: 'quebraescudos', boss: 'golem', extra: { crit: 0.02 } })
-peca('punho_quartzo', 'Punho de Quartzo', 'bracelete', { perfuracao: 0.06, atkPct: 0.03 }, { set: 'quebraescudos', boss: 'golem', extra: { critDano: 0.06 } })
-peca('anel_fraturado', 'Anel Fraturado', 'anel', { perfuracao: 0.05, crit: 0.02 }, { set: 'quebraescudos', boss: 'golem', extra: { atkPct: 0.02 } })
+peca('picareta_cristal', 'Picareta de Cristal', 'arma', { atk: 19, perfuracao: 0.06 }, { set: 'quebraescudos', boss: 'golem', extra: { crit: 0.03 } })
+peca('punho_quartzo', 'Punho de Quartzo', 'bracelete', { perfuracao: 0.06, atkPct: 0.03 }, { set: 'quebraescudos', boss: 'golem', extra: { critDano: 0.09 } })
+peca('anel_fraturado', 'Anel Fraturado', 'anel', { perfuracao: 0.05, crit: 0.03 }, { set: 'quebraescudos', boss: 'golem', extra: { atkPct: 0.02 } })
 peca('elmo_minerio', 'Elmo de Minério', 'cabeca', { def: 6, perfuracao: 0.04 }, { set: 'quebraescudos', boss: 'golem', extra: { hpPct: 0.03 } })
 peca('couraca_granito', 'Couraça de Granito', 'armadura', { def: 16, defPct: 0.03 }, { set: 'muralha', boss: 'golem', extra: { hpPct: 0.03 } })
 peca('capa_ardosia', 'Capa de Ardósia', 'capa', { defPct: 0.04, hpPct: 0.04 }, { set: 'muralha', boss: 'golem', extra: { esquiva: 0.02 } })
 peca('coracao_cristal', 'Coração de Cristal', 'amuleto', { hpPct: 0.06, def: 4 }, { set: 'muralha', boss: 'golem', extra: { roubo: 0.015 } })
 peca('bracadeira_ferro', 'Braçadeira de Ferro', 'bracelete', { def: 5, defPct: 0.03 }, { set: 'muralha', boss: 'golem', extra: { atkPct: 0.02 } })
-peca('geodo_brilhante', 'Geodo Brilhante', 'amuleto', { crit: 0.03, critDano: 0.1 }, { boss: 'golem', extra: { perfuracao: 0.03 } })
+peca('geodo_brilhante', 'Geodo Brilhante', 'amuleto', { crit: 0.045, critDano: 0.15 }, { boss: 'golem', extra: { perfuracao: 0.03 } })
 peca('capuz_mineiro', 'Capuz de Mineiro', 'cabeca', { hp: 25, defPct: 0.03 }, { boss: 'golem', extra: { esquiva: 0.02 } })
 
 // ---- sets ----
@@ -207,7 +207,8 @@ export const BOSSES = {
         drops: { comum: 0.52, raro: 0.3, epico: 0.13, lendario: 0.04, mitico: 0.009, secreto: 0.001 }
     },
     golem: {
-        nome: 'Golem de Cristal', emoji: '💎', nivel: 14, regiao: 'minas', sets: ['quebraescudos', 'muralha'], valorItem: 6000, poeira: [14, 22],
+        nome: 'Golem de Cristal', emoji: '💎', nivel: 14, regiao: 'minas', defesa: 3, vida: 0.8, // casca de cristal: perfuração rende muito aqui (e menos vida pra compensar)
+        sets: ['quebraescudos', 'muralha'], valorItem: 6000, poeira: [14, 22],
         texto: 'No fundo das Minas de Cobre, o cristal criou vida. Cada golpe nele espalha estilhaços.',
         habilidade: { nome: 'Chuva de Estilhaços', emoji: '💎', custo: 40, mult: 0.75, golpes: 3 },
         drops: { comum: 0.48, raro: 0.31, epico: 0.15, lendario: 0.048, mitico: 0.01, secreto: 0.002 }
