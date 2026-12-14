@@ -97,7 +97,7 @@ ${pedestal(162, 300, 96)}
 ${b64 ? `<image x="50" y="68" width="224" height="224" filter="url(#sombraSprite)" image-rendering="optimizeSpeed" style="image-rendering:pixelated" xlink:href="data:image/png;base64,${b64}"/>` : semDesenho(62, 80, 200)}
 ${placa(162, 352, classe, { tam: 22, minimo: 170 })}
 ${titulo(318, 80, h.nome, { tam: tamQueCabe(h.nome, 440, 38) })}
-${pilula(318, 98, `Nível ${h.nivel}`, { cor: '#6e4a06', tam: 16, esquerda: true, icone: 'xp' })}${h.clan ? pilula(318 + larguraTexto(`Nível ${h.nivel}`, 16) + 66, 98, `[${h.clan}]`, { cor: '#1f2d3d', tam: 16, esquerda: true }) : ''}
+${pilula(318, 98, `Nível ${h.nivel}`, { cor: '#6e4a06', tam: 16, esquerda: true, icone: 'xp' })}${[h.renascimentos ? [`★${h.renascimentos}`, '#5b2c8a'] : null, h.clan ? [`[${h.clan}]`, '#1f2d3d'] : null].filter(Boolean).reduce((acc, [t, cor]) => ({ x: acc.x + larguraTexto(t, 16) + 40, svg: acc.svg + pilula(acc.x, 98, t, { cor, tam: 16, esquerda: true }) }), { x: 318 + larguraTexto(`Nível ${h.nivel}`, 16) + 62, svg: '' }).svg}
 ${medidor(318, 168, 446, h.hp, h.hpMax, { tipo: 'vida', rotulo: 'Vida' })}
 ${medidor(318, 218, 446, h.xp, h.xpMax, { tipo: 'xp', rotulo: 'Experiência' })}
 ${medidor(318, 268, 446, h.energia, h.energiaMax, { tipo: 'energia', rotulo: 'Energia' })}

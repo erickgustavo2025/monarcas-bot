@@ -73,7 +73,7 @@ ${placa(L / 2, 20, d.lugar.nome, { tam: 22 })}
 ${pedestal(152, 392, 92)}${await sprite(`classes/${h.classe}`, 40, 160, 224, { sombra: true })}
 ${painel(300, 84, 468, 340)}
 ${titulo(324, 126, h.nome, { tam: tamQueCabe(h.nome, 300, 30) })}
-${pilula(L - 46, 100, `${maiuscula(h.classe)} · Nv ${h.nivel}`, { cor: '#4a3208', tam: 14 })}
+${pilula(L - 46, 100, `${maiuscula(h.classe)} · Nv ${h.nivel}${h.renascimentos ? ` · ★${h.renascimentos}` : ''}`, { cor: '#4a3208', tam: 14 })}
 ${medidor(324, 172, 420, h.hp, h.hpMax, { tipo: 'vida', rotulo: 'Vida' })}
 ${medidor(324, 224, 420, h.xp, h.xpMax, { tipo: 'xp', rotulo: 'Experiência' })}
 ${medidor(324, 276, 420, h.energia, h.energiaMax, { tipo: 'energia', rotulo: 'Energia', extra: h.energiaCheia ? `cheia em ${h.energiaCheia}` : '' })}
@@ -211,7 +211,7 @@ ${quadro(34, 34, 236, 236, '#e6b94a', { raio: 14 })}
 ${raios(152, 150, 150, '#fff1c4', { id: 'jor', op: 0.12 })}
 ${await sprite(`classes/${h.classe}`, 44, 44, 216, { sombra: true })}
 ${placa(152, 280, h.nome, { tam: tamQueCabe(h.nome, 190, 20, 13, 0.62), minimo: 210 })}
-${tx(152, 352, `Nível ${h.nivel}${d.ciclo ? ` · Novo Jogo+ ${d.ciclo}` : ''}`, { tam: 17, ancora: 'middle', cor: '#e8e8f0' })}
+${tx(152, 352, `Nível ${h.nivel}${h.renascimentos ? ` · ★${h.renascimentos}` : ''}${d.ciclo ? ` · NG+ ${d.ciclo}` : ''}`, { tam: 17, ancora: 'middle', cor: '#e8e8f0' })}
 ${barrinha(40, 362, 224, h.xp, h.xpMax, 'xp', 14)}
 ${icone('fogo', 40, 388, 20)}${tx(66, 404, `Sequência: ${d.seqDias} dia${d.seqDias === 1 ? '' : 's'}`, { tam: 16, cor: '#ffb86b' })}
 ${d.pvp ? `${icone('coroa', 40, 410, 20)}${tx(66, 426, `PvP ${d.pvp.rating}${d.pvp.posicao ? ` · ${d.pvp.posicao}º lugar` : ''}`, { tam: 16, cor: '#aed6f1' })}` : ''}
@@ -292,6 +292,32 @@ ${slots.join('\n')}
 ${selo(34, 378, 176, 'vida', st.hpMax, 'Vida')}${selo(218, 378, 176, 'ataque', st.atk, 'Ataque')}${selo(402, 378, 176, 'defesa', st.def, 'Defesa')}${selo(586, 378, 182, 'critico', `${Math.round(st.crit * 100)}%`, 'Crítico')}`, { defs: g.defs, gema: '#e6b94a' })
 }
 
+// ---- renascimento ----
+// d: { heroi: { nome, classe }, n (renascimentos depois deste), titulo, linhas: [texto] }
+const estrela = (cx, cy, r, cheia) => {
+    const pts = Array.from({ length: 10 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI) / 5
+        const rr = i % 2 ? r * 0.45 : r
+        return `${(cx + rr * Math.cos(a)).toFixed(1)},${(cy + rr * Math.sin(a)).toFixed(1)}`
+    }).join(' ')
+    return `<polygon points="${pts}" fill="${cheia ? 'url(#gOuro)' : '#000000'}" fill-opacity="${cheia ? 1 : 0.35}" stroke="${cheia ? '#5a3a05' : '#8d8d9d'}" stroke-width="2" stroke-linejoin="round"${cheia ? ' filter="url(#sombra)"' : ''}/>`
+}
+export async function svgRenascer(d) {
+    const linhas = (d.linhas ?? []).slice(0, 5).map(semMarkdown)
+    const g = degrade('#3b1f6b', { cx: 0.22, cy: 0.5 })
+    return cartao(`${g.camadas}
+${raios(170, 230, 320, '#e8d5ff', { id: 'ren', n: 24, op: 0.22 })}
+<circle cx="170" cy="230" r="120" fill="none" stroke="#e6b94a" stroke-opacity="0.35" stroke-width="2" stroke-dasharray="3 9"/>
+<circle cx="170" cy="230" r="146" fill="none" stroke="#d7a6f5" stroke-opacity="0.25" stroke-width="1.5"/>
+${pedestal(170, 356, 96, '#d7a6f5')}${await sprite(`classes/${d.heroi.classe}`, 58, 124, 224, { sombra: true })}
+${rotulo(338, 70, d.heroi.nome, { tam: 15, cor: '#e8d5ff' })}
+${titulo(334, 124, d.titulo ?? 'Renascimento', { tam: tamQueCabe(d.titulo ?? 'Renascimento', 430, 46, 24, 0.7) })}
+${Array.from({ length: 10 }, (_, i) => estrela(352 + i * 42, 164, 16, i < d.n)).join('')}
+${linhas.length ? `${painel(330, 196, 438, 20 + linhas.length * 38, { op: 0.72, borda: '#d7a6f5' })}
+${linhas.map((l, i) => `${icone('seta', 346, 210 + i * 38, 20)}${tx(376, 227 + i * 38, l.slice(0, 34), { tam: 19, cor: '#f1e6ff' })}`).join('\n')}` : ''}`, { defs: g.defs, gema: '#d7a6f5' })
+}
+
+export const cartaoRenascer = seguro(svgRenascer)
 export const cartaoEquipamento = seguro(svgEquipamento)
 export const cartaoLugar = seguro(svgLugar)
 export const cartaoNpc = seguro(svgNpc)
