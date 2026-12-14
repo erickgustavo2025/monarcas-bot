@@ -49,6 +49,25 @@ export function cacar(h, lugar, { rnd = Math.random, facil = false } = {}) {
     return res
 }
 
+// Várias caçadas seguidas numa mensagem só (o botão "Caçar 5x"). Para na primeira derrota, se a vida cair abaixo de
+// 25% ou se a energia acabar. Devolve { lutas: [resultado do cacar], parou: 'derrota'|'ferido'|'energia'|null, xp, moedas,
+// perda, drops: [id], novos: [nome], pocoes, vitorias }
+export function cacarEmLote(h, lugar, n = 5, opcoes = {}) {
+    const soma = { lutas: [], parou: null, xp: 0, moedas: 0, perda: 0, drops: [], novos: [], pocoes: 0, vitorias: 0 }
+    for (let i = 0; i < n; i++) {
+        if (h.hp < statsDe(h).hpMax * 0.25) { soma.parou = 'ferido'; break }
+        const r = cacar(h, lugar, opcoes)
+        if (!r) { soma.parou = 'energia'; break }
+        soma.lutas.push(r)
+        soma.xp += r.xp; soma.moedas += r.moedas; soma.perda += r.perda; soma.pocoes += r.pocoes
+        if (r.drop) soma.drops.push(r.drop)
+        if (r.novo) soma.novos.push(r.monstro.nome)
+        if (!r.venceu) { soma.parou = 'derrota'; break }
+        soma.vitorias++
+    }
+    return soma
+}
+
 // ---- dados pros cartões ----
 export const nomeCurto = (nome) => String(nome ?? 'Herói').split(/\s+/).slice(0, 2).join(' ').slice(0, 22)
 

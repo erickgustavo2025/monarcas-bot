@@ -3,7 +3,7 @@
 // comando ("!rpg cacar"), então digitar também funciona. Os comandos antigos (!batalhar, !historia...) continuam.
 import { carregarHeroi, statsDe, guardar, custoDaCura, gastarPocoes } from '../../rpg.js'
 import { LUGAR, LUGARES, acharLugar, estaAberto, requisito, lugarDoHeroi, lugarDoCapitulo, nivelDoLugar } from '../../mundo.js'
-import { contarDia, cacar, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
+import { contarDia, cacar, cacarEmLote, dadosDoLugar, dadosDoHeroi, dadosDoMapa, dadosDaJornada, dadosDoRanking, novidadesDoNivel, nomeCurto } from '../../jornada.js'
 import { prepararFase, montarFase, concluirFase } from '../../fases.js'
 import { simularTudo } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
@@ -30,6 +30,7 @@ function botoesDoLugar(p, h, lugar) {
     const missao = lugar.capitulo === h.capitulo
     return [
         { id: `${p}rpg cacar`, texto: '⚔️ Caçar' },
+        { id: `${p}rpg cacar5`, texto: '⚔️ Caçar 5x' },
         ...(missao ? [{ id: `${p}rpg missao`, texto: h.fase === 5 ? '👑 Enfrentar o chefe' : '📜 Missão' }] : []),
         { id: `${p}rpg falar`, texto: `💬 Falar com ${lugar.npc.nome.split(' ')[0]}` },
         { id: `${p}dungeon`, texto: '🏰 Masmorra' },
@@ -126,10 +127,49 @@ async function cacarAqui(ctx, h) {
             `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`]
         : [`💀 *${r.monstro.nome}* te derrubou. Você perdeu ${formatarMoedas(r.perda)}.`, ...(r.pocoes ? ['🧪 Nem a poção que você bebeu segurou.'] : []), '_Cure-se na vila antes de voltar._']
     await ctx.responderComBotoes(texto.join('\n'), r.venceu
-        ? [{ id: `${p}rpg cacar`, texto: '⚔️ Caçar de novo' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
+        ? [{ id: `${p}rpg cacar`, texto: '⚔️ Caçar de novo' }, { id: `${p}rpg cacar5`, texto: '⚔️ Caçar 5x' }, { id: `${p}rpg`, texto: '↩️ Voltar' }]
         : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }], { imagem })
     if (r.venceu) {
         await ctx.progredir('batalha')
+        await comemorarNivel(ctx, h, nivelAntes)
+    }
+}
+
+// Caçar 5x: até 5 lutas numa mensagem só (para na derrota, com a vida baixa ou sem energia)
+async function cacarCinco(ctx, h) {
+    const p = ctx.config.prefixo
+    const lugar = lugarDoHeroi(h)
+    if (lugar.id === 'vila') return ctx.responderComBotoes('🏘️ Na vila não tem monstro. Viaje pra uma região pra caçar.', [{ id: `${p}rpg viajar`, texto: '🗺️ Viajar' }])
+    const s = statsDe(h)
+    if (h.hp < s.hpMax * 0.25) return ctx.responderComBotoes(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} de vida). Cure-se na vila ou espere regenerar.`, [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }])
+    if (h.energia < 1) return ctx.responder(`⚡ Sem energia! Ela enche em ${dadosDoHeroi(h, ctx.nome).energiaCheia}. Um *energético* (${p}loja) recupera 10.`)
+    const nivelAntes = h.nivel
+    const r = cacarEmLote(h, lugar, 5)
+    const ultima = r.lutas.at(-1)
+    const heroi = dadosDoHeroi(h, ctx.nome)
+    const perdeu = r.parou === 'derrota'
+    const recompensa = `${r.vitorias}/${r.lutas.length} vitórias · +${r.xp} XP · +${r.moedas} moedas`
+    const imagem = await cartaoResultado({
+        cenario: lugar.cenario, cor: lugar.cor, heroi: { ...heroi, hp: perdeu ? 0 : h.hp }, monstro: { nome: ultima.monstro.nome, hp: ultima.hpMonstro, hpMax: ultima.monstro.hp },
+        venceu: !perdeu, recompensa, drop: r.drops.length ? { sprite: `itens/${r.drops[0]}`, nome: r.drops.length > 1 ? `${r.drops.length} baús` : BAUS[r.drops[0]].nome } : null,
+        novo: r.novos.length > 0, subiu: h.nivel > nivelAntes ? h.nivel : 0
+    })
+    const motivo = { derrota: `💀 *${ultima.monstro.nome}* te derrubou${r.perda ? ` (-${formatarMoedas(r.perda)})` : ''}.`, ferido: '🩹 Parou: sua vida ficou baixa.', energia: '⚡ Parou: a energia acabou.' }[r.parou]
+    const texto = [
+        `⚔️ *CAÇADA* em ${lugar.nome}`, '',
+        ...r.lutas.map((l) => `${l.venceu ? '✅' : '💀'} ${l.monstro.nome}${l.venceu ? ` (+${l.xp} XP)` : ''}`), '',
+        `+${r.xp} XP · +${formatarMoedas(r.moedas)}`,
+        ...(r.novos.length ? [`📖 Novo no bestiário: ${r.novos.map((n) => `*${n}*`).join(', ')}`] : []),
+        ...r.drops.map((d) => `🎁 Caiu um ${BAUS[d].emoji} *${BAUS[d].nome}*!`),
+        ...(r.pocoes ? [`🧪 Bebeu ${r.pocoes} ${r.pocoes === 1 ? 'poção' : 'poções'}.`] : []),
+        ...(motivo ? [motivo] : []),
+        `❤️ ${h.hp}/${heroi.hpMax}  ⚡ ${h.energia}/${heroi.energiaMax}`
+    ].join('\n')
+    await ctx.responderComBotoes(texto, perdeu || r.parou === 'ferido'
+        ? [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}rpg vila`, texto: '🏘️ Voltar à vila' }]
+        : [{ id: `${p}rpg cacar5`, texto: '⚔️ Caçar 5x de novo' }, { id: `${p}rpg`, texto: '↩️ Voltar' }], { imagem })
+    if (r.vitorias) {
+        await ctx.progredir('batalha', r.vitorias)
         await comemorarNivel(ctx, h, nivelAntes)
     }
 }
@@ -321,7 +361,7 @@ async function semHeroi(ctx) {
 }
 
 const ACOES = {
-    ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, missao, missão: missao, jornada, curandeira, equipamento, equip: equipamento, pocoes: pocoesAuto, poções: pocoesAuto,
+    ir: viajar, viajar, mapa, falar, cacar: cacarAqui, caçar: cacarAqui, cacar5: cacarCinco, missao, missão: missao, jornada, curandeira, equipamento, equip: equipamento, pocoes: pocoesAuto, poções: pocoesAuto,
     vila: (ctx, h) => { h.local = 'vila'; guardar(h); return mostrarLugar(ctx, h) },
     mural: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
     ranking: (ctx) => mural(ctx, ctx.args[1]?.toLowerCase()),
@@ -345,7 +385,7 @@ export default {
         const nome = ctx.args[0]?.toLowerCase()
         const acao = ACOES[nome]
         // no meio de uma luta por turnos (chefe, PvP) não dá pra caçar, viajar nem começar outra missão
-        if (['cacar', 'caçar', 'ir', 'viajar', 'vila', 'missao', 'missão'].includes(nome) && sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você está numa luta! Termine ela primeiro.')
+        if (['cacar', 'caçar', 'cacar5', 'ir', 'viajar', 'vila', 'missao', 'missão'].includes(nome) && sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você está numa luta! Termine ela primeiro.')
         // o passo do tutorial pode ter sido feito fora do !rpg (ex.: equipar a arma)
         if (emTutorial(h) && nome !== 'pular') { await conferirTutorial(ctx); Object.assign(h, carregarHeroi(ctx.usuarioId)) }
         if (!acao) await mostrarLugar(ctx, h, aviso)
