@@ -1,4 +1,4 @@
-import { CLASSES } from '../../rpg.js'
+import { CLASSES, energiaMax } from '../../rpg.js'
 import { buscarHeroi, criarHeroi, salvarHeroi } from '../../banco.js'
 import { cartaoNpc } from '../../cartoesrpg.js'
 import { LUGAR } from '../../mundo.js'
@@ -28,7 +28,7 @@ export default {
         criarHeroi(ctx.usuarioId, classe, CLASSES[classe].hp)
         // herói novo começa na vila, no 1º passo do tutorial do Ancião
         const h = buscarHeroi(ctx.usuarioId)
-        Object.assign(h, { local: 'vila', tutorial: 1 })
+        Object.assign(h, { local: 'vila', tutorial: 1, energia: energiaMax(h) }) // começa com a energia cheia
         salvarHeroi(h)
         const p = ctx.config.prefixo
         const npc = LUGAR.vila.npc

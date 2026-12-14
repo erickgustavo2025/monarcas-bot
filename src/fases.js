@@ -15,7 +15,7 @@ export function prepararFase(ctx, h) {
     if (sessaoDe(ctx.usuarioId)) return '⚔️ Você já está numa luta! Termine ela primeiro.'
     const s = statsDe(h)
     if (h.hp < s.hpMax * 0.4) return `🩹 Você está ferido demais (${h.hp}/${s.hpMax} HP). Use *${p}curar* ou espere regenerar.`
-    if (!gastarEnergia(h, 1)) return `⚡ Sem energia! Recupera 1 a cada 10 min (próxima em ${formatarTempo(tempoProximaEnergia(h))}) ou use um *energético* (${p}loja).`
+    if (!gastarEnergia(h, 1)) return `⚡ Sem energia! Recupera 1 a cada 5 min (próxima em ${formatarTempo(tempoProximaEnergia(h))}) ou use um *energético* (${p}loja).`
     guardar(h)
     return null
 }

@@ -1,4 +1,4 @@
-import { CLASSES, carregarHeroi, statsDe, xpParaProximo, ARMAS, ARMADURAS, descreverAcessorio, guardar, ENERGIA_MAX, nivelDoClan } from '../../rpg.js'
+import { CLASSES, carregarHeroi, statsDe, xpParaProximo, ARMAS, ARMADURAS, descreverAcessorio, guardar, energiaMax, nivelDoClan } from '../../rpg.js'
 import { HABILIDADES } from '../../combate.js'
 import { CAPITULOS } from '../../historia.js'
 import { clanDe } from '../../banco.js'
@@ -24,7 +24,7 @@ export default {
             `┃ ⭐ Nível *${h.nivel}*  ${barra(h.xp, xpParaProximo(h.nivel))} ${h.xp}/${xpParaProximo(h.nivel)}`,
             `┃ ❤️ ${h.hp}/${s.hpMax}  ${barra(h.hp, s.hpMax)}`,
             `┃ ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def} · 💥 Crítico ${Math.round(s.crit * 100)}%`,
-            `┃ ⚡ Energia ${h.energia}/${ENERGIA_MAX} · 🧪 ${pocoesDe(ctx.usuarioId)} poções`,
+            `┃ ⚡ Energia ${h.energia}/${energiaMax(h)} · 🧪 ${pocoesDe(ctx.usuarioId)} poções`,
             '┃',
             `┃ 🗡️ ${ARMAS.find((a) => a[0] === h.arma)[1]}`,
             `┃ 🥋 ${ARMADURAS.find((a) => a[0] === h.armadura)[1]}`,
@@ -40,7 +40,7 @@ export default {
         // o cartão do herói em cima e atalhos pro que dá pra fazer
         const imagem = await cartaoHeroi({
             nome: ctx.nome, classe: h.classe, emoji: c.emoji, nivel: h.nivel, hp: h.hp, hpMax: s.hpMax, xp: h.xp, xpMax: xpParaProximo(h.nivel),
-            energia: h.energia, energiaMax: ENERGIA_MAX, atk: s.atk, def: s.def, crit: s.crit, clan: clan?.tag,
+            energia: h.energia, energiaMax: energiaMax(h), atk: s.atk, def: s.def, crit: s.crit, clan: clan?.tag,
             arma: ARMAS.find((a) => a[0] === h.arma)[1], armadura: ARMADURAS.find((a) => a[0] === h.armadura)[1],
             acessorio: h.acessorio ? descreverAcessorio(h.acessorio).replace(/^\S+\s/, '').replace(/\s*\(.*\)$/, '') : undefined
         })

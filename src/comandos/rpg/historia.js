@@ -1,5 +1,5 @@
 import { CAPITULOS, nivelRecomendado, indiceDaFase, TOTAL_FASES } from '../../historia.js'
-import { carregarHeroi, guardar, ENERGIA_MAX, tempoProximaEnergia } from '../../rpg.js'
+import { carregarHeroi, guardar, energiaMax, tempoProximaEnergia } from '../../rpg.js'
 import { iniciarLuta } from '../../turnos.js'
 import { prepararFase, montarFase, concluirFase } from '../../fases.js'
 import { formatarTempo } from '../../util.js'
@@ -20,7 +20,7 @@ function status(ctx, h) {
         '┃',
         `┃ Próximo: *${nome}*${h.fase === 5 ? ' 👑 CHEFE' : ''}`,
         `┃ Nível recomendado: *${rec}* (você: ${h.nivel}) ${h.nivel >= rec ? '✅' : '⚠️'}`,
-        `┃ ⚡ Energia: ${h.energia}/${ENERGIA_MAX}${h.energia < ENERGIA_MAX ? ` (+1 em ${formatarTempo(tempoProximaEnergia(h))})` : ''}`,
+        `┃ ⚡ Energia: ${h.energia}/${energiaMax(h)}${h.energia < energiaMax(h) ? ` (+1 em ${formatarTempo(tempoProximaEnergia(h))})` : ''}`,
         '┃',
         `┃ *${ctx.config.prefixo}historia jogar* — você escolhe cada jogada`,
         `┃ *${ctx.config.prefixo}historia auto* — a IA luta por você`,

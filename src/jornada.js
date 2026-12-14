@@ -1,6 +1,6 @@
 // Regras do RPG novo (!rpg) que não dependem do chat: sequência de dias, caçar numa região, dados dos cartões
 // (lugar, mapa, jornada, rankings) e o que melhorou ao subir de nível.
-import { statsDe, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, ENERGIA_MAX, ENERGIA_MS, MONSTROS, BOSS } from './rpg.js'
+import { statsDe, lutar, pocoesDaLuta, gastarPocoes, somarPocoes, guardar, gastarEnergia, recompensar, tempoProximaEnergia, xpParaProximo, energiaMax, ENERGIA_MS, MONSTROS, BOSS } from './rpg.js'
 import { LUGARES, lugarDoHeroi, estaAberto, proximoObjetivo, monstroDoLugar } from './mundo.js'
 import { mudarMoedas, buscarUsuario, darItem, registrarAbate, bestiarioDe, topPvp, topHerois } from './banco.js'
 import { hoje } from './missoes.js'
@@ -54,8 +54,8 @@ export const nomeCurto = (nome) => String(nome ?? 'Herói').split(/\s+/).slice(0
 
 // Quanto falta pra energia encher ("1h30"), ou '' se já está cheia
 export function energiaCheiaEm(h) {
-    if (h.energia >= ENERGIA_MAX) return ''
-    const segundos = tempoProximaEnergia(h) + (ENERGIA_MAX - h.energia - 1) * (ENERGIA_MS / 1000)
+    if (h.energia >= energiaMax(h)) return ''
+    const segundos = tempoProximaEnergia(h) + (energiaMax(h) - h.energia - 1) * (ENERGIA_MS / 1000)
     return formatarTempo(segundos)
 }
 
@@ -63,7 +63,7 @@ export function dadosDoHeroi(h, nome) {
     const s = statsDe(h)
     return {
         nome: nomeCurto(nome), classe: h.classe, nivel: h.nivel, hp: h.hp, hpMax: s.hpMax, xp: h.xp, xpMax: xpParaProximo(h.nivel),
-        energia: h.energia, energiaMax: ENERGIA_MAX, energiaCheia: energiaCheiaEm(h)
+        energia: h.energia, energiaMax: energiaMax(h), energiaCheia: energiaCheiaEm(h)
     }
 }
 
