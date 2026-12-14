@@ -1,3 +1,5 @@
+import { equipadoDe } from '../../itens.js'
+import { ordemRaridade } from '../../loot.js'
 import { CLASSES, carregarHeroi, statsDe, xpParaProximo, ARMAS, ARMADURAS, descreverAcessorio, guardar, energiaMax, nivelDoClan } from '../../rpg.js'
 import { HABILIDADES } from '../../combate.js'
 import { CAPITULOS } from '../../historia.js'
@@ -18,6 +20,10 @@ export default {
         guardar(h)
         const s = statsDe(h); const c = CLASSES[h.classe]; const hab = HABILIDADES[h.classe]
         const clan = clanDe(ctx.usuarioId)
+        // o que está equipado: arma, armadura e os acessórios (o mais raro primeiro)
+        const lista = equipadoDe(h).filter((x) => !x.vazio)
+        const slots = Object.fromEntries(lista.map((x) => [x.slot, x]))
+        const acessorios = lista.filter((x) => !['arma', 'armadura'].includes(x.slot)).sort((a, b) => ordemRaridade(b.item.raridade) - ordemRaridade(a.item.raridade))
         const ficha = [
             `╭━━━〔 ⚔️ *HERÓI* 〕━━━⬣`,
             `┃ 👤 ${ctx.nome} — ${h.classe}${clan ? ` [${clan.tag}]` : ''}`,
@@ -26,9 +32,7 @@ export default {
             `┃ ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def} · 💥 Crítico ${Math.round(s.crit * 100)}%`,
             `┃ ⚡ Energia ${h.energia}/${energiaMax(h)} · 🧪 ${pocoesDe(ctx.usuarioId)} poções`,
             '┃',
-            `┃ 🗡️ ${ARMAS.find((a) => a[0] === h.arma)[1]}`,
-            `┃ 🥋 ${ARMADURAS.find((a) => a[0] === h.armadura)[1]}`,
-            `┃ 💍 ${h.acessorio ? descreverAcessorio(h.acessorio) : 'sem acessório'}`,
+            ...equipadoDe(h).map((x) => `┃ ${x.emoji} ${x.vazio ? `_${x.rotulo}: vazio_` : `${x.nome} (${x.bonus})`}`),
             `┃ ${hab.emoji} *${hab.nome}* (${hab.custo} mana): ${hab.desc}`,
             '┃',
             `┃ 📖 História: cap. ${h.capitulo} (${CAPITULOS[h.capitulo - 1].titulo}), fase ${h.fase}/5${h.ciclo ? ` · NG+${h.ciclo}` : ''}`,
@@ -41,8 +45,7 @@ export default {
         const imagem = await cartaoHeroi({
             nome: ctx.nome, classe: h.classe, emoji: c.emoji, nivel: h.nivel, renascimentos: h.renascimentos ?? 0, hp: h.hp, hpMax: s.hpMax, xp: h.xp, xpMax: xpParaProximo(h.nivel),
             energia: h.energia, energiaMax: energiaMax(h), atk: s.atk, def: s.def, crit: s.crit, clan: clan?.tag,
-            arma: ARMAS.find((a) => a[0] === h.arma)[1], armadura: ARMADURAS.find((a) => a[0] === h.armadura)[1],
-            acessorio: h.acessorio ? descreverAcessorio(h.acessorio).replace(/^\S+\s/, '').replace(/\s*\(.*\)$/, '') : undefined
+            arma: slots.arma?.nome ?? '—', armadura: slots.armadura?.nome ?? '—', acessorio: acessorios.length ? `${acessorios[0].nome}${acessorios.length > 1 ? ` +${acessorios.length - 1}` : ''}` : undefined
         })
         const p = ctx.config.prefixo
         await ctx.responderComBotoes(ficha, [

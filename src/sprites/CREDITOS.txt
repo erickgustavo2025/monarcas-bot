@@ -5,6 +5,12 @@ do jogador (corpo, roupa, cabeça, mãos). bau_raro, bau_epico e o slime tiveram
 Equipamentos do fim de jogo e material (itens/): foice_abismo (scythe_of_curses), lanca_celestial (crystal_spear, cor trocada),
 lamina_monarcas (sword_of_power), manto_abissal (urand_night), armadura_celestial (crystal_plate_mail), couraca_monarcas
 (urand_dragon_king) e essencia (misc_orb, cor trocada), do mesmo pacote.
+Peças dos bosses (itens/), do mesmo pacote (pastas item/armour, item/weapon, item/ring e item/amulet): casca_carvalho (elven_leather_armor),
+coroa_galhos (elven_leather_helm), manto_musgo (cloak4), seiva_viva (crystal_green), lamina_espinho (elven_short_sword), anel_espinhos (emerald),
+bracelete_cipo (glove1), capuz_cacador (wizard_hat2), galho_ancestral (quarterstaff), anel_musgo (jade), picareta_cristal (hammer1),
+punho_quartzo (glove4_gauntlets), anel_fraturado (diamond), elmo_minerio (helmet1_visored), couraca_granito (plate_mail2), capa_ardosia (cloak2),
+coracao_cristal (crystal_white), bracadeira_ferro (glove3), geodo_brilhante (stone3_magenta) e capuz_mineiro (helmet4_visor).
+Bosses (monstros/): ent_anciao (wood_golem) e golem_de_cristal (crystal_golem), do mesmo pacote.
 A vara de pesca (itens/vara.png) não existe no pacote: foi desenhada à parte, no mesmo estilo, e vai junto sob CC0.
 
 Cenários (lugares/), todos CC0, ampliados sem suavizar pra 800x450:

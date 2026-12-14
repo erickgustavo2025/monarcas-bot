@@ -3,6 +3,7 @@
 // src/sprites/npcs e os sprites de classes e monstros; o que não tiver arquivo vira um escudo com "?" (ou some, no
 // caso de enfeites). As peças de desenho (moldura, medidores, placas...) vêm de src/visual.js.
 import { spriteBase64, semDesenho, seguro, quebrarLinhas, spriteDoMonstro, cartao, CORES_RARIDADE, LUZ_RARIDADE, LARGURA as L, ALTURA as A } from './cartoes.js'
+import { ATRIBUTOS } from './loot.js'
 import { tx, titulo, rotulo, painel, medidor, barrinha, selo, pilula, placa, raios, pedestal, quadro, icone, larguraTexto, FONTE_TITULO } from './visual.js'
 
 // Sprite de pixel art (sem suavizar). espelhar: vira pro outro lado; silhueta: só a sombra preta (monstro não visto);
@@ -267,29 +268,79 @@ ${novidades.map((n, i) => `${icone('seta', 344, 242 + i * 40, 20)}${tx(374, 259 
 
 // ---- equipamento: o que o herói está usando ----
 // d: { heroi: { nome, classe, nivel }, cor, slots: [{ rotulo, sprite, nome, bonus, vazio, raridade }], stats: { hpMax, atk, def, crit } }
-const NOME_RARIDADE = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário' }
+const NOME_RARIDADE = { comum: 'Comum', raro: 'Raro', epico: 'Épico', lendario: 'Lendário', mitico: 'Mítico', secreto: 'Secreto' }
+// d: { heroi: { nome, classe, nivel }, cor, slots: [{ rotulo, sprite, nome, bonus, vazio, raridade }] (7), sets: [{ nome, n }], stats }
 export async function svgEquipamento(d) {
-    const slots = []
+    const cel = []
+    const W = 236
     for (const [i, s] of d.slots.entries()) {
-        const y = 78 + i * 98
+        const x = 290 + (i % 2) * (W + 8)
+        const y = 26 + Math.floor(i / 2) * 80
         const cor = s.vazio ? '#55556a' : LUZ_RARIDADE[s.raridade] ?? '#e6b94a'
-        slots.push(`${painel(294, y, 474, 88, { op: 0.72, borda: cor, bordaOp: s.vazio ? 0.3 : 0.5 })}
-${quadro(304, y + 8, 72, 72, cor, { raio: 10, brilho: !s.vazio })}
-${s.vazio ? tx(340, y + 54, '—', { tam: 30, ancora: 'middle', op: 0.5 }) : await spriteOuVazio(s.sprite, 308, y + 12, 64)}
-${rotulo(392, y + 26, s.rotulo, { cor: s.raridade ? cor : '#e9c46a', tam: 12 })}
-${s.raridade && !s.vazio ? pilula(L - 44, y + 10, NOME_RARIDADE[s.raridade] ?? s.raridade, { cor: CORES_RARIDADE[s.raridade] ?? '#555555', tam: 12 }) : ''}
-${tx(392, y + 54, s.nome.slice(0, 26), { tam: 23, op: s.vazio ? 0.55 : 1 })}
-${s.bonus ? tx(392, y + 77, s.bonus, { tam: 15, cor: '#ffe08a' }) : ''}`)
+        const nome = s.vazio ? 'Vazio' : s.nome
+        cel.push(`${painel(x, y, W, 72, { op: 0.72, borda: cor, bordaOp: s.vazio ? 0.25 : 0.55, raio: 12 })}
+${quadro(x + 8, y + 8, 56, 56, cor, { raio: 9, brilho: !s.vazio })}
+${s.vazio ? tx(x + 36, y + 46, '—', { tam: 24, ancora: 'middle', op: 0.45 }) : await spriteOuVazio(s.sprite, x + 12, y + 12, 48)}
+${rotulo(x + 74, y + 22, s.rotulo, { cor: s.vazio ? '#8d8d9d' : cor, tam: 11 })}
+${tx(x + 74, y + 44, nome.length > 19 ? `${nome.slice(0, 18)}…` : nome, { tam: tamQueCabe(nome.slice(0, 19), 156, 17, 12, 0.6), op: s.vazio ? 0.5 : 1 })}
+${s.bonus ? tx(x + 74, y + 62, s.bonus.length > 26 ? `${s.bonus.slice(0, 25)}…` : s.bonus, { tam: 12, peso: 'normal', cor: '#ffe08a' }) : ''}`)
     }
+    // 8ª célula: sets ativos
+    const sx = 290 + (W + 8)
+    const sy = 26 + 3 * 80
+    const sets = (d.sets ?? []).slice(0, 2)
+    cel.push(`${painel(sx, sy, W, 72, { op: 0.6, borda: '#e6b94a', bordaOp: 0.3, raio: 12 })}
+${rotulo(sx + 14, sy + 22, 'Sets', { tam: 11 })}
+${sets.length ? sets.map((x, i) => tx(sx + 14, sy + 44 + i * 20, `${x.nome} ${x.n}/4`, { tam: 14, cor: x.n >= 2 ? '#7dff9a' : '#c9c9d6' })).join('') : tx(sx + 14, sy + 48, 'Nenhum (bosses: !boss)', { tam: 13, peso: 'normal', cor: '#8d8d9d' })}`)
     const st = d.stats
     const g = degrade(d.cor ?? '#34495e', { cx: 0.18, cy: 0.5 })
     return cartao(`${g.camadas}
-${titulo(34, 58, d.heroi.nome, { tam: tamQueCabe(d.heroi.nome, 250, 30, 16) })}
-${raios(160, 222, 190, '#fff1c4', { id: 'eq', op: 0.12 })}
-${pedestal(160, 340, 90)}${await sprite(`classes/${d.heroi.classe}`, 48, 110, 224, { sombra: true })}
-${pilula(36, 76, `Nível ${d.heroi.nivel}`, { cor: '#4a3208', tam: 14, esquerda: true, icone: 'xp' })}
-${slots.join('\n')}
-${selo(34, 378, 176, 'vida', st.hpMax, 'Vida')}${selo(218, 378, 176, 'ataque', st.atk, 'Ataque')}${selo(402, 378, 176, 'defesa', st.def, 'Defesa')}${selo(586, 378, 182, 'critico', `${Math.round(st.crit * 100)}%`, 'Crítico')}`, { defs: g.defs, gema: '#e6b94a' })
+${titulo(30, 58, d.heroi.nome, { tam: tamQueCabe(d.heroi.nome, 240, 30, 16) })}
+${raios(145, 214, 170, '#fff1c4', { id: 'eq', op: 0.12 })}
+${pedestal(145, 322, 84)}${await sprite(`classes/${d.heroi.classe}`, 45, 112, 200, { sombra: true })}
+${pilula(32, 76, `Nível ${d.heroi.nivel}`, { cor: '#4a3208', tam: 14, esquerda: true, icone: 'xp' })}
+${cel.join('\n')}
+${selo(30, 362, 180, 'vida', st.hpMax, 'Vida')}${selo(218, 362, 180, 'ataque', st.atk, 'Ataque')}${selo(406, 362, 180, 'defesa', st.def, 'Defesa')}${selo(594, 362, 176, 'critico', `${Math.round(st.crit * 100)}%`, 'Crítico')}`, { defs: g.defs, gema: '#e6b94a' })
+}
+
+// ---- item único do arsenal: atributos com a rolagem de nascença ----
+// d: ficha do arsenal (fichaDoItem) + { etiqueta?, setTexto?: [linhas], setN? }
+const corDaQualidade = (q) => (q >= 0.95 ? 'ouro' : q >= 0.67 ? 'verde' : q >= 0.34 ? 'energia' : 'vida')
+export async function svgItemUnico(d) {
+    const luz = LUZ_RARIDADE[d.raridade] ?? '#d5dbdb'
+    const cor = CORES_RARIDADE[d.raridade] ?? '#7f8c8d'
+    const g = degrade(cor, { cx: 0.2, cy: 0.45 })
+    const linhas = []
+    const chaves = Object.keys(d.atributos).slice(0, 4)
+    for (const [i, k] of chaves.entries()) {
+        const y = 150 + i * 56
+        const a = ATRIBUTOS[k]
+        const [lo, hi] = d.faixas[k] ?? [d.atributos[k], d.atributos[k]]
+        const q = d.rolagens?.[k] ?? 0.5
+        const fmt = (v) => (a.plano ? String(v) : `${Math.round(v * 1000) / 10}%`)
+        linhas.push(`${icone(a.icone, 352, y - 18, 22)}${tx(382, y, a.nome, { tam: 16, cor: '#e8e8f0' })}
+${tx(750, y, `+${fmt(d.atributos[k])}`, { tam: 22, ancora: 'end' })}
+${tx(750 - larguraTexto(`+${fmt(d.atributos[k])}`, 22) - 10, y, `${fmt(lo)}–${fmt(hi)}`, { tam: 13, peso: 'normal', cor: '#9a9aae', ancora: 'end' })}
+${barrinha(352, y + 10, 398, Math.round(q * 100), 100, corDaQualidade(q), 10)}`)
+    }
+    const qual = d.qualidade ?? 50
+    const setLinhas = (d.setTexto ?? []).slice(0, 2).map(semMarkdown)
+    const baseY = 150 + chaves.length * 56
+    return cartao(`${g.camadas}
+${raios(165, 222, 210, luz, { id: 'iu', op: 0.2 })}
+${pedestal(165, 344, 96, luz)}
+${await spriteOuVazio(d.sprite, 65, 120, 200, { sombra: true })}
+${pilula(32, 34, d.nomeRaridade ?? d.raridade, { cor, tam: 15, esquerda: true })}
+${pilula(32, 72, d.codigo ?? '', { cor: '#1f1f2e', tam: 14, esquerda: true })}
+${d.etiqueta ? pilula(300, 34, d.etiqueta, { cor: '#b9770e', tam: 14 }) : ''}
+${qual >= 95 ? pilula(300, 400, 'PERFEITO', { cor: '#b9770e', tam: 14, icone: 'coroa' }) : ''}
+${painel(332, 28, 440, 396, { op: 0.74, borda: luz, bordaOp: 0.5 })}
+${rotulo(352, 58, `${d.nomeSlot ?? ''}${d.refino ? ` · Refino +${d.refino}` : ''}${d.equipado ? ' · Equipado' : ''}${d.travado ? ' · Travado' : ''}`, { cor: luz })}
+${titulo(350, 104, d.nome, { tam: tamQueCabe(d.nome, 410, 34, 18, 0.62) })}
+${linhas.join('\n')}
+${tx(352, baseY + 6, `Qualidade de nascença: ${qual}%`, { tam: 15, cor: qual >= 95 ? '#ffd36b' : '#c9c9d6' })}
+${d.nomeSet ? `${tx(352, baseY + 32, `Set ${d.nomeSet}${d.setN ? ` (${d.setN}/4)` : ''}`, { tam: 15, cor: '#7dff9a' })}
+${setLinhas.map((t, i) => tx(352, baseY + 52 + i * 18, t.length > 50 ? `${t.slice(0, 49)}…` : t, { tam: 12, peso: 'normal', cor: '#b8b8c8' })).join('')}` : tx(352, baseY + 32, d.loja ? 'Da Ferreira' : d.boss ? 'Peça avulsa (fora de set)' : 'Achado em baú', { tam: 14, peso: 'normal', cor: '#9a9aae' })}`, { defs: g.defs, gema: luz })
 }
 
 // ---- renascimento ----
@@ -365,6 +416,7 @@ ${tx(362, 410, 'Perdeu? Fica no andar (sem perder moedas)', { tam: 15, peso: 'no
 export const cartaoTorre = seguro(svgTorre)
 export const cartaoRenascer = seguro(svgRenascer)
 export const cartaoEquipamento = seguro(svgEquipamento)
+export const cartaoItemUnico = seguro(svgItemUnico)
 export const cartaoLugar = seguro(svgLugar)
 export const cartaoNpc = seguro(svgNpc)
 export const cartaoResultado = seguro(svgResultado)

@@ -13,6 +13,7 @@ import { podeEntrar, conferirSemana, subirAndar, subirVarios, inimigoDoAndar, pr
 import { cartaoTorre, cartaoRenascer, cartaoEquipamento, cartaoLugar, cartaoNpc, cartaoResultado, cartaoMapa, cartaoJornada, cartaoRanking, cartaoNivel } from '../../cartoesrpg.js'
 import { formatarMoedas } from '../../util.js'
 import { equipadoDe } from '../../itens.js'
+import { SETS, textoDoSet } from '../../loot.js'
 import { emTutorial, avancar, PASSOS, FIM } from '../../tutorial.js'
 
 const sortear = (lista) => lista[Math.floor(Math.random() * lista.length)]
@@ -234,25 +235,30 @@ async function missao(ctx, h) {
     if (fim.venceu) await comemorarNivel(ctx, fim.heroi, nivelAntes)
 }
 
-// O que o herói está usando: cartão com os 3 slots e os atributos totais
+// O que o herói está usando: cartão com os 7 slots, sets e os atributos totais
 async function equipamento(ctx, h) {
     const p = ctx.config.prefixo
     const s = statsDe(h)
     const slots = equipadoDe(h)
+    const sets = (s.sets ?? []).map((x) => ({ nome: SETS[x.set].nome, n: x.n, set: x.set })).sort((a, b) => b.n - a.n)
     const imagem = await cartaoEquipamento({
         heroi: { nome: nomeCurto(ctx.nome), classe: h.classe, nivel: h.nivel }, cor: { guerreiro: '#922b21', mago: '#6c3483', arqueiro: '#1e8449', ladino: '#2c3e50', clerigo: '#9a7d0a' }[h.classe],
-        slots: slots.map((x) => ({ rotulo: x.rotulo, sprite: x.info?.sprite, nome: x.nome, bonus: x.bonus, vazio: x.vazio, raridade: x.info?.raridade })), stats: s
+        slots: slots.map((x) => ({ rotulo: x.rotulo, sprite: x.info?.sprite, nome: x.nome, bonus: x.bonusCartao, vazio: x.vazio, raridade: x.info?.raridade })), sets, stats: s
     })
+    const pct = (v) => `${Math.round(v * 100)}%`
     const texto = [
         `🧰 *Equipamento de ${nomeCurto(ctx.nome)}*`, '',
-        ...slots.map((x) => `${{ arma: '🗡️', armadura: '🥋', acessorio: '💍' }[x.slot]} ${x.rotulo}: *${x.nome}*${x.bonus ? ` (${x.bonus})` : ''}`), '',
-        `❤️ Vida ${s.hpMax} · ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def} · 💥 Crítico ${Math.round(s.crit * 100)}%`,
+        ...slots.map((x) => `${x.emoji} ${x.rotulo}: ${x.vazio ? '_vazio_' : `*${x.nome}* ${x.id} (${x.bonus})`}`), '',
+        ...(sets.length ? [...sets.flatMap((x) => [`🧩 *${x.nome}* ${x.n}/4`, ...textoDoSet(x.set, x.n)]), ''] : []),
+        `❤️ Vida ${s.hpMax} · ⚔️ Ataque ${s.atk} · 🛡️ Defesa ${s.def}`,
+        `🎯 Crítico ${pct(s.crit)} · 💥 Dano crítico +${pct(s.critDano)}${s.perfuracao ? ` · 🗡️ Perfuração ${pct(s.perfuracao)}` : ''}${s.roubo ? ` · 🩸 Roubo ${pct(s.roubo)}` : ''}${s.esquiva ? ` · 💨 Esquiva ${pct(s.esquiva)}` : ''}`,
         `🧪 Poção automática nas lutas automáticas: *${h.auto_pocao ? 'ligada' : 'desligada'}*`
     ].join('\n')
-    const temAcessorio = Boolean(h.acessorio)
     return ctx.responderComBotoes(texto, [
-        { id: `${p}lojarpg`, texto: '⚒️ Melhorar na Ferreira' },
-        temAcessorio ? { id: `${p}desequipar acessorio`, texto: '💍 Tirar o acessório' } : { id: `${p}mochila`, texto: '🎒 Mochila' },
+        { id: `${p}arsenal`, texto: '🗃️ Arsenal' },
+        { id: `${p}build`, texto: '📊 Minha build' },
+        { id: `${p}boss`, texto: '👹 Bosses' },
+        { id: `${p}lojarpg`, texto: '⚒️ Ferreira' },
         { id: `${p}refinar`, texto: '🔨 Refinar' },
         { id: `${p}rpg pocoes ${h.auto_pocao ? 'off' : 'on'}`, texto: h.auto_pocao ? '🚫 Poção auto: desligar' : '🧪 Poção auto: ligar' },
         { id: `${p}rpg`, texto: '↩️ Voltar' }
