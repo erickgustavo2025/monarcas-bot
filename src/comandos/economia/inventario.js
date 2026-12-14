@@ -7,7 +7,7 @@ import { formatarMoedas } from '../../util.js'
 // O que dá pra fazer com cada item, direto do cartão
 function botoesDoItem(info, qtd, p) {
     const vender = info.venda ? [{ id: `${p}vender ${info.id} 1`, texto: `💰 Vender (${formatarMoedas(info.venda)})` }] : []
-    if (info.tipo === 'bau') return [{ id: `${p}bau ${info.raridade}`, texto: '🎁 Abrir' }]
+    if (info.tipo === 'bau') return [{ id: `${p}bau ${info.raridade}`, texto: '🎁 Abrir' }, ...(qtd > 1 ? [{ id: `${p}bau ${info.raridade} todos`, texto: `🎁 Abrir todos (${qtd})` }] : [])]
     if (info.tipo === 'acessorio') return [{ id: `${p}equipar ${info.id}`, texto: '💍 Equipar' }, ...vender]
     if (info.id === 'energetico') return [{ id: `${p}usar energetico`, texto: '⚡ Usar' }, ...vender]
     return [...vender, ...(qtd > 1 && info.venda ? [{ id: `${p}vender ${info.id} ${qtd}`, texto: `💰 Vender todos (${qtd})` }] : [])]
