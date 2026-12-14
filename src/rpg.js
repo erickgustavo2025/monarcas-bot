@@ -264,11 +264,12 @@ export function lutar(h, monstro, { pocoes = {}, limite = 0, rnd = Math.random }
     let hpMonstro = monstro.hp
     let rodadas = 0; let causado = 0; let sofrido = 0
     let atordoado = false
+    let suspiroUsado = false
     // o mago ignora metade da defesa na luta automática (a Bola de Fogo dele)
     const opcoes = { perfuracaoExtra: h.classe === 'mago' ? 0.5 : 0 }
     while (h.hp > 0 && hpMonstro > 0 && rodadas < 40) {
         rodadas++
-        const g = calcularGolpe(s, monstro, opcoes, rnd)
+        const g = calcularGolpe(s, { ...monstro, hp: hpMonstro, hpMax: monstro.hp }, { ...opcoes, primeiro: rodadas === 1 }, rnd)
         let dano = g.dano
         // Arqueiro: 30% de chance de uma segunda flecha (60% do dano)
         if (h.classe === 'arqueiro' && rnd() < 0.3) dano += Math.max(1, Math.round(dano * 0.6))
@@ -276,12 +277,18 @@ export function lutar(h, monstro, { pocoes = {}, limite = 0, rnd = Math.random }
         dano += e.extra
         if (e.atordoou) atordoado = true
         if (s.roubo) h.hp = Math.min(s.hpMax, h.hp + Math.round(dano * s.roubo))
+        if (e.cura) h.hp = Math.min(s.hpMax, h.hp + Math.round(s.hpMax * e.cura))
         hpMonstro -= dano; causado += dano
         if (hpMonstro <= 0) break
         if (atordoado) { atordoado = false } else {
-            const recebido = calcularGolpe({ atk: monstro.atk, crit: 0 }, s, {}, rnd).dano
+            const r = calcularGolpe({ atk: monstro.atk, crit: 0 }, s, {}, rnd)
+            const recebido = r.dano
             h.hp -= recebido; sofrido += recebido
             if (ef.reflexo && recebido > 1) { const volta = Math.round(recebido * ef.reflexo); hpMonstro -= volta; causado += volta }
+            // Teia Sombria: esquivou, contra-ataca
+            if (r.esquivou && ef.contra) { const volta = calcularGolpe(s, monstro, { mult: ef.contra, semEsquiva: true }, rnd).dano; hpMonstro -= volta; causado += volta }
+            // Pacto Abissal: uma segunda chance por luta
+            if (h.hp <= 0 && ef.suspiro && !suspiroUsado) { suspiroUsado = true; h.hp = Math.max(1, Math.round(s.hpMax * ef.suspiro)) }
         }
         if (h.hp > 0) {
             const regen = (h.classe === 'clerigo' ? 0.06 : 0) + (ef.regen ?? 0)

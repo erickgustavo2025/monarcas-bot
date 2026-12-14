@@ -2,7 +2,7 @@
 // Cada lado é um "combatente". Na sua vez ele escolhe: atacar, defender, habilidade ou poção.
 // No modo automático (ou pros inimigos) a IA escolhe por ele.
 import { statsDe, POCOES, escolherPocao } from './rpg.js'
-import { calcularGolpe, efeitosDoGolpe } from './golpe.js'
+import { calcularGolpe, efeitosDoGolpe, segundaChance } from './golpe.js'
 
 export const DANO_K = 1.6 // multiplicador geral de dano (deixa as lutas com ~5-8 turnos)
 export const DEF_K = 0.5 // quanto da defesa do alvo é descontado
@@ -41,7 +41,8 @@ export function combatenteDoHeroi(h, { nome, jid, usuarioId, pocoes = 0, limiteP
         critDano: s.critDano, perfuracao: s.perfuracao, roubo: s.roubo, esquiva: s.esquiva, bonusHabilidade: s.habilidade, efeito: s.efeito,
         mana: MANA_INICIAL, defendendo: false, atordoado: false,
         pocoes: Math.min(total, limitePocoes), estoque, pocoesUsadas: 0, usadasPorTipo: {},
-        habilidade: HABILIDADES[h.classe],
+        // Arquimago: habilidade mais barata
+        habilidade: s.efeito?.custoHab ? { ...HABILIDADES[h.classe], custo: Math.round(HABILIDADES[h.classe].custo * (1 - s.efeito.custoHab)) } : HABILIDADES[h.classe],
         regen: (h.classe === 'clerigo' ? 0.03 : 0) + (s.efeito?.regen ?? 0) // passiva do clérigo + set
     }
 }
@@ -57,21 +58,36 @@ export function combatenteInimigo(i) {
 }
 
 function golpe(ator, alvo, mult, { ignorarDef = false, critico = false } = {}) {
-    const r = calcularGolpe(ator, alvo, { mult, K: DANO_K, variacao: [0.85, 1.15], defK: DEF_K, ignorarDef, critico })
-    if (r.esquivou) return r
+    const primeiro = !ator.golpesDados
+    ator.golpesDados = (ator.golpesDados ?? 0) + 1
+    const r = calcularGolpe(ator, alvo, { mult, K: DANO_K, variacao: [0.85, 1.15], defK: DEF_K, ignorarDef, critico, primeiro })
+    if (r.esquivou) {
+        // Teia Sombria: quem esquivou contra-ataca
+        if (alvo.efeito?.contra && alvo.hp > 0) {
+            const c = calcularGolpe(alvo, ator, { mult: alvo.efeito.contra, K: DANO_K, variacao: [0.85, 1.15], defK: DEF_K, semEsquiva: true })
+            ator.hp = Math.max(0, ator.hp - c.dano)
+            return { ...r, contra: c.dano, suspiroAtor: segundaChance(ator, ator.hpMax) }
+        }
+        return r
+    }
     let dano = r.dano
     if (alvo.defendendo) dano = Math.max(1, Math.round(dano * 0.5))
-    const e = efeitosDoGolpe(ator, r)
+    const e = efeitosDoGolpe(ator, r, Math.random, { K: DANO_K })
     dano += e.extra
     alvo.hp = Math.max(0, alvo.hp - dano)
+    const suspiro = segundaChance(alvo, alvo.hpMax)
     if (ator.roubo) ator.hp = Math.min(ator.hpMax, ator.hp + Math.round(dano * ator.roubo))
-    // Muralha de Pedra: devolve parte do dano recebido
+    if (e.cura) ator.hp = Math.min(ator.hpMax, ator.hp + Math.round(ator.hpMax * e.cura))
+    // Muralha de Pedra / Luz Caída: devolve parte do dano recebido
     if (alvo.efeito?.reflexo && alvo.hp > 0) ator.hp = Math.max(0, ator.hp - Math.round(dano * alvo.efeito.reflexo))
+    const suspiroAtor = segundaChance(ator, ator.hpMax)
     if (e.atordoou && alvo.hp > 0) alvo.atordoado = true
-    return { dano, ehCritico: r.ehCritico, esquivou: false, atordoou: e.atordoou && alvo.hp > 0 }
+    return { dano, ehCritico: r.ehCritico, esquivou: false, atordoou: e.atordoou && alvo.hp > 0, curou: e.cura ? Math.round(ator.hpMax * e.cura) : 0, suspiro, suspiroAtor }
 }
 
-const textoGolpe = (r) => (r.esquivou ? '💨 *esquivou!*' : `*${r.dano}*${r.ehCritico ? ' 💥 CRÍTICO' : ''}${r.atordoou ? ' 💫' : ''}`)
+const textoGolpe = (r) => (r.esquivou
+    ? `💨 *esquivou!*${r.contra ? ` e contra-ataca: *${r.contra}*` : ''}${r.suspiroAtor ? ' 🔥 _o pacto segura de pé!_' : ''}`
+    : `*${r.dano}*${r.ehCritico ? ' 💥 CRÍTICO' : ''}${r.atordoou ? ' 💫' : ''}${r.curou ? ` 🩸+${r.curou}` : ''}${r.suspiro || r.suspiroAtor ? ' 🔥 _o pacto segura de pé!_' : ''}`)
 
 // Valida uma ação de um humano antes de gastar o turno. Retorna mensagem de erro ou undefined.
 export function validarAcao(c, acao) {
