@@ -16,10 +16,10 @@
   "dependencies": {
     "@ffmpeg-installer/ffmpeg": "1.1.0",
     "@hapi/boom": "10.0.1",
-    "@whiskeysockets/baileys": "7.2.1",
+    "@whiskeysockets/baileys": "7.2.4",
     "pino": "10.4.0",
     "qrcode": "1.5.4",
     "qrcode-terminal": "0.12.0",
-    "sharp": "0.35.5"
+    "sharp": "0.35.6"
   }
 }
