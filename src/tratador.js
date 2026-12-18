@@ -33,11 +33,6 @@ const XP_A_CADA = 30_000
 export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(sock, alvo) } = {}) {
     // ids das mensagens que o próprio bot mandou: nunca viram comando (evita o bot responder a si mesmo em loop)
     const enviadasPeloBot = new Set()
-    // mensagens mandadas por fora do sendMessage (botões: interativo.js) também entram aqui
-    sock.lembrarEnviada = (id) => {
-        enviadasPeloBot.add(id)
-        if (enviadasPeloBot.size > 500) enviadasPeloBot.delete(enviadasPeloBot.values().next().value)
-    }
     if (typeof sock.sendMessage === 'function') {
         const enviarOriginal = sock.sendMessage.bind(sock)
         sock.sendMessage = async (...args) => {

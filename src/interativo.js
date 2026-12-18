@@ -1,6 +1,6 @@
-// Botões no WhatsApp (Baileys 7.2+). O que os testes no celular mostraram (dez/2026, conta comercial):
+// Botões no WhatsApp. O que os testes no celular mostraram (dez/2026, conta comercial):
 // - respostas rápidas e botões de link/copiar APARECEM, desde que a mensagem vá com o nó <biz> "native_flow"
-//   de nome "mixed" (v 9). Com o nó que o Baileys põe sozinho (nome "quick_reply"), as respostas rápidas somem;
+//   de nome "mixed". Desde o Baileys 7.2.4 o próprio sendMessage manda assim (antes o bot montava esse nó na mão);
 // - lista (botão single_select que abre a lista) APARECE sem embrulho e com o mesmo nó "mixed" (sozinha ou junto
 //   com respostas rápidas).
 //   Embrulhada em viewOnce, ou no formato antigo (listMessage), não aparece. Quem vê a resposta de outra pessoa
@@ -12,8 +12,7 @@
 //   o tratador lê esse id como se a pessoa tivesse digitado (ver textoDaResposta);
 // - se o WhatsApp recusar a mensagem, ou se os botões estiverem desligados no grupo (!botoes off), vai só o texto.
 import { randomBytes } from 'node:crypto'
-import { getInteractiveResponse, generateWAMessage } from '@whiskeysockets/baileys'
-import pino from 'pino'
+import { getInteractiveResponse } from '@whiskeysockets/baileys'
 import { lerConfigGrupo } from './banco.js'
 import { config } from './config.js'
 
@@ -23,8 +22,6 @@ const POR_PAGINA = 29 // numa lista longa: 29 linhas + "Mais"
 const MAX_LINKS = 3 // botões de link/copiar por mensagem
 const MAX_CARTOES = 10 // cartões num carrossel
 const PAGINAS_VALEM = 30 * 60_000
-const BIZ = { tag: 'biz', attrs: {}, content: [{ tag: 'interactive', attrs: { type: 'native_flow', v: '1' }, content: [{ tag: 'native_flow', attrs: { v: '9', name: 'mixed' } }] }] }
-const silencioso = pino({ level: 'silent' })
 
 const corta = (t, n) => {
     const s = String(t ?? '').replace(/\s+/g, ' ').trim()
@@ -192,18 +189,10 @@ export function textoDoCarrossel(texto, cartoes) {
 
 const textoPuro = (texto, mencoes) => ({ text: texto, ...(mencoes?.length ? { mentions: mencoes } : {}) })
 
-// Monta a mensagem como o sendMessage faria, mas manda com o nó <biz> "mixed" (o que faz os botões aparecerem)
-async function enviarComBiz(sock, jid, conteudo, opcoes) {
-    const msg = await generateWAMessage(jid, conteudo, { userJid: sock.user.id, upload: sock.waUploadToServer, logger: silencioso, quoted: opcoes?.quoted })
-    await sock.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: [BIZ] })
-    sock.lembrarEnviada?.(msg.key.id)
-    return msg
-}
-
 export async function enviarInterativo(sock, jid, conteudo, { texto, mencoes, opcoes } = {}) {
     if (!conteudo || !botoesLigados(jid)) return sock.sendMessage(jid, textoPuro(texto, mencoes), opcoes)
     try {
-        return await enviarComBiz(sock, jid, conteudo, opcoes)
+        return await sock.sendMessage(jid, conteudo, opcoes)
     } catch (erro) {
         console.warn('[botões] o WhatsApp recusou a mensagem com botões; mandando só o texto:', erro.message)
         return sock.sendMessage(jid, textoPuro(texto, mencoes), opcoes)
