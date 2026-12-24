@@ -1,10 +1,8 @@
 // Botões no WhatsApp. O que os testes no celular mostraram (dez/2026, conta comercial):
 // - respostas rápidas e botões de link/copiar APARECEM, desde que a mensagem vá com o nó <biz> "native_flow"
-//   de nome "mixed". Desde o Baileys 7.2.4 o próprio sendMessage manda assim (antes o bot montava esse nó na mão);
-// - lista (botão single_select que abre a lista) APARECE sem embrulho e com o mesmo nó "mixed" (sozinha ou junto
-//   com respostas rápidas).
-//   Embrulhada em viewOnce, ou no formato antigo (listMessage), não aparece. Quem vê a resposta de outra pessoa
-//   a uma lista recebe o aviso de "atualize o WhatsApp", mas o bot recebe a escolha normalmente;
+//   de nome "mixed" e v 9. O sendMessage do Baileys põe esse nó sozinho (na 7.2.4 faltava o v 9; voltou na 7.3.0);
+// - lista: o tipo clássico ({ list }) APARECE no Android e no iPhone (Baileys 7.3.0). O botão single_select, usado
+//   antes, fica escondido no iPhone. A lista clássica não aceita imagem: a imagem vai antes, numa mensagem separada;
 // - mensagem com botões NÃO pode ser editada (nenhum formato funcionou): só texto comum se edita.
 // Regras:
 // - o texto da mensagem sempre explica também o jeito digitado (o comando continua funcionando);
@@ -110,23 +108,24 @@ function linhasDaPagina(linhas, pagina, token) {
     return daqui
 }
 
-// linhas soltas ({ secao, id, titulo, descricao }) -> o botão single_select, com as seções na ordem em que aparecem
-function botaoDeLista(botao, linhas) {
+// linhas soltas ({ secao, id, titulo, descricao }) -> as seções da lista, na ordem em que aparecem
+function secoesDaLista(linhas) {
     const secoes = []
     for (const l of linhas) {
         const nome = resumir(l.secao ?? 'Opções', 24)
         if (secoes.at(-1)?.title !== nome) secoes.push({ title: nome, rows: [] })
         secoes.at(-1).rows.push({ id: l.id, title: resumir(l.titulo, 24), ...(l.descricao ? { description: resumir(l.descricao, 72) } : {}) })
     }
-    return { type: 'single_select', title: corta(botao ?? '📂 Ver opções', 20), sections: secoes }
+    return secoes
 }
 
-// imagem (opcional): buffer ou { url } que vai em cima da lista
+// imagem (opcional): buffer ou { url }; sai em `imagemAntes`, que o enviarInterativo manda antes da lista
 const listaInterativa = (texto, botao, linhas, { rodape, mencoes, imagem } = {}) => ({
-    interactive: {
-        ...(imagem ? { header: { image: imagem } } : {}),
-        body: texto, ...(rodape ? { footer: rodape } : {}), nativeFlow: { buttons: [botaoDeLista(botao, linhas)] }
+    list: {
+        body: texto, ...(rodape ? { footer: rodape } : {}),
+        buttonText: corta(botao ?? '📂 Ver opções', 20), sections: secoesDaLista(linhas)
     },
+    ...(imagem ? { imagemAntes: imagem } : {}),
     ...(mencoes?.length ? { mentions: mencoes } : {})
 })
 
@@ -191,8 +190,12 @@ const textoPuro = (texto, mencoes) => ({ text: texto, ...(mencoes?.length ? { me
 
 export async function enviarInterativo(sock, jid, conteudo, { texto, mencoes, opcoes } = {}) {
     if (!conteudo || !botoesLigados(jid)) return sock.sendMessage(jid, textoPuro(texto, mencoes), opcoes)
+    const { imagemAntes, ...mensagem } = conteudo
+    if (imagemAntes) {
+        try { await sock.sendMessage(jid, { image: imagemAntes }) } catch (erro) { console.warn('[botões] não consegui mandar a imagem da lista:', erro.message) }
+    }
     try {
-        return await sock.sendMessage(jid, conteudo, opcoes)
+        return await sock.sendMessage(jid, mensagem, opcoes)
     } catch (erro) {
         console.warn('[botões] o WhatsApp recusou a mensagem com botões; mandando só o texto:', erro.message)
         return sock.sendMessage(jid, textoPuro(texto, mencoes), opcoes)

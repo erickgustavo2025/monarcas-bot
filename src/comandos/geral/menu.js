@@ -32,7 +32,7 @@ const rodapePrincipal = (ctx, visiveis) => `${total(visiveis)} comandos · ${ctx
 const topoCategoria = ({ info }) => `${info.emoji} *${info.nome.toUpperCase()}*`
 const rodapeCategoria = (ctx, { cmds }) => `${cmds.length} ${cmds.length === 1 ? 'comando' : 'comandos'} · ${ctx.config.prefixo}menu volta`
 
-// Versões completas em texto: vão quando a lista não aparece (botões desligados, iPhone)
+// Versões completas em texto: vão quando a lista não aparece (botões desligados ou o WhatsApp recusou)
 function menuPrincipal(ctx, visiveis) {
     const { config, nome } = ctx
     const linhas = [
