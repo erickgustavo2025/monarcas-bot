@@ -9,7 +9,6 @@ export default {
     apelidos: ['somfig', 'figsom', 'figurinhacomsom'],
     descricao: 'Vídeo (até 2 min) vira figurinha COM SOM (toca o áudio do vídeo quando alguém toca nela). Manda o vídeo com a legenda !ss ou responde um vídeo com !ss. Dá pra escolher o começo: !ss 0:05',
     uso: 'ss [início, ex: 0:05]',
-    cooldown: 10,
 
     async executar(ctx) {
         const p = ctx.config.prefixo

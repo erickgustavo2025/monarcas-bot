@@ -27,7 +27,6 @@ const EFEITOS = {
 const comandos = Object.entries(EFEITOS).map(([nome, [emoji, apelidos, descricao, funcao]]) => ({
     nome, apelidos,
     descricao: `${emoji} ${descricao}. Manda a foto com a legenda !${nome} ou responde uma foto/figurinha`,
-    cooldown: 5,
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['imageMessage', 'stickerMessage'])
         if (!alvo) return ctx.responder(`${emoji} Manda uma foto com a legenda *${ctx.config.prefixo}${nome}* ou responde uma foto.`)

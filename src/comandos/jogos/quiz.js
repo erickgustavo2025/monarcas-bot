@@ -53,7 +53,6 @@ export default {
     nome: 'quiz',
     apelidos: ['pergunta', 'trivia'],
     descricao: `Pergunta de conhecimentos gerais. Responde com A, B, C ou D em até 30s: o primeiro a acertar ganha ${RECOMPENSA} moedas`,
-    cooldown: 10,
 
     async executar(ctx) {
         if (rodadas.has(ctx.jid)) return ctx.responder('❓ Já tem uma pergunta rolando! Responde com A, B, C ou D.')
@@ -72,7 +71,9 @@ export default {
         rodadas.set(ctx.jid, { correta: indice, resposta: certa, timer, tentou: new Set() })
         ocupar(ctx.jid, 'quiz')
 
-        await ctx.responder(`❓ *QUIZ!* (30s)\n\n${pergunta}\n\n${opcoes.map((o, i) => `*${LETRAS[i]})* ${o}`).join('\n')}\n\n_Manda só a letra. Cada um tem uma tentativa._`)
+        // botões A–D: tocar manda a letra, igual a digitar
+        await ctx.responderComBotoes(`❓ *QUIZ!* (30s)\n\n${pergunta}\n\n${opcoes.map((o, i) => `*${LETRAS[i]})* ${o}`).join('\n')}\n\n_Manda só a letra (ou toca no botão). Cada um tem uma tentativa._`,
+            opcoes.map((o, i) => ({ id: LETRAS[i], texto: `${LETRAS[i]}) ${o}` })))
     },
 
     async escutar(ctx) {
@@ -87,7 +88,7 @@ export default {
         rodadas.delete(ctx.jid); liberar(ctx.jid, 'quiz')
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         mudarMoedas(ctx.usuarioId, RECOMPENSA)
-        await ctx.responder(`✅ *${ctx.nome} acertou!* A resposta era *${LETRAS[r.correta]}) ${r.resposta}*\n+${formatarMoedas(RECOMPENSA)} · Saldo: ${formatarMoedas(u.moedas + RECOMPENSA)}`)
+        await ctx.responderComBotoes(`✅ *${ctx.nome} acertou!* A resposta era *${LETRAS[r.correta]}) ${r.resposta}*\n+${formatarMoedas(RECOMPENSA)} · Saldo: ${formatarMoedas(u.moedas + RECOMPENSA)}`, [{ id: `${ctx.config.prefixo}quiz`, texto: '❓ Outra pergunta' }])
         return true
     }
 }

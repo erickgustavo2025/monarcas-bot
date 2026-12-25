@@ -11,7 +11,6 @@ export default {
     apelidos: ['8ball', 'pergunta8', 'oraculo'],
     descricao: 'Faz uma pergunta de sim ou não pra bola 8 mágica',
     uso: 'bola8 sua pergunta?',
-    cooldown: 4,
 
     async executar(ctx) {
         const pergunta = ctx.args.join(' ')

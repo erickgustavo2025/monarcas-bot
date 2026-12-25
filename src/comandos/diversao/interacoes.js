@@ -25,7 +25,6 @@ const comandos = Object.entries(ACOES).map(([nome, [emoji, apelidos, textos]]) =
     descricao: `${emoji} ${nome[0].toUpperCase() + nome.slice(1)} em quem você marcar`,
     uso: `${nome} @pessoa`,
     soGrupo: true,
-    cooldown: 5,
     async executar(ctx) {
         const [alvo] = await ctx.alvos()
         if (!alvo) return ctx.responder(`${emoji} Marca alguém: *${ctx.config.prefixo}${nome} @pessoa*`)

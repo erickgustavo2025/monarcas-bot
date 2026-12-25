@@ -4,7 +4,6 @@ export default {
     nome: 'feriados',
     apelidos: ['feriado', 'proximoferiado'],
     descricao: 'Mostra os próximos feriados nacionais',
-    cooldown: 8,
     async executar(ctx) {
         const hoje = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Sao_Paulo' }))
         const ano = hoje.getFullYear()

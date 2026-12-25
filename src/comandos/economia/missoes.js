@@ -5,7 +5,6 @@ export default {
     nome: 'missoes',
     apelidos: ['missões', 'missao', 'diarias', 'tarefas'],
     descricao: '3 missões novas por dia, cada uma dá moedas. Completou as 3: ganha um Baú Raro',
-    cooldown: 3,
     async executar(ctx) {
         obterUsuario(ctx.usuarioId, ctx.nome)
         const lista = garantirMissoes(ctx.usuarioId)

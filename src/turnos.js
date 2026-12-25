@@ -3,6 +3,10 @@
 import { executarAcao, escolherAcaoIA, painel, validarAcao, AJUDA_ACOES } from './combate.js'
 import { tirarItem } from './banco.js'
 import { textoMencao } from './grupo.js'
+import { config } from './config.js'
+
+// Botões da vez (mesmos comandos do AJUDA_ACOES): o id é o comando, então vale pra quem tocar (o resto é recusado)
+const BOTOES_ACOES = [['atacar', '⚔️ Atacar'], ['defender', '🛡️ Defender'], ['hab', '✨ Habilidade'], ['pocao', '🧪 Poção'], ['auto', '🤖 Automático']]
 
 export const TEMPO_TURNO = { ms: 60_000 } // objeto pra os testes poderem encurtar
 const sessoes = new Map() // usuarioId -> sessão
@@ -44,7 +48,8 @@ async function avancar(s, linhas = []) {
     const ator = s.bat.lados[s.bat.vez]
     const texto = [s.titulo, '', ...(linhas.length ? [resumir(linhas), ''] : []), painel(s.bat), '',
         `👉 Vez de ${textoMencao(ator.jid)} (rodada ${s.bat.rodada})`, AJUDA_ACOES, `⏳ ${Math.round(TEMPO_TURNO.ms / 1000)}s pra jogar`].join('\n')
-    await s.enviar({ text: texto, mentions: [ator.jid] })
+    if (s.enviarComBotoes) await s.enviarComBotoes(texto, BOTOES_ACOES.map(([cmd, rotulo]) => ({ id: `${config.prefixo}${cmd}`, texto: rotulo })), { mencoes: [ator.jid] })
+    else await s.enviar({ text: texto, mentions: [ator.jid] })
     s.timer = setTimeout(() => expirou(s).catch((e) => console.error('Erro no turno:', e)), TEMPO_TURNO.ms)
     s.timer.unref?.()
 }

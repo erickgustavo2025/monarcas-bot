@@ -6,7 +6,6 @@ export default {
     apelidos: ['saque', 'retirar'],
     descricao: 'Tira moedas do banco para a carteira',
     uso: 'sacar valor|tudo',
-    cooldown: 3,
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const valor = lerQuantia(ctx.args[0], u.banco)

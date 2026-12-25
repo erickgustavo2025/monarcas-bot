@@ -5,7 +5,6 @@ export default {
     nome: 'tovoz',
     apelidos: ['toptt', 'paravoz'],
     descricao: 'Transforma um áudio/vídeo em áudio de voz (aquele de gravar, com ondinha). Responde com !tovoz',
-    cooldown: 8,
 
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['audioMessage', 'videoMessage'])

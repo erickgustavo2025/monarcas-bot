@@ -8,7 +8,6 @@ export default {
     descricao: 'Calcula a compatibilidade entre duas pessoas marcadas (o resultado é sempre o mesmo pro mesmo par)',
     uso: 'ship @pessoa1 @pessoa2',
     soGrupo: true,
-    cooldown: 5,
 
     async executar(ctx) {
         const alvos = await ctx.alvos()

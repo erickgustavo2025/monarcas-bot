@@ -5,7 +5,6 @@ export default {
     apelidos: ['consultaip', 'whois'],
     descricao: 'Mostra país, cidade e provedor de um endereço IP',
     uso: 'ip 8.8.8.8',
-    cooldown: 8,
     async executar(ctx) {
         const ip = ctx.args[0]
         if (!ip || !/^[0-9a-fA-F:.]{3,45}$/.test(ip)) return ctx.responder(`🌐 Use: *${ctx.config.prefixo}ip 8.8.8.8*`)

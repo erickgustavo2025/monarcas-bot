@@ -49,7 +49,6 @@ export default {
     apelidos: ['votacao', 'poll', 'votar'],
     descricao: 'Cria uma enquete do WhatsApp. Opções separadas por | (sem opções vira Sim/Não). Com um tempo (30m, 2h, 1d) o bot conta os votos e posta o resultado quando acabar. -multi deixa votar em várias',
     uso: 'enquete 1h Qual pizza? | Calabresa | Mussarela | Portuguesa',
-    cooldown: 10,
 
     async executar(ctx) {
         const p = ctx.config.prefixo
@@ -73,7 +72,6 @@ const resultado = {
     apelidos: ['votos', 'parcial', 'placar'],
     descricao: 'Mostra o placar da enquete (responda a enquete, ou vale a mais recente do chat)',
     uso: 'resultado',
-    cooldown: 5,
 
     async executar(ctx) {
         const e = acharEnquete(ctx)
@@ -87,7 +85,6 @@ const comandoEncerrar = {
     apelidos: ['fecharenquete', 'fimdaenquete'],
     descricao: 'Encerra a enquete agora e posta o resultado (quem criou ou admin). Responda a enquete pra escolher qual',
     uso: 'encerrar',
-    cooldown: 5,
 
     async executar(ctx) {
         const e = acharEnquete(ctx)

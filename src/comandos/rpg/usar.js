@@ -6,7 +6,6 @@ export default {
     apelidos: ['consumir'],
     descricao: 'Usa um item da mochila. Por enquanto: energético (+5 de energia). Poções se usam durante a luta (!pocao)',
     uso: 'usar energetico',
-    cooldown: 1,
     async executar(ctx) {
         const item = ctx.args[0]?.toLowerCase().replace('é', 'e')
         if (item === 'pocao' || item === 'poção') return ctx.responder('🧪 Poções são usadas durante as lutas por turnos: *!pocao*')

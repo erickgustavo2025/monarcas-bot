@@ -24,7 +24,6 @@ export default {
     apelidos: ['memegen', 'legenda'],
     descricao: 'Cria um meme: texto em cima e embaixo da foto. Manda a foto com a legenda !meme topo | baixo',
     uso: 'meme texto de cima | texto de baixo',
-    cooldown: 6,
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['imageMessage', 'stickerMessage'])
         const [topo, baixo] = ctx.texto.replace(/^\S+\s*/, '').split('|').map((t) => t.trim())

@@ -4,7 +4,6 @@ export default {
     descricao: 'Marca todo mundo do grupo, com uma mensagem opcional',
     uso: 'marcar [mensagem]',
     soAdmin: true,
-    cooldown: 60,
 
     async executar(ctx) {
         const meta = await ctx.grupo()

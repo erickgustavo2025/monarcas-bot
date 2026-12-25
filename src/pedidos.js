@@ -14,3 +14,6 @@ export function pegarPedido(paraId) {
 }
 export const removerPedido = (paraId) => pendentes.delete(paraId)
 export const temPedido = (paraId) => Boolean(pegarPedido(paraId))
+
+// Botões que vão junto do pedido: tocar é o mesmo que mandar !aceitar / !recusar (só vale pra quem recebeu o pedido)
+export const botoesDoPedido = (prefixo) => [{ id: `${prefixo}aceitar`, texto: '✅ Aceitar' }, { id: `${prefixo}recusar`, texto: '❌ Recusar' }]

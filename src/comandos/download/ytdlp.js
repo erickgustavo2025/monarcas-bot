@@ -20,7 +20,6 @@ export default {
     apelidos: ['atualizardownloader'],
     descricao: 'Mostra a versão do downloader (yt-dlp) ou atualiza ("ytdlp atualizar"). Só o dono. O YouTube muda toda hora: se os downloads pararem, atualize',
     uso: 'ytdlp [atualizar]',
-    cooldown: 5,
     async executar(ctx) {
         if (!ehDono(ctx)) return ctx.responder('🔒 Só o dono do bot usa isso.')
         const versao = async () => (await rodar(YTDLP, ['--version'], 15_000)).saida.split('\n')[0]

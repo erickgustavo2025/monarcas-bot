@@ -18,7 +18,7 @@ export async function baixarEEnviar(ctx, url, tipo, rotulo = 'download') {
         const legenda = `${tipo === 'audio' ? '🎵' : '🎬'} *${limparTitulo(info.titulo)}*\n⏱️ ${formatarDuracao(info.duracao)}${info.canal ? ` · ${limparTitulo(info.canal)}` : ''} · ${mb(midia.bytes)}`
         if (tipo === 'audio') {
             await ctx.responder({ audio: midia.buffer, mimetype: 'audio/mpeg', fileName: `${limparTitulo(info.titulo)}.mp3` })
-            await ctx.responder(legenda)
+            await ctx.responderComLinks(legenda, [{ texto: '🔗 Abrir original', url }]) // botão que abre o link (no iPhone pode vir desativado)
         } else {
             // sempre como vídeo normal (o baixarMidia já garante que cabe em 16 MB)
             await ctx.responder({ video: midia.buffer, mimetype: 'video/mp4', caption: legenda })

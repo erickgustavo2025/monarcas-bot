@@ -8,7 +8,6 @@ export default {
     nome: 'info',
     apelidos: ['status', 'sobre', 'botinfo'],
     descricao: 'Informações do bot: tempo ligado, comandos, usuários',
-    cooldown: 10,
 
     async executar(ctx) {
         const memoria = (process.memoryUsage().rss / 1048576).toFixed(0)

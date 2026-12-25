@@ -28,7 +28,7 @@ const FERRAMENTAS = [
 ]
 
 const comandosSimples = FERRAMENTAS.map(([nome, apelidos, emoji, descricao, uso, funcao]) => ({
-    nome, apelidos, descricao: `${emoji} ${descricao}. Também funciona respondendo uma mensagem`, uso, cooldown: 3,
+    nome, apelidos, descricao: `${emoji} ${descricao}. Também funciona respondendo uma mensagem`, uso,
     async executar(ctx) {
         const t = textoAlvo(ctx)
         if (!t) return ctx.responder(`${emoji} Use: *${ctx.config.prefixo}${uso}* (ou responda uma mensagem).`)
@@ -38,7 +38,7 @@ const comandosSimples = FERRAMENTAS.map(([nome, apelidos, emoji, descricao, uso,
 }))
 
 const base64 = {
-    nome: 'base64', apelidos: ['b64'], descricao: '🔐 Codifica ou decodifica Base64. Use "dec" pra decodificar', uso: 'base64 texto  |  base64 dec dGV4dG8=', cooldown: 3,
+    nome: 'base64', apelidos: ['b64'], descricao: '🔐 Codifica ou decodifica Base64. Use "dec" pra decodificar', uso: 'base64 texto  |  base64 dec dGV4dG8=',
     async executar(ctx) {
         const decodificar = ctx.args[0]?.toLowerCase() === 'dec'
         const t = textoAlvo(ctx, decodificar ? 1 : 0)
@@ -50,7 +50,7 @@ const base64 = {
 }
 
 const binario = {
-    nome: 'binario', apelidos: ['bin', 'binary'], descricao: '💾 Converte texto em binário. Use "dec" pra voltar', uso: 'binario texto  |  binario dec 01101111 01101001', cooldown: 3,
+    nome: 'binario', apelidos: ['bin', 'binary'], descricao: '💾 Converte texto em binário. Use "dec" pra voltar', uso: 'binario texto  |  binario dec 01101111 01101001',
     async executar(ctx) {
         const decodificar = ctx.args[0]?.toLowerCase() === 'dec'
         const t = textoAlvo(ctx, decodificar ? 1 : 0)
@@ -63,7 +63,7 @@ const binario = {
 }
 
 const morse = {
-    nome: 'morse', descricao: '📡 Texto para código Morse e de volta (detecta sozinho)', uso: 'morse sos', cooldown: 3,
+    nome: 'morse', descricao: '📡 Texto para código Morse e de volta (detecta sozinho)', uso: 'morse sos',
     async executar(ctx) {
         const t = textoAlvo(ctx)
         if (!t) return ctx.responder(`📡 Use: *${ctx.config.prefixo}morse sos*  ou  *${ctx.config.prefixo}morse ... --- ...*`)
@@ -75,7 +75,7 @@ const morse = {
 }
 
 const hash = {
-    nome: 'hash', apelidos: ['sha', 'md5'], descricao: '🧬 Calcula o hash de um texto (sha256, sha1 ou md5). Sem algoritmo, usa sha256', uso: 'hash sha256 texto', cooldown: 3,
+    nome: 'hash', apelidos: ['sha', 'md5'], descricao: '🧬 Calcula o hash de um texto (sha256, sha1 ou md5). Sem algoritmo, usa sha256', uso: 'hash sha256 texto',
     async executar(ctx) {
         const alg = ['sha256', 'sha1', 'md5'].includes(ctx.args[0]?.toLowerCase()) ? ctx.args[0].toLowerCase() : 'sha256'
         const t = textoAlvo(ctx, alg === ctx.args[0]?.toLowerCase() ? 1 : 0)
@@ -85,7 +85,7 @@ const hash = {
 }
 
 const numero = {
-    nome: 'numero', apelidos: ['rand', 'aleatorio', 'sorteionumero'], descricao: '🎲 Sorteia um número entre dois valores (padrão 1 a 100)', uso: 'numero 1 10', cooldown: 3,
+    nome: 'numero', apelidos: ['rand', 'aleatorio', 'sorteionumero'], descricao: '🎲 Sorteia um número entre dois valores (padrão 1 a 100)', uso: 'numero 1 10',
     async executar(ctx) {
         let [a, b] = ctx.args.map(Number)
         if (!ctx.args.length) { a = 1; b = 100 } else if (ctx.args.length === 1) { b = a; a = 1 }
@@ -96,7 +96,7 @@ const numero = {
 }
 
 const idade = {
-    nome: 'idade', apelidos: ['age', 'aniversario'], descricao: '🎂 Calcula a idade e quanto falta pro próximo aniversário (dia/mês/ano)', uso: 'idade 25/12/1990', cooldown: 4,
+    nome: 'idade', apelidos: ['age', 'aniversario'], descricao: '🎂 Calcula a idade e quanto falta pro próximo aniversário (dia/mês/ano)', uso: 'idade 25/12/1990',
     async executar(ctx) {
         const m = ctx.args[0]?.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/)
         if (!m) return ctx.responder(`🎂 Use: *${ctx.config.prefixo}idade 25/12/1990*`)

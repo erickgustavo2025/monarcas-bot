@@ -2,10 +2,9 @@ export default {
     nome: 'guia',
     apelidos: ['tutorial', 'comecar', 'começar', 'rpg'],
     descricao: 'Guia rápido de como jogar: economia, herói, história, PvP, clãs e apostas',
-    cooldown: 5,
     async executar(ctx) {
         const p = ctx.config.prefixo
-        await ctx.responder([
+        await ctx.responderComBotoes([
             '╭━━━〔 🗺️ *GUIA DO MONARCAS* 〕━━━⬣',
             '┃ *1. Dinheiro*',
             `┃ ${p}daily todo dia (dias seguidos rendem mais) · ${p}trabalhar · ${p}missoes`,
@@ -31,6 +30,12 @@ export default {
             '┃',
             `┃ 🏅 ${p}perfil · ${p}conquistas · ${p}menu pra ver tudo`,
             '╰━━━━━━━━━━━━━━━━⬣'
-        ].join('\n'))
+        ].join('\n'), [
+            { id: `${p}daily`, texto: '💰 Daily' },
+            { id: `${p}rpgcriar`, texto: '🐉 Criar herói' },
+            { id: `${p}historia`, texto: '📖 História' },
+            { id: `${p}missoes`, texto: '🎯 Missões' },
+            { id: `${p}menu`, texto: '📂 Menu' }
+        ])
     }
 }

@@ -9,7 +9,6 @@ export default {
     apelidos: ['abrirbau', 'baus', 'baú', 'chest'],
     descricao: 'Abre um baú da mochila (comum, raro, épico ou lendário). Sem dizer qual, abre o mais simples',
     uso: 'bau [raro]',
-    cooldown: 1,
     async executar(ctx) {
         const meus = Object.fromEntries(listarInventario(ctx.usuarioId).filter((i) => BAUS[i.item]).map((i) => [i.item, i.qtd]))
         const pedido = ctx.args[0]?.toLowerCase()

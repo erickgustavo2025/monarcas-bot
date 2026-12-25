@@ -45,7 +45,7 @@ const CANTADAS = [
 
 function tabela(nome, apelidos, emoji, titulo, lista) {
     return {
-        nome, apelidos, descricao: `${emoji} ${titulo} aleatório`, cooldown: 4,
+        nome, apelidos, descricao: `${emoji} ${titulo} aleatório`,
         async executar(ctx) { await ctx.responder(`${emoji} *${titulo}*\n\n${escolher(lista)}`) }
     }
 }

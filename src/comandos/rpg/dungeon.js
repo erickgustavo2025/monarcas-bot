@@ -5,10 +5,9 @@ export default {
     nome: 'dungeon',
     apelidos: ['masmorra', 'torre'],
     descricao: 'Masmorra: 4 monstros seguidos e um chefe no fim (sem descanso!). Recompensa em dobro. Gasta 3 de energia e exige HP acima de 60%',
-    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])
         const s = statsDe(h)
         if (h.nivel < 3) return ctx.responder('🏰 A masmorra exige herói de nível 3 ou mais. Treine com *!batalhar*.')
         if (h.hp < s.hpMax * 0.6) return ctx.responder(`🩹 Cure-se antes! Precisa de pelo menos 60% do HP (${h.hp}/${s.hpMax}).`)
@@ -27,6 +26,8 @@ export default {
         if (chegou > 0) { const g = recompensar(h, { xp, moedas: Math.round(moedas / 2), xpClan: 5 * chegou }); subiu = g.subiu; xp = g.xp; moedas = g.moedas; h.vitorias++ } else h.derrotas++
         if (!zerou) { h.hp = Math.max(1, h.hp); h.derrotas += chegou > 0 ? 1 : 0 }
         guardar(h)
-        await ctx.responder(`🏰 *MASMORRA*\n\n${linhas.join('\n')}\n\n${zerou ? '👑 *Você zerou a masmorra!*' : `😵 Você caiu no monstro ${chegou + 1}.`}\n+${xp} XP · +${formatarMoedas(moedas)}${subiu ? `\n🆙 Nível ${h.nivel}!` : ''}\n❤️ HP: ${Math.max(1, h.hp)}/${statsDe(h).hpMax}`)
+        const p = ctx.config.prefixo
+        await ctx.responderComBotoes(`🏰 *MASMORRA*\n\n${linhas.join('\n')}\n\n${zerou ? '👑 *Você zerou a masmorra!*' : `😵 Você caiu no monstro ${chegou + 1}.`}\n+${xp} XP · +${formatarMoedas(moedas)}${subiu ? `\n🆙 Nível ${h.nivel}!` : ''}\n❤️ HP: ${Math.max(1, h.hp)}/${statsDe(h).hpMax}`,
+            [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}energia`, texto: '⚡ Energia' }, { id: `${p}rpgperfil`, texto: '🧙 Meu herói' }])
     }
 }

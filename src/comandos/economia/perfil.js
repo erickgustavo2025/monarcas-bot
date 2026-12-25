@@ -13,7 +13,6 @@ export default {
     apelidos: ['profile', 'xp', 'eu', 'p'],
     descricao: 'Seu perfil completo: nível, moedas, herói, PvP, clã, casamento e conquistas. Marque alguém pra ver o perfil dele',
     uso: 'perfil [@pessoa]',
-    cooldown: 4,
     async executar(ctx) {
         const [alvo] = ctx.ehGrupo ? await ctx.alvos() : []
         const id = alvo?.usuarioId ?? ctx.usuarioId

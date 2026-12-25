@@ -6,7 +6,6 @@ export default {
     apelidos: ['foguete', 'aviaozinho'],
     descricao: 'Escolhe um multiplicador-alvo e aposta: se o foguete passar dele, você ganha (alvo maior = mais arriscado)',
     uso: 'crash valor [alvo]  ex: crash 100 2.5',
-    cooldown: 6,
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const aposta = lerQuantia(ctx.args[0], u.moedas)

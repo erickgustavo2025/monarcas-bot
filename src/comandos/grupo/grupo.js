@@ -6,7 +6,6 @@ export default {
     apelidos: ['infogrupo', 'groupinfo'],
     descricao: 'Mostra informações e configurações do grupo',
     soGrupo: true,
-    cooldown: 10,
 
     async executar(ctx) {
         const meta = await ctx.grupo()

@@ -48,7 +48,6 @@ export default {
     descricao: `Jogo da forca em grupo: todo mundo manda letras soltas. Quem completa ganha ${RECOMPENSA} moedas`,
     uso: 'forca [letra|parar]',
     soGrupo: true,
-    cooldown: 3,
 
     async executar(ctx) {
         const arg = ctx.args[0]?.toLowerCase()

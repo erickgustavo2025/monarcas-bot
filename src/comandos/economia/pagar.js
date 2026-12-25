@@ -7,7 +7,6 @@ export default {
     descricao: 'Manda moedas pra outra pessoa do grupo',
     uso: 'pagar @pessoa valor',
     soGrupo: true,
-    cooldown: 5,
 
     async executar(ctx) {
         const [alvo] = await ctx.alvos()

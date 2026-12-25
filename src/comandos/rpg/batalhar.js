@@ -15,10 +15,9 @@ export default {
     nome: 'batalhar',
     apelidos: ['lutar', 'cacar', 'hunt'],
     descricao: 'Luta rápida (automática) contra um monstro do seu nível. Gasta 1 de energia; ganha XP e moedas; se perder, desmaia',
-    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])
         const s = statsDe(h)
         if (h.hp < s.hpMax * 0.25) return ctx.responder(`🩹 Você está muito ferido (${h.hp}/${s.hpMax} HP). Use *${ctx.config.prefixo}curar* ou espere regenerar.`)
 
@@ -36,7 +35,10 @@ export default {
             mudarMoedas(ctx.usuarioId, -moedas)
         }
         guardar(h)
-        await ctx.responder(relatorio(ctx, h, monstro, r, subiu, moedas, xp))
+        const p = ctx.config.prefixo
+        await ctx.responderComBotoes(relatorio(ctx, h, monstro, r, subiu, moedas, xp), r.venceu
+            ? [{ id: `${p}batalhar`, texto: '⚔️ Batalhar de novo' }, { id: `${p}rpgperfil`, texto: '🧙 Meu herói' }]
+            : [{ id: `${p}curar`, texto: '🩹 Curar' }, { id: `${p}energia`, texto: '⚡ Energia' }])
         if (r.venceu) await ctx.progredir('batalha')
     }
 }

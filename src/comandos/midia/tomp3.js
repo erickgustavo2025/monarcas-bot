@@ -5,7 +5,6 @@ export default {
     nome: 'tomp3',
     apelidos: ['mp3', 'extrairaudio'],
     descricao: 'Transforma um vídeo ou áudio em MP3. Responde o vídeo/áudio com !tomp3',
-    cooldown: 8,
 
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['videoMessage', 'audioMessage'])

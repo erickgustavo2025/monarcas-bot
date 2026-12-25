@@ -19,7 +19,6 @@ export default {
     apelidos: ['audio', 'fx'],
     descricao: `Aplica um efeito num áudio: ${Object.keys(EFEITOS).join(', ')}. Responde o áudio com !efeito nome`,
     uso: 'efeito nome',
-    cooldown: 8,
 
     async executar(ctx) {
         const nome = ctx.args[0]?.toLowerCase()

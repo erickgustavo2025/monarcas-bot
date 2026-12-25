@@ -33,7 +33,6 @@ export default {
     descricao: 'Rinha de emoji (estilo Loritta): abre uma rodada valendo X; quem quiser entra com !entrar pagando o mesmo valor. Em 60s um vencedor leva o pote (taxa de 5%)',
     uso: 'rinha valor  |  rinha começar',
     soGrupo: true,
-    cooldown: 5,
     async executar(ctx) {
         const atual = rinhas.get(ctx.jid)
         const arg = ctx.args[0]?.toLowerCase()
@@ -65,7 +64,6 @@ export const extras = [{
     apelidos: ['participar', 'join'],
     descricao: 'Entra na rinha aberta no grupo (paga o mesmo valor de quem abriu)',
     soGrupo: true,
-    cooldown: 2,
     async executar(ctx) {
         const r = rinhas.get(ctx.jid)
         if (!r) return ctx.responder(`🐓 Não tem rinha aberta. Abra uma: *${ctx.config.prefixo}rinha 200*`)

@@ -83,7 +83,6 @@ export default {
     descricao: 'Cria um evento de verdade do WhatsApp no grupo (o pessoal confirma presença). Dia: 25/12, hoje, amanhã ou um tempo (2h). Hora: 20:00 ou 20h30. Local e descrição são opcionais, separados por |',
     uso: 'evento 25/12 20:00 Ceia de Natal | Casa da vó | Cada um leva um prato',
     soGrupo: true,
-    cooldown: 10,
 
     async executar(ctx) {
         const p = ctx.config.prefixo

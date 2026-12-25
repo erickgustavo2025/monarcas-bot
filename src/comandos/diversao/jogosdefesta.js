@@ -38,12 +38,12 @@ const TRAVA = [
 const ultimaCharada = new Map() // chat -> resposta
 
 const lista = (nome, apelidos, emoji, titulo, itens) => ({
-    nome, apelidos, descricao: `${emoji} ${titulo} aleatório(a)`, cooldown: 4,
+    nome, apelidos, descricao: `${emoji} ${titulo} aleatório(a)`,
     async executar(ctx) { await ctx.responder(`${emoji} *${titulo.toUpperCase()}*\n\n${escolher(itens)}`) }
 })
 
 const charada = {
-    nome: 'charada', apelidos: ['adivinha'], descricao: '🧩 Manda uma charada. Use !resposta pra ver a resposta', cooldown: 5,
+    nome: 'charada', apelidos: ['adivinha'], descricao: '🧩 Manda uma charada. Use !resposta pra ver a resposta',
     async executar(ctx) {
         const [pergunta, resposta] = escolher(CHARADAS)
         ultimaCharada.set(ctx.jid, resposta)
@@ -51,7 +51,7 @@ const charada = {
     }
 }
 const resposta = {
-    nome: 'resposta', apelidos: ['gabarito'], descricao: '🧩 Mostra a resposta da última charada', cooldown: 3,
+    nome: 'resposta', apelidos: ['gabarito'], descricao: '🧩 Mostra a resposta da última charada',
     async executar(ctx) {
         const r = ultimaCharada.get(ctx.jid)
         await ctx.responder(r ? `🧩 *Resposta:* ${r}` : `🧩 Peça uma charada antes: *${ctx.config.prefixo}charada*`)
