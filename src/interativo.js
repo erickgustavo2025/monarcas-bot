@@ -74,13 +74,13 @@ export function conteudoComLinks(texto, links, { rodape, mencoes } = {}) {
 
 // ---- listas viram botões em páginas ----
 
-// páginas guardadas pro botão "Mais": token -> { opcoes, titulo, criada }
+// páginas guardadas pro botão "Mais": token -> { opcoes, titulo, jid, criada }
 const paginas = new Map()
 
-function guardarPaginas(opcoes, titulo) {
-    if (paginas.size > 300) paginas.delete(paginas.keys().next().value)
-    const token = randomBytes(3).toString('hex')
-    paginas.set(token, { opcoes, titulo, criada: Date.now() })
+function guardarPaginas(opcoes, titulo, jid) {
+    if (paginas.size >= 300) paginas.delete(paginas.keys().next().value)
+    const token = randomBytes(12).toString('hex')
+    paginas.set(token, { opcoes, titulo, jid, criada: Date.now() })
     return token
 }
 
@@ -93,18 +93,19 @@ function botoesDaPagina(opcoes, pagina, token) {
 }
 
 // secoes: [{ titulo, linhas: [{ id, titulo, descricao? }] }] -> botões (com páginas se passar de 10)
-export function conteudoComLista(texto, { titulo, secoes, rodape, mencoes } = {}) {
+export function conteudoComLista(texto, { titulo, secoes, rodape, mencoes } = {}, jid) {
     const opcoes = secoes.flatMap((s) => s.linhas).map((l) => ({ id: l.id, texto: l.titulo }))
     if (!opcoes.length) return null
     if (opcoes.length <= MAX_BOTOES) return conteudoComBotoes(texto, opcoes, { rodape, mencoes })
-    const token = guardarPaginas(opcoes, titulo ?? corta(texto.split('\n').find((l) => l.trim()) ?? 'Opções', 60))
+    const token = guardarPaginas(opcoes, titulo ?? corta(texto.split('\n').find((l) => l.trim()) ?? 'Opções', 60), jid)
     return conteudoComBotoes(texto, botoesDaPagina(opcoes, 0, token), { rodape, mencoes })
 }
 
 // Usado pelo !mais: a página pedida de uma lista longa (ou null se ela expirou)
-export function conteudoDaPagina(token, numero) {
+export function conteudoDaPagina(token, numero, jid) {
     const p = paginas.get(token)
     if (!p || Date.now() - p.criada > PAGINAS_VALEM) { paginas.delete(token); return null }
+    if (!jid || p.jid !== jid) return null
     const total = Math.ceil(p.opcoes.length / POR_PAGINA)
     const pagina = Math.min(Math.max(1, Number(numero) || 2), total) - 1
     const texto = `${p.titulo}\n_Página ${pagina + 1} de ${total}_`
@@ -140,12 +141,12 @@ export function criarEnvios(sock, jid, m) {
     return {
         responderComBotoes: (texto, botoes, extra) => envia(conteudoComBotoes(texto, botoes, extra), texto, extra, true),
         enviarComBotoes: (texto, botoes, extra) => envia(conteudoComBotoes(texto, botoes, extra), texto, extra, false),
-        responderComLista: (texto, lista) => envia(conteudoComLista(texto, lista), texto, lista, true),
-        enviarComLista: (texto, lista) => envia(conteudoComLista(texto, lista), texto, lista, false),
+        responderComLista: (texto, lista) => envia(conteudoComLista(texto, lista, jid), texto, lista, true),
+        enviarComLista: (texto, lista) => envia(conteudoComLista(texto, lista, jid), texto, lista, false),
         responderComLinks: (texto, links, extra) => envia(conteudoComLinks(texto, links, extra), texto, extra, true),
         // página seguinte de uma lista longa (comando !mais)
         responderPagina: async (token, numero) => {
-            const p = conteudoDaPagina(token, numero)
+            const p = conteudoDaPagina(token, numero, jid)
             if (!p) return sock.sendMessage(jid, { text: '⌛ Essa lista expirou. Peça de novo.' }, { quoted: m })
             return enviarInterativo(sock, jid, p.conteudo, { texto: p.texto, opcoes: { quoted: m } })
         }
