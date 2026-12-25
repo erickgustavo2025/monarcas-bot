@@ -8,7 +8,6 @@ export default {
     nome: 'scircle',
     apelidos: ['redonda', 'circulo', 'sredonda'],
     descricao: 'Transforma uma foto em figurinha REDONDA. Manda com a legenda !scircle ou responde uma foto',
-    cooldown: 5,
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['imageMessage'])
         if (!alvo) return ctx.responder(`⭕ Manda uma foto com a legenda *${ctx.config.prefixo}scircle* ou responde uma foto.`)

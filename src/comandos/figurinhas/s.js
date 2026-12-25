@@ -13,7 +13,6 @@ export default {
     apelidos: ['sticker', 'figurinha', 'fig'],
     descricao: 'Foto, vídeo ou GIF vira figurinha ACHATADA (esticada pra preencher o quadrado). Manda com a legenda !s ou responde a mídia com !s',
     uso: 's [cortar|inteira]',
-    cooldown: 5,
 
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['imageMessage', 'videoMessage'])

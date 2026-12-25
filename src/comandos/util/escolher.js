@@ -5,7 +5,6 @@ export default {
     apelidos: ['decida', 'ou', 'sorte'],
     descricao: 'Escolhe uma opção pra você (separe por vírgula ou "ou")',
     uso: 'escolher pizza, hambúrguer, sushi',
-    cooldown: 3,
 
     async executar(ctx) {
         const opcoes = ctx.args.join(' ').split(/,|;|\bou\b/i).map((o) => o.trim()).filter(Boolean)

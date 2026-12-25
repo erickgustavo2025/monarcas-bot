@@ -2,7 +2,6 @@ export default {
     nome: 'hora',
     apelidos: ['data', 'horas', 'agora'],
     descricao: 'Data e hora atuais (horário de Brasília)',
-    cooldown: 3,
 
     async executar(ctx) {
         const agora = new Date()

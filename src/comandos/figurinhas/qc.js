@@ -37,7 +37,6 @@ export default {
     apelidos: ['quote', 'balao', 'citacao'],
     descricao: 'Cria uma figurinha de balão de conversa (foto, nome e texto). Use com um texto ou respondendo uma mensagem de alguém',
     uso: 'qc texto  |  (respondendo) qc',
-    cooldown: 8,
     async executar(ctx) {
         let texto = ctx.texto.replace(/^\S+\s*/, '').trim()
         const citada = contextInfoDe(ctx.m.message)?.quotedMessage

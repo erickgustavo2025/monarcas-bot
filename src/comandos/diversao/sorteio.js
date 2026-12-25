@@ -6,7 +6,6 @@ export default {
     descricao: 'Sorteia alguém do grupo',
     uso: 'sorteio [motivo]',
     soGrupo: true,
-    cooldown: 5,
 
     async executar(ctx) {
         const ganhador = escolher(await ctx.membros()).id

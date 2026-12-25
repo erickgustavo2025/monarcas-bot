@@ -5,7 +5,6 @@ export default {
     nome: 'rankingrpg',
     apelidos: ['toprpg', 'rankrpg'],
     descricao: 'Os 10 heróis de maior nível',
-    cooldown: 1,
     async executar(ctx) {
         const lista = topHerois(10)
         if (!lista.length) return ctx.responder(`🐉 Nenhum herói ainda. Seja o primeiro: *${ctx.config.prefixo}rpgcriar*.`)

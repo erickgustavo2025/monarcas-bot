@@ -1,7 +1,6 @@
 export default {
     nome: 'ping',
     descricao: 'Testa se o bot está vivo e mostra a velocidade',
-    cooldown: 3,
 
     async executar(ctx) {
         // timestamp da mensagem vem em segundos

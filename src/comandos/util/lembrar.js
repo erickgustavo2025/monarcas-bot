@@ -17,7 +17,6 @@ const comandoLembrar = {
     apelidos: ['lembrete', 'remind', 'avisame'],
     descricao: 'Te avisa daqui um tempo (s, m, h, d; ex: 30m, 2h, 1h30m). O aviso chega mesmo se o bot reiniciar',
     uso: 'lembrar 30m tomar água',
-    cooldown: 5,
 
     async executar(ctx) {
         const ms = lerDuracao(ctx.args[0])
@@ -37,7 +36,6 @@ const comandoLista = {
     nome: 'lembretes',
     apelidos: ['meuslembretes'],
     descricao: 'Lista seus lembretes ativos (use "lembretes limpar" pra apagar todos)',
-    cooldown: 5,
 
     async executar(ctx) {
         if (ctx.args[0]?.toLowerCase() === 'limpar') {

@@ -5,7 +5,6 @@ export default {
     nome: 'comprimir',
     apelidos: ['compress', 'diminuir'],
     descricao: 'Diminui o tamanho de um vídeo (480p). Responde o vídeo com !comprimir',
-    cooldown: 15,
 
     async executar(ctx) {
         const alvo = ctx.localizarMidia(['videoMessage'])

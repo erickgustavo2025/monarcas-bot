@@ -5,7 +5,6 @@ export default {
     uso: 'desc nova descrição',
     soAdmin: true,
     botAdmin: true,
-    cooldown: 10,
 
     async executar(ctx) {
         const nova = ctx.args.join(' ').trim()

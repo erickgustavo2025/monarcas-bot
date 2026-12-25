@@ -36,12 +36,15 @@ export default {
     apelidos: ['história', 'campanha', 'story'],
     descricao: 'Modo história: 5 capítulos com chefes, recompensas e Novo Jogo+. Luta por turnos ("jogar") ou automática ("auto"). Cada fase gasta 1 de energia',
     uso: 'historia [jogar|auto]',
-    cooldown: 1,
     async executar(ctx) {
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`)
+        if (!h) return ctx.responderComBotoes(`🐉 Crie seu herói primeiro: *${ctx.config.prefixo}rpgcriar*.`, [{ id: `${ctx.config.prefixo}rpgcriar`, texto: '🐉 Criar herói' }])
         const modo = ctx.args[0]?.toLowerCase()
-        if (modo !== 'jogar' && modo !== 'auto') { guardar(h); return ctx.responder(status(ctx, h)) }
+        if (modo !== 'jogar' && modo !== 'auto') {
+            guardar(h)
+            const p = ctx.config.prefixo
+            return ctx.responderComBotoes(status(ctx, h), [{ id: `${p}historia jogar`, texto: '🎮 Jogar' }, { id: `${p}historia auto`, texto: '🤖 Automático' }, { id: `${p}rpgperfil`, texto: '🧙 Meu herói' }])
+        }
 
         if (sessaoDe(ctx.usuarioId)) return ctx.responder('⚔️ Você já está numa luta! Termine ela primeiro.')
         const s = statsDe(h)
@@ -64,7 +67,7 @@ export default {
         ].join('\n')
 
         await iniciarLuta({
-            bat, jid: ctx.jid, enviar: ctx.enviar, introducao,
+            bat, jid: ctx.jid, enviar: ctx.enviar, enviarComBotoes: ctx.enviarComBotoes, introducao,
             titulo: `📖 *Cap. ${capitulo}* — fase ${fase}/5${dados.chefe ? ' 👑 CHEFE' : ''}: ${dados.emoji} ${dados.nome}`,
             async aoTerminar(sessao) {
                 const heroi = carregarHeroi(ctx.usuarioId)

@@ -1,6 +1,6 @@
 import { obterUsuario, garantirUsuario, buscarUsuario, transferir, mudarMoedas } from '../../banco.js'
 import { formatarMoedas, lerQuantia } from '../../util.js'
-import { criarPedido, temPedido } from '../../pedidos.js'
+import { criarPedido, temPedido, botoesDoPedido } from '../../pedidos.js'
 
 export default {
     nome: 'duelo',
@@ -8,7 +8,6 @@ export default {
     descricao: 'Aposta moedas contra alguém no cara ou coroa (estilo Loritta). A pessoa aceita com !aceitar e o vencedor leva tudo, menos 5% de taxa',
     uso: 'duelo @pessoa valor',
     soGrupo: true,
-    cooldown: 15,
     async executar(ctx) {
         const [alvo] = await ctx.alvos()
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
@@ -37,6 +36,6 @@ export default {
                 await c.responder({ text: `🐔 ${c.textoMencao(alvo.jid)} amarelou do duelo de ${c.textoMencao(eu)}.`, mentions: [eu, alvo.jid] })
             }
         })
-        await ctx.responder({ text: `🪙 ${ctx.textoMencao(eu)} desafiou ${ctx.textoMencao(alvo.jid)} num *cara ou coroa* valendo ${formatarMoedas(valor)}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, mentions: [eu, alvo.jid] })
+        await ctx.responderComBotoes(`🪙 ${ctx.textoMencao(eu)} desafiou ${ctx.textoMencao(alvo.jid)} num *cara ou coroa* valendo ${formatarMoedas(valor)}!\n\n${ctx.textoMencao(alvo.jid)}: *${ctx.config.prefixo}aceitar* ou *${ctx.config.prefixo}recusar* (2 min).`, botoesDoPedido(ctx.config.prefixo), { mencoes: [eu, alvo.jid] })
     }
 }

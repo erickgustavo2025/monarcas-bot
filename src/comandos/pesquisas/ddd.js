@@ -5,7 +5,6 @@ export default {
     apelidos: ['consultaddd'],
     descricao: 'Mostra o estado e algumas cidades de um DDD',
     uso: 'ddd 11',
-    cooldown: 5,
     async executar(ctx) {
         const ddd = (ctx.args[0] ?? '').replace(/\D/g, '')
         if (ddd.length !== 2) return ctx.responder(`☎️ Use: *${ctx.config.prefixo}ddd 11*`)

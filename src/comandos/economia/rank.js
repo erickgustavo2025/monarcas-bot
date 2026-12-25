@@ -7,7 +7,6 @@ export default {
     nome: 'rank',
     apelidos: ['top', 'ranking'],
     descricao: 'Os 10 mais ricos do bot',
-    cooldown: 5,
 
     async executar(ctx) {
         const lista = topo(10)

@@ -6,7 +6,6 @@ export default {
     apelidos: ['kaggle', 'gpuligar'],
     descricao: 'Liga ou desliga a GPU do Kaggle (Juggernaut XL carregado). Só o dono do bot. Desliga sozinha por inatividade e quando o bot encerra',
     uso: 'gpu ligar|desligar|status',
-    cooldown: 3,
     async executar(ctx) {
         if (!ehDono(ctx)) return ctx.responder(`🔒 Só o dono do bot usa isso. (Quem manda no bot: *${ctx.config.prefixo}dono CODIGO*, com o código do terminal.)`)
         const p = ctx.config.prefixo

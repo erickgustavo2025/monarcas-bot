@@ -5,7 +5,6 @@ export default {
     apelidos: ['wikipedia', 'quemfoi', 'oqueé'],
     descricao: 'Resumo de um assunto na Wikipédia em português',
     uso: 'wiki santos dumont',
-    cooldown: 8,
     async executar(ctx) {
         const assunto = ctx.args.join(' ').trim()
         if (!assunto) return ctx.responder(`📚 Use: *${ctx.config.prefixo}wiki Santos Dumont*`)

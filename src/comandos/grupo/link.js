@@ -4,7 +4,6 @@ export default {
     descricao: 'Mostra o link de convite do grupo',
     soAdmin: true,
     botAdmin: true,
-    cooldown: 10,
 
     async executar(ctx) {
         const codigo = await ctx.sock.groupInviteCode(ctx.jid)

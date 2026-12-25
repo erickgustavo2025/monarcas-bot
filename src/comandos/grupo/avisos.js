@@ -6,7 +6,6 @@ export default {
     descricao: 'Mostra quantos avisos alguém tem (sem marcar, mostra os seus)',
     uso: 'avisos [@pessoa]',
     soGrupo: true,
-    cooldown: 3,
 
     async executar(ctx) {
         const [alvo] = await ctx.alvos()

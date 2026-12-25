@@ -6,7 +6,6 @@ export default {
     descricao: 'Escolhe quem do grupo mais combina com a frase (zoeira)',
     uso: 'quem é o mais atrasado?',
     soGrupo: true,
-    cooldown: 5,
 
     async executar(ctx) {
         const frase = ctx.args.join(' ').replace(/\?+$/, '')

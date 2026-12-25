@@ -5,7 +5,6 @@ export default {
     nome: 'conquistas',
     apelidos: ['achievements', 'trofeus', 'medalhas'],
     descricao: 'Suas conquistas e as que faltam (cada uma dá moedas)',
-    cooldown: 5,
     async executar(ctx) {
         const tenho = new Set(conquistasDe(ctx.usuarioId).map((c) => c.id))
         const linhas = CONQUISTAS.map(([id, emoji, nome, como, recompensa]) =>

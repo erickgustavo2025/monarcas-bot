@@ -7,6 +7,13 @@ const NUMS = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', 
 const TEMPO_MAX = 10 * 60 * 1000
 
 const desenhar = (tab) => [0, 3, 6].map((i) => tab.slice(i, i + 3).map((c, k) => c ?? NUMS[i + k]).join(' ')).join('\n')
+const POSICOES = ['em cima, à esquerda', 'em cima, no meio', 'em cima, à direita', 'no meio, à esquerda', 'bem no meio', 'no meio, à direita', 'embaixo, à esquerda', 'embaixo, no meio', 'embaixo, à direita']
+// lista com as casas livres: tocar numa linha manda o número, igual a digitar
+const casasLivres = (tab, mencoes) => ({
+    botao: 'Escolher casa',
+    secoes: [{ titulo: 'Casas livres', linhas: tab.map((c, i) => (c ? null : { id: String(i + 1), titulo: `${NUMS[i]} Casa ${i + 1}`, descricao: POSICOES[i] })).filter(Boolean) }],
+    mencoes
+})
 const vencedor = (tab) => LINHAS.find(([a, b, c]) => tab[a] && tab[a] === tab[b] && tab[a] === tab[c])
 
 export default {
@@ -15,7 +22,6 @@ export default {
     descricao: 'Jogo da velha com outra pessoa. Marca o adversário; ele aceita jogando. Use "velha parar" pra cancelar',
     uso: 'velha @pessoa',
     soGrupo: true,
-    cooldown: 5,
 
     async executar(ctx) {
         const atual = partidas.get(ctx.jid)
@@ -38,7 +44,7 @@ export default {
         }
         partidas.set(ctx.jid, partida)
         const j = partida.jogadores[partida.vez]
-        await ctx.responder({ text: `🎮 *JOGO DA VELHA*\n${ctx.textoMencao(partida.jogadores[0].jid)} ❌  x  ⭕ ${ctx.textoMencao(alvo.jid)}\n\n${desenhar(partida.tab)}\n\nComeça ${ctx.textoMencao(j.jid)} ${j.marca}. Manda o número da casa (1-9).`, mentions: partida.jogadores.map((x) => x.jid) })
+        await ctx.responderComLista(`🎮 *JOGO DA VELHA*\n${ctx.textoMencao(partida.jogadores[0].jid)} ❌  x  ⭕ ${ctx.textoMencao(alvo.jid)}\n\n${desenhar(partida.tab)}\n\nComeça ${ctx.textoMencao(j.jid)} ${j.marca}. Manda o número da casa (1-9).`, casasLivres(partida.tab, partida.jogadores.map((x) => x.jid)))
     },
 
     // lê mensagens "1" a "9" de quem está jogando
@@ -64,7 +70,7 @@ export default {
         } else {
             partida.vez = 1 - partida.vez
             const prox = partida.jogadores[partida.vez]
-            await ctx.responder({ text: `${desenhar(partida.tab)}\n\nVez de ${ctx.textoMencao(prox.jid)} ${prox.marca}`, mentions: menc })
+            await ctx.responderComLista(`${desenhar(partida.tab)}\n\nVez de ${ctx.textoMencao(prox.jid)} ${prox.marca} (número da casa, 1-9)`, casasLivres(partida.tab, menc))
         }
         return true
     }

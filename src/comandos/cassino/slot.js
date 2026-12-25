@@ -9,7 +9,6 @@ export default {
     apelidos: ['cacaniquel', 'maquininha'],
     descricao: 'Caça-níquel: 2 iguais devolve 2x, 3 iguais paga 5x (💎 10x, 7️⃣ 20x)',
     uso: 'slot valor|tudo',
-    cooldown: 5,
 
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)

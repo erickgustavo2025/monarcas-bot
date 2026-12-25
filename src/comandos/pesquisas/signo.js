@@ -15,7 +15,6 @@ export default {
     apelidos: ['zodiaco'],
     descricao: 'Descobre o signo a partir da data de nascimento (dia/mês)',
     uso: 'signo 25/12',
-    cooldown: 4,
     async executar(ctx) {
         const m = ctx.args[0]?.match(/^(\d{1,2})[\/.-](\d{1,2})/)
         const dia = Number(m?.[1]); const mes = Number(m?.[2])

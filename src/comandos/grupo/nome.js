@@ -5,7 +5,6 @@ export default {
     uso: 'nome novo nome',
     soAdmin: true,
     botAdmin: true,
-    cooldown: 10,
 
     async executar(ctx) {
         const novo = ctx.args.join(' ').trim()

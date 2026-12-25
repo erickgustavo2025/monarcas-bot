@@ -29,7 +29,6 @@ export const medidores = MEDIDORES.map(([nome, emoji, titulo, adjetivo]) => ({
     nome,
     descricao: `${emoji} Mede o quanto você (ou quem marcar) é ${adjetivo}. Muda a cada dia`,
     uso: `${nome} [@pessoa]`,
-    cooldown: 4,
     async executar(ctx) {
         const [alvo] = ctx.ehGrupo ? await ctx.alvos() : []
         const id = alvo?.usuarioId ?? ctx.usuarioId
@@ -49,7 +48,6 @@ const comandoTop = {
     descricao: 'Ranking de brincadeira do grupo: quem mais tem determinada característica hoje',
     uso: 'topgp gado',
     soGrupo: true,
-    cooldown: 10,
     async executar(ctx) {
         const nome = ctx.args[0]?.toLowerCase()
         const m = MEDIDORES.find((x) => x[0] === nome)
