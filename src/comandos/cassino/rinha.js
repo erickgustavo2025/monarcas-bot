@@ -1,5 +1,5 @@
 // Rinha (estilo "rinha de emoji" da Loritta): todo mundo entra com o mesmo valor, um vencedor leva o pote.
-import { obterUsuario, mudarMoedas } from '../../banco.js'
+import { obterUsuario, abrirAposta, fecharApostas } from '../../banco.js'
 import { formatarMoedas, lerQuantia, embaralhar, escolher } from '../../util.js'
 
 const TEMPO = 60_000
@@ -14,18 +14,21 @@ async function sortearVencedor(jid, enviar) {
     rinhas.delete(jid)
     clearTimeout(r.timer)
     if (r.jogadores.length < 2) {
-        for (const j of r.jogadores) mudarMoedas(j.id, r.valor)
+        fecharApostas(r.jogadores.map((j) => j.aposta), r.jogadores.map((j) => [j.id, r.valor]))
         return enviar(`🐓 A rinha foi cancelada: precisava de pelo menos 2 jogadores. Moedas devolvidas.`)
     }
     const pote = r.valor * r.jogadores.length
     const premio = Math.floor(pote * (1 - TAXA))
     const vencedor = escolher(r.jogadores)
-    mudarMoedas(vencedor.id, premio)
+    fecharApostas(r.jogadores.map((j) => j.aposta), [[vencedor.id, premio]])
     await enviar({
         text: `🐓 *RINHA!* ${r.jogadores.length} lutadores, pote de ${formatarMoedas(pote)}\n\n${r.jogadores.map((j) => `${j.emoji} ${j.nome}`).join('\n')}\n\n💥 Poeira sobe... penas voam...\n🏆 *${vencedor.emoji} ${vencedor.nome}* venceu e levou *${formatarMoedas(premio)}*! _(taxa ${TAXA * 100}%)_`,
         mentions: [vencedor.jid]
     })
 }
+
+// cobra a entrada; null = sem saldo
+const cobrar = (ctx, valor) => abrirAposta({ usuario: ctx.usuarioId, mencao: ctx.m.key.participant, chat: ctx.jid, jogo: 'rinha', valor })
 
 export default {
     nome: 'rinha',
@@ -47,10 +50,11 @@ export default {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const valor = lerQuantia(ctx.args[0], u.moedas)
         if (!(valor >= 20)) return ctx.responder(`🐓 Use: *${ctx.config.prefixo}rinha 200* (mínimo 20 🪙)`)
-        if (valor > u.moedas || !mudarMoedas(ctx.usuarioId, -valor)) return ctx.responder(`💸 Você só tem ${formatarMoedas(u.moedas)}.`)
+        const aposta = cobrar(ctx, valor)
+        if (!aposta) return ctx.responder(`💸 Você só tem ${formatarMoedas(u.moedas)}.`)
 
         const emojis = embaralhar(EMOJIS)
-        const r = { valor, criador: ctx.usuarioId, emojis, jogadores: [{ id: ctx.usuarioId, jid: ctx.m.key.participant, nome: ctx.nome, emoji: emojis[0] }] }
+        const r = { valor, criador: ctx.usuarioId, emojis, jogadores: [{ id: ctx.usuarioId, jid: ctx.m.key.participant, nome: ctx.nome, emoji: emojis[0], aposta }] }
         r.timer = setTimeout(() => sortearVencedor(ctx.jid, ctx.enviar).catch((e) => console.error('Erro na rinha:', e)), TEMPO)
         r.timer.unref?.()
         rinhas.set(ctx.jid, r)
@@ -70,9 +74,10 @@ export const extras = [{
         if (r.jogadores.some((j) => j.id === ctx.usuarioId)) return ctx.responder('🐓 Você já está na rinha!')
         if (r.jogadores.length >= MAX) return ctx.responder('🐓 A rinha está lotada.')
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
-        if (u.moedas < r.valor || !mudarMoedas(ctx.usuarioId, -r.valor)) return ctx.responder(`💸 A entrada é ${formatarMoedas(r.valor)} e você tem ${formatarMoedas(u.moedas)}.`)
+        const aposta = cobrar(ctx, r.valor)
+        if (!aposta) return ctx.responder(`💸 A entrada é ${formatarMoedas(r.valor)} e você tem ${formatarMoedas(u.moedas)}.`)
         const emoji = r.emojis[r.jogadores.length]
-        r.jogadores.push({ id: ctx.usuarioId, jid: ctx.m.key.participant, nome: ctx.nome, emoji })
+        r.jogadores.push({ id: ctx.usuarioId, jid: ctx.m.key.participant, nome: ctx.nome, emoji, aposta })
         await ctx.progredir('aposta')
         await ctx.responder(`${emoji} ${ctx.nome} entrou na rinha! (${r.jogadores.length} lutadores · pote ${formatarMoedas(r.valor * r.jogadores.length)})`)
     }
