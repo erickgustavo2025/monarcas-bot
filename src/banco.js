@@ -145,6 +145,8 @@ export const definirBio = (id, bio) => db.prepare('UPDATE usuarios SET bio = ? W
 export const definirEscudo = (id, ate) => db.prepare('UPDATE usuarios SET escudo_ate = ? WHERE id = ?').run(ate, id)
 
 // ---------- inventário ----------
+// !comprar já aceitou "2.5": arredonda as quantidades quebradas que ficaram guardadas
+db.exec('UPDATE inventario SET qtd = CAST(ROUND(qtd) AS INTEGER) WHERE qtd <> CAST(qtd AS INTEGER)')
 const sqlDarItem = db.prepare(`
     INSERT INTO inventario (usuario, item, qtd) VALUES (?, ?, ?)
     ON CONFLICT(usuario, item) DO UPDATE SET qtd = qtd + excluded.qtd

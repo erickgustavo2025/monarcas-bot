@@ -58,7 +58,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
 | `!bio sua frase` | `!setbio` | Define a frase que aparece no seu perfil (até 60 caracteres) | — |
-| `!comprar item [quantidade]` | `!buy` | Compra um item da loja | — |
+| `!comprar item [quantidade]` | `!buy` | Compra um item da loja (de 1 a 99 por vez) | — |
 | `!conquistas` | `!achievements` `!trofeus` `!medalhas` | Suas conquistas e as que faltam (cada uma dá moedas) | — |
 | `!daily` | `!diario` `!diária` `!diaria` | Resgata moedas grátis 1x por dia. Dias seguidos aumentam o prêmio (até 1400) e a cada 7 dias vem um Baú Raro | — |
 | `!inventario` | `!mochila` `!inv` | Mostra os itens que você tem | — |
