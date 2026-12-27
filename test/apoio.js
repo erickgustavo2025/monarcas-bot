@@ -1,17 +1,28 @@
 // Grupo de mentira pros testes: banco na memória, sem rede e sem WhatsApp
 
-process.env.MONARCAS_DB = ':memory:'
+process.env.MONARCAS_DB ??= ':memory:'
 process.env.MONARCAS_PAUSA_LOTE_MS = '0'
 globalThis.fetch = async () => { throw new Error('sem rede nos testes') }
 
 export const banco = await import('../src/banco.js')
 const { carregarComandos } = await import('../src/carregador.js')
 const { criarTratador } = await import('../src/tratador.js')
+const { CONQUISTAS } = await import('../src/conquistas.js')
+const { TIPOS, garantirMissoes, hoje } = await import('../src/missoes.js')
 export const registro = await carregarComandos()
 
 export const GRUPO = '1@g.us'
 export const ADMIN = '100@lid'
 export const MEMBRO = '200@lid'
+
+// Deixa a pessoa com um saldo exato e sem conquista nem missão pra cair no meio da conta
+export function saldoExato(quem, moedas) {
+    banco.obterUsuario(quem, 'Teste')
+    for (const [id] of CONQUISTAS) banco.darConquista(quem, id)
+    garantirMissoes(quem)
+    for (const tipo of Object.keys(TIPOS)) for (let i = 0; i < 5; i++) banco.avancarMissao(quem, hoje(), tipo, 1_000_000)
+    banco.mudarMoedas(quem, moedas - banco.buscarUsuario(quem).moedas)
+}
 
 export function criarGrupo({ pedidos = [] } = {}) {
     const g = { pedidos, enviadas: [], apagadas: 0, removidos: [], resolvidos: [] }
