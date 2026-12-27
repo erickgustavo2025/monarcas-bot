@@ -391,7 +391,10 @@ src/grupo.js          admins, menções e metadados de grupo (trata LID/número)
 src/ffmpeg.js         conversões de áudio/vídeo
 src/figurinha.js      conversão de imagens para figurinha
 src/comandos/         um arquivo por comando, uma pasta por categoria
+test/                 testes num grupo de mentira, sem parear número
 ```
+
+Pra testar: `npm test`. Não usa WhatsApp, internet nem o banco de verdade, e o GitHub roda sozinho a cada envio.
 
 Os dados dos usuários ficam em `dados/` (fora do Git). Faça backup dessa pasta e de `auth_info_baileys/` se for mudar de máquina.
 
