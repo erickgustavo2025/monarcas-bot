@@ -65,6 +65,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             args: [],
             enviar,
             responder: (conteudo) => enviar(conteudo, { quoted: m }),
+            // responde que não deu (faltou item, alvo, moeda...) e não gasta a espera do comando
+            recusar: (conteudo) => { ctx.semEspera = true; return enviar(conteudo, { quoted: m }) },
             // botões e listas (ver interativo.js): responderComBotoes, enviarComBotoes, responderComLista...
             ...criarEnvios(sock, jid, m),
             reagir: (emoji) => sock.sendMessage(jid, { react: { text: emoji, key: m.key } }),
@@ -228,6 +230,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             const falta = Math.ceil((liberaEm - Date.now()) / 1000)
             return ctx.responder(`⏳ Calma! Espera mais ${formatarTempo(falta)} pra usar *${config.prefixo}${cmd.nome}* de novo.`)
         }
+        // marca antes de executar: dois toques seguidos não passam juntos. Se o comando recusar (ctx.recusar), a espera é devolvida
         if (cmd.cooldown) cooldowns.set(chaveCooldown, Date.now() + cmd.cooldown * 1000)
 
         const inicio = Date.now()
@@ -239,6 +242,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             console.error(`Erro no comando ${cmd.nome}:`, erro)
             await ctx.responder('❌ Deu ruim aqui. Tenta de novo daqui a pouco.')
             return
+        } finally {
+            if (ctx.semEspera) cooldowns.delete(chaveCooldown)
         }
 
         // Usar o bot dá XP

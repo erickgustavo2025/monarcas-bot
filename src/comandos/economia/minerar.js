@@ -14,7 +14,7 @@ export default {
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         if (quantidadeDoItem(ctx.usuarioId, 'picareta') < 1) {
-            return ctx.responder(`⛏️ Você precisa de uma *picareta*! Compre com *${ctx.config.prefixo}comprar picareta*.`)
+            return ctx.recusar(`⛏️ Você precisa de uma *picareta*! Compre com *${ctx.config.prefixo}comprar picareta*.`)
         }
         const [achado, bonus] = escolher(ACHADOS)
         const ganho = Math.round(sortear(150, 400) * bonus / 1.3)

@@ -378,7 +378,7 @@ export default {
 }
 ```
 
-O `ctx` traz: `responder()`, `args`, `usuarioId`, `alvos()` (pessoas marcadas), `grupo()`, `baixar()`/`localizarMidia()` (mídia), e mais. Categorias novas: adicione em `src/config.js` e crie a pasta.
+O `ctx` traz: `responder()`, `recusar()` (responde que não deu e não gasta o `cooldown`), `args`, `usuarioId`, `alvos()` (pessoas marcadas), `grupo()`, `baixar()`/`localizarMidia()` (mídia), e mais. Categorias novas: adicione em `src/config.js` e crie a pasta.
 
 ## Estrutura
 

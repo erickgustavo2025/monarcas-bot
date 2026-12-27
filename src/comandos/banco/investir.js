@@ -13,8 +13,8 @@ export default {
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const valor = lerQuantia(ctx.args[0], u.moedas)
-        if (!(valor >= 100)) return ctx.responder(`📊 Use: *${ctx.config.prefixo}investir 500* (mínimo 100 🪙).`)
-        if (valor > u.moedas) return ctx.responder(`💸 Você só tem ${formatarMoedas(u.moedas)} na carteira.`)
+        if (!(valor >= 100)) return ctx.recusar(`📊 Use: *${ctx.config.prefixo}investir 500* (mínimo 100 🪙).`)
+        if (valor > u.moedas) return ctx.recusar(`💸 Você só tem ${formatarMoedas(u.moedas)} na carteira.`)
 
         const sorte = Math.random()
         const [, variacao] = RESULTADOS.find(([limite]) => sorte < limite)

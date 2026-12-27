@@ -13,7 +13,7 @@ export default {
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         if (quantidadeDoItem(ctx.usuarioId, 'vara') < 1) {
-            return ctx.responder(`🎣 Você precisa de uma *vara de pesca*! Compre com *${ctx.config.prefixo}comprar vara*.`)
+            return ctx.recusar(`🎣 Você precisa de uma *vara de pesca*! Compre com *${ctx.config.prefixo}comprar vara*.`)
         }
         if (Math.random() < 0.2) {
             await ctx.responder(`🎣 Você pescou ${escolher(LIXO)}... Nada de moedas dessa vez 😅`)

@@ -14,18 +14,18 @@ export default {
     cooldown: 2 * 60 * 60,
     async executar(ctx) {
         const [alvoGrupo] = await ctx.alvos()
-        if (!alvoGrupo) return ctx.responder(`🦹 Marca (ou responde) a vítima: *${ctx.config.prefixo}roubar @pessoa*`)
-        if (alvoGrupo.usuarioId === ctx.usuarioId) return ctx.responder('🤨 Roubar de si mesmo? Não.')
+        if (!alvoGrupo) return ctx.recusar(`🦹 Marca (ou responde) a vítima: *${ctx.config.prefixo}roubar @pessoa*`)
+        if (alvoGrupo.usuarioId === ctx.usuarioId) return ctx.recusar('🤨 Roubar de si mesmo? Não.')
 
         const eu = obterUsuario(ctx.usuarioId, ctx.nome)
         const alvo = garantirUsuario(alvoGrupo.usuarioId)
         const meuClan = clanDe(ctx.usuarioId)
         const mencao = { mentions: [alvoGrupo.jid] }
-        if (meuClan && clanDe(alvoGrupo.usuarioId)?.id === meuClan.id) return ctx.responder('🛡️ Vocês são do mesmo clã! Nada de roubar os irmãos.')
-        if (eu.moedas < 200) return ctx.responder('🦹 Você precisa de pelo menos 200 🪙 na carteira pra pagar a multa se der errado.')
-        if (alvo.moedas < MIN_ALVO) return ctx.responder(`🦹 Não vale a pena: a carteira da vítima tem menos de ${MIN_ALVO} 🪙 (o banco não pode ser roubado).`)
+        if (meuClan && clanDe(alvoGrupo.usuarioId)?.id === meuClan.id) return ctx.recusar('🛡️ Vocês são do mesmo clã! Nada de roubar os irmãos.')
+        if (eu.moedas < 200) return ctx.recusar('🦹 Você precisa de pelo menos 200 🪙 na carteira pra pagar a multa se der errado.')
+        if (alvo.moedas < MIN_ALVO) return ctx.recusar(`🦹 Não vale a pena: a carteira da vítima tem menos de ${MIN_ALVO} 🪙 (o banco não pode ser roubado).`)
         if (Date.now() - alvo.assaltado_em < PROTECAO) {
-            return ctx.responder({ text: `🚨 ${ctx.textoMencao(alvoGrupo.jid)} foi roubado há pouco e está sob proteção por mais ${formatarTempo(Math.ceil((alvo.assaltado_em + PROTECAO - Date.now()) / 1000))}.`, ...mencao })
+            return ctx.recusar({ text: `🚨 ${ctx.textoMencao(alvoGrupo.jid)} foi roubado há pouco e está sob proteção por mais ${formatarTempo(Math.ceil((alvo.assaltado_em + PROTECAO - Date.now()) / 1000))}.`, ...mencao })
         }
 
         const multa = limitar(Math.round(eu.moedas * 0.1), 100, 600)
