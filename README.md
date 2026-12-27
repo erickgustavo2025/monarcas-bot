@@ -135,7 +135,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!rankingrpg` | `!toprpg` `!rankrpg` | Os 10 heróis de maior nível | — |
 | `!rpgcriar classe` | `!criarguerreiro` `!criarheroi` `!rpgstart` | Cria seu herói do RPG escolhendo a classe (guerreiro, mago, arqueiro, ladino, clerigo) | — |
 | `!rpgperfil` | `!perfilrpg` `!heroi` | Ficha completa do seu herói: atributos, equipamentos, habilidade, história, PvP e energia | — |
-| `!treinar` | `!treino` `!train` | Treina no campo e ganha um pouco de XP sem arriscar a vida (a cada 10 min) | — |
+| `!treinar` | `!treino` `!train` | Treina no campo: metade do XP de uma batalha, sem risco. Gasta 1 de energia; até 10 por dia | — |
 | `!usar energetico` | `!consumir` | Usa um item da mochila. Por enquanto: energético (+5 de energia). Poções se usam durante a luta (!pocao) | — |
 
 ### 🛡️ clãs (2)
