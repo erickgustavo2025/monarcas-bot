@@ -1,11 +1,11 @@
-import { obterUsuario, mudarMoedas } from '../../banco.js'
-import { formatarMoedas, lerQuantia, escolher } from '../../util.js'
+import { obterUsuario, abrirAposta, fecharApostas } from '../../banco.js'
+import { formatarMoedas, formatarTempo, lerQuantia, escolher } from '../../util.js'
 
 const NAIPES = ['♠️', '♥️', '♦️', '♣️']
 const FACES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
-const TEMPO = 5 * 60 * 1000
+export const TEMPO = { ms: 5 * 60 * 1000 } // parado esse tempo, a mesa termina sozinha (objeto pra os testes encurtarem)
 
-const mesas = new Map() // "chat:usuario" -> { aposta, jogador, dealer, inicio }
+const mesas = new Map() // "chat:usuario" -> { id, aposta, jogador, dealer, timer }
 
 const comprar = () => ({ face: escolher(FACES), naipe: escolher(NAIPES) })
 const valorCarta = (c) => (c.face === 'A' ? 11 : ['J', 'Q', 'K'].includes(c.face) ? 10 : Number(c.face))
@@ -23,11 +23,22 @@ function mesa(ctx, m, escondeDealer) {
     return `🃏 *BLACKJACK* (aposta ${formatarMoedas(m.aposta)})\n\n🧑 Você: ${mostrar(m.jogador)} = *${total(m.jogador)}*\n🎩 Dealer: ${escondeDealer ? `${m.dealer[0].face}${m.dealer[0].naipe} ❓` : `${mostrar(m.dealer)} = *${total(m.dealer)}*`}`
 }
 
-async function encerrar(ctx, m, resultado) {
+// Cada jogada recomeça o relógio. Quem some fica com a mão que tinha: é o mesmo que !parar
+function marcarTempo(ctx, m) {
+    clearTimeout(m.timer)
+    m.timer = setTimeout(() => {
+        if (mesas.get(chave(ctx)) !== m) return
+        parar(ctx, m, `⏰ Você ficou ${formatarTempo(Math.round(TEMPO.ms / 1000))} sem jogar, então parei com a mão que você tinha.`).catch((e) => console.error('Erro ao encerrar a mesa:', e))
+    }, TEMPO.ms)
+    m.timer.unref?.()
+}
+
+async function encerrar(ctx, m, resultado, aviso) {
+    clearTimeout(m.timer)
     mesas.delete(chave(ctx))
     const pagamentos = { vitoria: m.aposta * 2, blackjack: Math.floor(m.aposta * 2.5), empate: m.aposta, derrota: 0 }
     const credito = pagamentos[resultado]
-    if (credito) mudarMoedas(ctx.usuarioId, credito)
+    fecharApostas([m.id], [[ctx.usuarioId, credito]])
     const u = obterUsuario(ctx.usuarioId, ctx.nome)
     const texto = {
         vitoria: `🎉 *Você ganhou!* +${formatarMoedas(m.aposta)}`,
@@ -37,7 +48,7 @@ async function encerrar(ctx, m, resultado) {
     }[resultado]
     const p = ctx.config.prefixo
     const denovo = u.moedas >= m.aposta ? [{ id: `${p}blackjack ${m.aposta}`, texto: `🔁 De novo (${m.aposta})` }] : []
-    await ctx.responderComBotoes(`${mesa(ctx, m, false)}\n\n${texto}\n👛 Saldo: ${formatarMoedas(u.moedas)}`, [...denovo, { id: `${p}saldo`, texto: '👛 Saldo' }])
+    await ctx.responderComBotoes(`${aviso ? `${aviso}\n\n` : ''}${mesa(ctx, m, false)}\n\n${texto}\n👛 Saldo: ${formatarMoedas(u.moedas)}`, [...denovo, { id: `${p}saldo`, texto: '👛 Saldo' }])
 }
 
 export default {
@@ -48,7 +59,7 @@ export default {
     soGrupo: true,
     async executar(ctx) {
         const atual = mesas.get(chave(ctx))
-        if (atual && Date.now() - atual.inicio < TEMPO) return ctx.responderComBotoes(`🃏 Você já está jogando! Use *${ctx.config.prefixo}pedir* ou *${ctx.config.prefixo}parar*.\n\n${mesa(ctx, atual, true)}`, jogadas(ctx.config.prefixo))
+        if (atual) return ctx.responderComBotoes(`🃏 Você já está jogando! Use *${ctx.config.prefixo}pedir* ou *${ctx.config.prefixo}parar*.\n\n${mesa(ctx, atual, true)}`, jogadas(ctx.config.prefixo))
 
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const aposta = lerQuantia(ctx.args[0], u.moedas)
@@ -56,12 +67,13 @@ export default {
             const p = ctx.config.prefixo
             return ctx.responderComBotoes(`🃏 Use: *${p}blackjack 100* (mínimo 10 🪙).`, [100, 500, 1000].filter((v) => v <= u.moedas).map((v) => ({ id: `${p}blackjack ${v}`, texto: `🪙 Apostar ${v}` })))
         }
-        if (aposta > u.moedas) return ctx.responder(`💸 Você só tem ${formatarMoedas(u.moedas)}.`)
+        const id = aposta <= u.moedas && abrirAposta({ usuario: ctx.usuarioId, mencao: ctx.m.key.participant, chat: ctx.jid, jogo: 'blackjack', valor: aposta })
+        if (!id) return ctx.responder(`💸 Você só tem ${formatarMoedas(u.moedas)}.`)
 
-        mudarMoedas(ctx.usuarioId, -aposta)
-        await ctx.progredir('aposta')
-        const m = { aposta, jogador: [comprar(), comprar()], dealer: [comprar(), comprar()], inicio: Date.now() }
+        const m = { id, aposta, jogador: [comprar(), comprar()], dealer: [comprar(), comprar()] }
         mesas.set(chave(ctx), m)
+        marcarTempo(ctx, m)
+        await ctx.progredir('aposta')
 
         const bjJogador = total(m.jogador) === 21
         const bjDealer = total(m.dealer) === 21
@@ -79,8 +91,9 @@ export const extras = [
         soGrupo: true,
         async executar(ctx) {
             const m = mesas.get(chave(ctx))
-            if (!m || Date.now() - m.inicio > TEMPO) { mesas.delete(chave(ctx)); return ctx.responder(`🃏 Você não está numa mesa. Comece com *${ctx.config.prefixo}blackjack 100*.`) }
+            if (!m) return ctx.responder(`🃏 Você não está numa mesa. Comece com *${ctx.config.prefixo}blackjack 100*.`)
             m.jogador.push(comprar())
+            marcarTempo(ctx, m)
             const t = total(m.jogador)
             if (t > 21) return encerrar(ctx, m, 'derrota')
             if (t === 21) return parar(ctx, m)
@@ -95,14 +108,14 @@ export const extras = [
         soGrupo: true,
         async executar(ctx) {
             const m = mesas.get(chave(ctx))
-            if (!m || Date.now() - m.inicio > TEMPO) { mesas.delete(chave(ctx)); return ctx.responder(`🃏 Você não está numa mesa. Comece com *${ctx.config.prefixo}blackjack 100*.`) }
+            if (!m) return ctx.responder(`🃏 Você não está numa mesa. Comece com *${ctx.config.prefixo}blackjack 100*.`)
             await parar(ctx, m)
         }
     }
 ]
 
-async function parar(ctx, m) {
+async function parar(ctx, m, aviso) {
     while (total(m.dealer) < 17) m.dealer.push(comprar())
     const j = total(m.jogador); const d = total(m.dealer)
-    await encerrar(ctx, m, d > 21 || j > d ? 'vitoria' : j === d ? 'empate' : 'derrota')
+    await encerrar(ctx, m, d > 21 || j > d ? 'vitoria' : j === d ? 'empate' : 'derrota', aviso)
 }
