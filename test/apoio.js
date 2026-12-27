@@ -19,6 +19,8 @@ export function criarGrupo({ pedidos = [] } = {}) {
         user: { id: '999@s.whatsapp.net', lid: '999@lid' },
         groupMetadata: async () => ({ id: GRUPO, subject: 'g', participants: [{ id: ADMIN, admin: 'admin' }, { id: MEMBRO }, { id: '999@lid', admin: 'admin' }] }),
         sendMessage: async (jid, c) => { if (c.delete) g.apagadas++; else g.enviadas.push(c); return { key: { id: `bot${Math.random()}` } } },
+        // mensagens com botões e listas saem por aqui (interativo.js)
+        relayMessage: async (jid, c) => { g.enviadas.push(c); return `bot${Math.random()}` },
         groupParticipantsUpdate: async (jid, quem, acao) => { if (acao === 'remove') g.removidos.push(...quem); return quem.map((x) => ({ jid: x, status: '200' })) },
         groupRequestParticipantsList: async () => g.pedidos,
         groupRequestParticipantsUpdate: async (jid, quem, acao) => {
