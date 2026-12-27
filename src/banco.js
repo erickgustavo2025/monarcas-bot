@@ -169,6 +169,43 @@ export function comprarItem(usuario, item, qtd, preco) {
     })
 }
 
+// ---------- apostas em aberto ----------
+// As partidas ficam na memória; a aposta fica aqui até a partida acabar. Se o bot reiniciar no meio, dá pra devolver.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS apostas_abertas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        usuario TEXT NOT NULL,
+        mencao TEXT NOT NULL,
+        chat TEXT NOT NULL,
+        jogo TEXT NOT NULL,
+        valor INTEGER NOT NULL CHECK (valor > 0)
+    );
+`)
+const sqlFecharAposta = db.prepare('DELETE FROM apostas_abertas WHERE id = ?')
+
+// Cobra a aposta e guarda que ela está em jogo. Retorna o id, ou null se faltou saldo.
+export function abrirAposta({ usuario, mencao, chat, jogo, valor }) {
+    return transacao(() => {
+        if (sqlMudar.run(-valor, usuario, -valor).changes !== 1) return null
+        return Number(db.prepare('INSERT INTO apostas_abertas (usuario, mencao, chat, jogo, valor) VALUES (?, ?, ?, ?, ?)').run(usuario, mencao ?? usuario, chat, jogo, valor).lastInsertRowid)
+    })
+}
+// Fecha as apostas da partida e paga os prêmios ([[usuario, moedas]]) juntos, ou nada acontece.
+export function fecharApostas(ids, premios = []) {
+    transacao(() => {
+        for (const id of ids) sqlFecharAposta.run(id)
+        for (const [usuario, moedas] of premios) if (moedas > 0) sqlMudar.run(moedas, usuario, moedas)
+    })
+}
+// Devolve tudo que ficou em aberto e retorna o que foi devolvido.
+export function devolverApostas() {
+    return transacao(() => {
+        const abertas = db.prepare('SELECT * FROM apostas_abertas ORDER BY id').all()
+        for (const a of abertas) { sqlMudar.run(a.valor, a.usuario, a.valor); sqlFecharAposta.run(a.id) }
+        return abertas
+    })
+}
+
 // ---------- configurações e avisos por grupo ----------
 export const lerConfigGrupo = (grupo, chave) =>
     db.prepare('SELECT valor FROM config_grupo WHERE grupo = ? AND chave = ?').get(grupo, chave)?.valor
