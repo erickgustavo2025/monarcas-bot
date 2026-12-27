@@ -97,7 +97,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!raspadinha` | `!raspa` `!scratch` | Raspadinha de 50 moedas: 3 símbolos iguais ou mais ganham prêmio (até 200) | — |
 | `!rinha valor  |  rinha começar` | `!emojifight` `!arena-emoji` | Rinha de emoji (estilo Loritta): abre uma rodada valendo X; quem quiser entra com !entrar pagando o mesmo valor. Em 60s um vencedor leva o pote (taxa de 5%) | 👥 grupo |
 | `!entrar` | `!participar` `!join` | Entra na rinha aberta no grupo (paga o mesmo valor de quem abriu) | 👥 grupo |
-| `!roleta vermelho|preto|verde|número valor` | `!roulette` | Aposta em vermelho/preto (2x), verde (14x) ou num número de 0 a 36 (36x) | — |
+| `!roleta vermelho|preto|verde|número valor` | `!roulette` | Aposta em vermelho/preto (2x), verde ou num número de 0 a 36 (36x) | — |
 | `!slot valor|tudo` | `!cacaniquel` `!maquininha` | Caça-níquel: 2 iguais devolve 2x, 3 iguais paga 5x (💎 10x, 7️⃣ 20x) | — |
 
 ### 🎮 jogos (6)

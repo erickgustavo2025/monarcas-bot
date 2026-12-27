@@ -3,12 +3,18 @@ import { formatarMoedas, lerQuantia, sortear } from '../../util.js'
 
 const VERMELHOS = new Set([1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36])
 const corDe = (n) => (n === 0 ? 'verde' : VERMELHOS.has(n) ? 'vermelho' : 'preto')
+// Quanto cada aposta paga (0 = perdeu). O verde é só a casa 0, então paga igual a apostar no número 0.
+export function multiplicadorDa(escolha, numero) {
+    if (/^\d+$/.test(escolha)) return Number(escolha) === numero ? 36 : 0
+    if (escolha !== corDe(numero)) return 0
+    return escolha === 'verde' ? 36 : 2
+}
 const EMOJI = { verde: '🟢', vermelho: '🔴', preto: '⚫' }
 
 export default {
     nome: 'roleta',
     apelidos: ['roulette'],
-    descricao: 'Aposta em vermelho/preto (2x), verde (14x) ou num número de 0 a 36 (36x)',
+    descricao: 'Aposta em vermelho/preto (2x), verde ou num número de 0 a 36 (36x)',
     uso: 'roleta vermelho|preto|verde|número valor',
 
     async executar(ctx) {
@@ -25,9 +31,7 @@ export default {
 
         const numero = sortear(0, 36)
         const cor = corDe(numero)
-        let multiplicador = 0
-        if (ehNumero && Number(escolha) === numero) multiplicador = 36
-        else if (ehCor && escolha === cor) multiplicador = cor === 'verde' ? 14 : 2
+        const multiplicador = multiplicadorDa(escolha, numero)
 
         const delta = aposta * multiplicador - aposta
         mudarMoedas(ctx.usuarioId, delta)
