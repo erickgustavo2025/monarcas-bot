@@ -6,6 +6,7 @@ import { buscarEnquete, salvarVoto, votosDaEnquete, enquetesVencidas, encerrarEn
 import { idsDoBot } from './grupo.js'
 import { idsDoRemetente, idDoRemetente, normalizar } from './identidade.js'
 import { formatarTempo } from './util.js'
+import { entregarVencidos, relogio } from './fila.js'
 
 const hashDaOpcao = (nome) => createHash('sha256').update(nome).digest('hex')
 
@@ -91,25 +92,19 @@ export async function encerrar(sock, enquete) {
     encerrarEnquete(enquete.id)
 }
 
+// Mesma regra dos lembretes: uma enquete num grupo de onde o bot saiu não segura o resultado das outras.
+export const entregarResultados = (sock) => entregarVencidos(enquetesVencidas(), {
+    nome: 'enquete',
+    venceuEm: (e) => e.fim,
+    concluir: (e) => encerrarEnquete(e.id),
+    entregar: (e) => encerrar(sock, e)
+})
+
 let sockAtual
 let timer
 
-// Checa a cada 15s se alguma enquete passou do prazo (como nos lembretes: um relógio só, com o socket mais recente).
 export function iniciarEnquetes(sock) {
     sockAtual = sock
     try { limparEnquetesAntigas() } catch { /* limpeza não é essencial */ }
-    if (timer) return
-    timer = setInterval(async () => {
-        if (!sockAtual) return
-        for (const e of enquetesVencidas()) {
-            try {
-                await encerrar(sockAtual, e)
-            } catch (erro) {
-                // sem conexão agora: tenta de novo no próximo ciclo; depois de 24h desiste
-                if (Date.now() - e.fim > 24 * 3600 * 1000) encerrarEnquete(e.id)
-                break
-            }
-        }
-    }, 15_000)
-    timer.unref?.()
+    timer ??= relogio(() => entregarResultados(sockAtual))
 }
