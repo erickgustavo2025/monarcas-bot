@@ -33,6 +33,9 @@ export function criarGrupo({ pedidos = [] } = {}) {
         // mensagens com botões e listas saem por aqui (interativo.js)
         relayMessage: async (jid, c) => { g.enviadas.push(c); g.aoEnviar?.(c, jid); return `bot${Math.random()}` },
         groupParticipantsUpdate: async (jid, quem, acao) => { if (acao === 'remove') g.removidos.push(...quem); return quem.map((x) => ({ jid: x, status: '200' })) },
+        groupSettingUpdate: async () => {},
+        groupInviteCode: async () => 'CONVITE',
+        groupRevokeInvite: async () => 'NOVOCONVITE',
         groupRequestParticipantsList: async () => g.pedidos,
         groupRequestParticipantsUpdate: async (jid, quem, acao) => {
             g.resolvidos.push(...quem.map((x) => `${acao} ${x}`))
