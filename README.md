@@ -98,7 +98,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!rinha valor  |  rinha começar` | `!emojifight` `!arena-emoji` | Rinha de emoji (estilo Loritta): abre uma rodada valendo X; quem quiser entra com !entrar pagando o mesmo valor. Em 60s um vencedor leva o pote (taxa de 5%) | 👥 grupo |
 | `!entrar` | `!participar` `!join` | Entra na rinha aberta no grupo (paga o mesmo valor de quem abriu) | 👥 grupo |
 | `!roleta vermelho|preto|verde|número valor` | `!roulette` | Aposta em vermelho/preto (2x), verde ou num número de 0 a 36 (36x) | — |
-| `!slot valor|tudo` | `!cacaniquel` `!maquininha` | Caça-níquel: 2 iguais devolve 2x, 3 iguais paga 5x (💎 10x, 7️⃣ 20x) | — |
+| `!slot valor|tudo` | `!cacaniquel` `!maquininha` | Caça-níquel: 2 iguais paga 1,7x, 3 iguais paga 5x (💎 10x, 7️⃣ 20x) | — |
 
 ### 🎮 jogos (6)
 
