@@ -62,8 +62,18 @@ test('raspadinha não passa de 100%', () => {
     ate100(soma / total / CUSTO)
 })
 
-// O !slot ainda devolve mais do que recebe; mudar o prêmio dele depende de decisão (MB-037)
-test('caça-níquel não passa de 100%', { todo: 'o par paga 2x e a média dá 106,5%' }, async () => {
+test('caça-níquel não passa de 100%', async () => {
     const f = faixas(6)
     ate100(await retornoDe('slot', [String(APOSTA)], f.flatMap((a) => f.flatMap((b) => f.map((c) => [a, b, c])))))
+})
+
+test('caça-níquel: o par paga 1,7x em moedas inteiras, e o trio segue igual', async () => {
+    const [cereja, limao, diamante, sete] = [0.05, 0.2, 0.7, 0.95]
+    const pagou = async (aposta, fila) => Math.round(((await retornoDe('slot', [String(aposta)], [fila])) - 1) * APOSTA) + aposta
+    assert.equal(await pagou(10, [cereja, cereja, limao]), 17)
+    assert.equal(await pagou(15, [cereja, limao, cereja]), 25)
+    assert.equal(await pagou(1000, [limao, cereja, cereja]), 1700)
+    assert.equal(await pagou(1000, [cereja, cereja, cereja]), 5000)
+    assert.equal(await pagou(1000, [diamante, diamante, diamante]), 10000)
+    assert.equal(await pagou(1000, [sete, sete, sete]), 20000)
 })
