@@ -217,3 +217,50 @@ test('erro no banco preserva todas as reservas, recovery pode tentar de novo, li
         })
     } finally { rmSync(pasta, { recursive: true, force: true }) }
 })
+
+test('falha ao avisar não repete estorno e reusa o mesmo ID de mensagem depois de reiniciar', () => {
+    const pasta = mkdtempSync(path.join(tmpdir(), 'monarcas-recibo-'))
+    const arquivo = path.join(pasta,'teste.sqlite')
+    const run = codigo => JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',
+        'const b=await import('+JSON.stringify(new URL('../src/banco.js',import.meta.url).href)+'); const {devolverPendentes}=await import('+JSON.stringify(new URL('../src/apostas.js',import.meta.url).href)+'); '+codigo],{
+        encoding:'utf8',env:{...process.env,MONARCAS_DB:arquivo} }).trim().split('\n').at(-1))
+    try {
+        const primeiro=run(`b.obterUsuario('recibo@lid','Fixture'); b.mudarMoedas('recibo@lid',100); b.abrirAposta({usuario:'recibo@lid',chat:'recibo@g.us',jogo:'teste',valor:5});let id;
+            const novas=await devolverPendentes({sendMessage:async(j,c,o)=>{id=o?.messageId;throw Error('Connection Closed')}});
+            console.log(JSON.stringify({novas,id,saldo:b.buscarUsuario('recibo@lid').moedas}))`)
+        assert.match(primeiro.id,/^3EB0[0-9A-F]+$/)
+        assert.equal(primeiro.novas,1)
+        const segundo=run(`const ids=[];const sock={sendMessage:async(j,c,o)=>{if(j!=='recibo@g.us')throw Error('destino incorreto');ids.push(o.messageId)}};
+            const novas=await devolverPendentes(sock);await devolverPendentes(sock);console.log(JSON.stringify({novas,ids,saldo:b.buscarUsuario('recibo@lid').moedas}))`)
+        assert.deepEqual(segundo,{novas:0,ids:[primeiro.id],saldo:primeiro.saldo})
+        assert.deepEqual(run(`let n=0;await devolverPendentes({sendMessage:async()=>{n++}});console.log(JSON.stringify(n))`),0)
+    } finally {rmSync(pasta,{recursive:true,force:true})}
+})
+
+test('estorno e aviso são atômicos; grupo desligado e aviso antigo não recebem notificação', () => {
+    const pasta=mkdtempSync(path.join(tmpdir(),'monarcas-recibo-'))
+    const arquivo=path.join(pasta,'teste.sqlite')
+    try {
+        const codigo=`
+            import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';
+            const b=await import(${JSON.stringify(new URL('../src/banco.js',import.meta.url).href)});
+            const {devolverPendentes}=await import(${JSON.stringify(new URL('../src/apostas.js',import.meta.url).href)});
+            const db=new DatabaseSync(process.env.MONARCAS_DB);
+            for(const chat of ['off@g.us','old@g.us']){
+                b.obterUsuario(chat,'Fixture');b.mudarMoedas(chat,100);b.abrirAposta({usuario:chat,chat,jogo:'fixture',valor:20})
+            }
+            const antes=b.buscarUsuario('off@g.us').moedas;
+            db.exec("CREATE TRIGGER falha BEFORE INSERT ON avisos_estorno BEGIN SELECT RAISE(ABORT, 'simulado'); END");
+            assert.throws(()=>b.devolverApostas(),/simulado/);
+            assert.equal(b.buscarUsuario('off@g.us').moedas,antes);
+            assert.equal(db.prepare('SELECT count(*) n FROM apostas_abertas').get().n,2);
+            db.exec('DROP TRIGGER falha');b.devolverApostas();assert.equal(b.avisosEstornoPendentes().length,2)
+            db.prepare('UPDATE avisos_estorno SET criado=? WHERE chat=?').run(Date.now()-25*3600e3,'old@g.us');
+            b.salvarConfigGrupo('off@g.us','bot_off','1');let envios=0;
+            await devolverPendentes({sendMessage:async()=>{envios++}});
+            assert.equal(envios,0);assert.equal(b.avisosEstornoPendentes().length,0);
+            assert.equal(b.buscarUsuario('off@g.us').moedas,antes+20);db.close()
+        `;
+        execFileSync(process.execPath,['--input-type=module','-e',codigo],{env:{...process.env,MONARCAS_DB:arquivo}})
+    } finally {rmSync(pasta,{recursive:true,force:true})}
+})

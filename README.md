@@ -15,7 +15,7 @@ npm start
 
 Na primeira vez aparece um **QR code** no terminal: no celular do número do bot vá em *Configurações → Aparelhos conectados → Conectar um aparelho* e escaneie. A sessão fica salva em `auth_info_baileys/` (**é como uma chave privada: nunca envie pro GitHub** — já está no `.gitignore`). Se o bot reiniciar, ele reconecta sozinho, exceto se você deslogar o aparelho.
 
-**IA (`!ia`):** os controles locais de privacidade funcionam sem chave. A proposta técnica mantém a IA desligada em grupos até um admin ligar e cada pessoa consentir após `!ia privacidade`. O provedor Groq só responde se houver `GROQ_API_KEY` em `.env` (fora do Git). O funcionamento em grupos reais depende de validação do responsável; não ative só porque o código ou os testes passaram.
+**IA (`!ia`):** os controles locais de privacidade funcionam sem chave. A proposta técnica mantém a IA desligada em grupos até um admin ligar e cada pessoa consentir após `!ia privacidade`. A retirada é aplicada ao receber o comando (mesmo com limite, silenciamento ou bot desligado) e invalida todos os identificadores vinculados e pedidos pendentes. Conteúdo já recebido pelo provedor não pode ser recolhido. A IA não grava fatos sugeridos pelo modelo; no privado, a própria pessoa pode usar `!ia lembrar estilo breve` ou `!ia lembrar estilo detalhado` para definir uma preferência local. As memórias de origem antiga não são consultadas. O provedor Groq só responde se houver `GROQ_API_KEY` em `.env` (fora do Git). O funcionamento em grupos reais depende de validação do responsável; não ative só porque o código ou os testes passaram.
 
 O ffmpeg (áudio/vídeo) e o sharp (imagens) já vêm nas dependências, não precisa instalar nada no sistema. Se o ffmpeg reclamar de permissão depois de clonar o projeto em outra máquina: `chmod u+x node_modules/@ffmpeg-installer/*/ffmpeg`.
 
@@ -170,7 +170,7 @@ Prefixo principal: `!`. 262 comandos registrados pelo carregador, listados por c
 | `!fato` | `!curiosidade` | 🧠 Você sabia? aleatório | — |
 | `!conselho` | `!dica` | 💡 Conselho do dia aleatório | — |
 | `!cantada` | `!paquera` | 😘 Cantada aleatória | — |
-| `!abracar @pessoa` | `!abraco` `!hug` | 🤗 Abraçar em quem você marcar | 👥 grupo |
+| `!abracar @pessoa` | `!abraco` `!hug` | 🤗 Abraçar quem você marcar | 👥 grupo |
 | `!beijar @pessoa` | `!beijo` `!kiss` | 😘 Beijar em quem você marcar | 👥 grupo |
 | `!tapa @pessoa` | `!slap` | 👋 Tapa em quem você marcar | 👥 grupo |
 | `!cafune @pessoa` | `!carinho` | 🥰 Cafuné em quem você marcar | 👥 grupo |
@@ -441,3 +441,22 @@ Os dados dos usuários ficam em `dados/` (fora do Git). O bot gera snapshots SQL
 - Alguns comandos dependem de sites gratuitos (clima, cotação, tradutor, pesquisas, imagem por IA) e podem falhar se o site estiver fora do ar. Eles avisam e não derrubam o bot.
 - Use rotas de mídia e downloads existentes somente com arquivos e conteúdo que você tenha autorização para consultar/editar; esta revisão não adiciona fontes externas de música. Visualização única permanece protegida e `!rvo` é um aviso legado, sem reenvio.
 - Não incluídos: conteúdo +18, Uno e dominó.
+
+### Inventário SQLite legado
+
+Se o bot encontrar quantidades fracionárias de uma versão antiga de `!comprar`,
+ele para antes de alterar o banco. **Com o bot parado**, rode primeiro
+`node scripts/migrar-inventario.mjs CAMINHO.sqlite`: só conta linhas e pendências.
+Em homologação, ensaie numa cópia consistente. Com autorização do responsável,
+`node scripts/migrar-inventario.mjs --aplicar CAMINHO.sqlite` mantém um snapshot
+integral privado em `backups/pre-inventario-*/inventario.sqlite`, arredonda
+as quantidades em transação e confere as chaves e quantidades antes do commit.
+Nova execução sem pendências não cria outro snapshot. A retenção dos backups
+diários não remove esses snapshots de migração.
+
+Para restaurar, mantenha todos os processos SQLite parados, **preserve** o banco
+atual e seus arquivos `-wal` e `-shm` em outro diretório. Copie o snapshot
+para uma pasta privada nova, abra a cópia em modo leitura, verifique
+`PRAGMA integrity_check` e as contagens. Não misture os sidecars antigos com
+o snapshot. Voltar ao snapshot recupera o estado anterior: quantidades
+fracionárias continuam presentes e esta versão exigirá novamente a migração.

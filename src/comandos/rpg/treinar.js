@@ -13,11 +13,11 @@ export default {
     async executar(ctx) {
         const p = ctx.config.prefixo
         const h = carregarHeroi(ctx.usuarioId)
-        if (!h) return ctx.responder(`🐉 Crie seu herói primeiro: *${p}rpgcriar*.`)
+        if (!h) return ctx.recusar(`🐉 Crie seu herói primeiro: *${p}rpgcriar*.`)
         const chave = `${ctx.usuarioId}:${hoje()}`
         const feitos = Number(lerConfigGrupo('treinos', chave) ?? 0)
-        if (feitos >= TREINOS_POR_DIA) return ctx.responderComBotoes(`🏋️ Você já treinou ${TREINOS_POR_DIA} vezes hoje. O corpo precisa descansar: volte amanhã, ou vá batalhar com *${p}batalhar*.`, [{ id: `${p}batalhar`, texto: '⚔️ Batalhar' }])
-        if (!gastarEnergia(h, 1)) return ctx.responder(`⚡ Sem energia pra treinar. +1 em ${formatarTempo(tempoProximaEnergia(h))}.`)
+        if (feitos >= TREINOS_POR_DIA) return ctx.recusarComBotoes(`🏋️ Você já treinou ${TREINOS_POR_DIA} vezes hoje. O corpo precisa descansar: volte amanhã, ou vá batalhar com *${p}batalhar*.`, [{ id: `${p}batalhar`, texto: '⚔️ Batalhar' }])
+        if (!gastarEnergia(h, 1)) return ctx.recusar(`⚡ Sem energia pra treinar. +1 em ${formatarTempo(tempoProximaEnergia(h))}.`)
         salvarConfigGrupo('treinos', chave, feitos + 1)
         const xp = Math.max(5, Math.round(monstroPara(h.nivel, () => 0.5).xp / 2))
         const subiu = ganharXpHeroi(h, xp)

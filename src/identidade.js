@@ -4,7 +4,11 @@ export const normalizar = (jid) => (jid ? jidNormalizedUser(jid) : undefined)
 
 // Todos os ids conhecidos de quem mandou a mensagem (LID e/ou número), já sem sufixo de aparelho.
 export function idsDoRemetente(m) {
-    return [m.key.participant || m.key.remoteJid, m.key.participantAlt || m.key.remoteJidAlt]
+    const grupo=m.key.remoteJid?.endsWith('@g.us')
+    // Em grupo, o JID alternativo do chat não identifica o remetente.
+    const ids=grupo ? [m.key.participant,m.key.participantAlt] :
+        [m.key.participant || m.key.remoteJid,m.key.participantAlt || m.key.remoteJidAlt]
+    return ids
         .filter(Boolean)
         .map(normalizar)
 }

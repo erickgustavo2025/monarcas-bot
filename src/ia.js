@@ -1,12 +1,12 @@
 // A IA só usa mensagens de pessoas que consentiram. Histórico/gírias legados
 // não têm autoria verificável: não são enviados ao provedor nem usados no contexto.
 import { perguntar, iaConfigurada, ErroGroq } from './groq.js'
-import { lerConfigGrupo, salvarConfigGrupo, lembrarFato, memoriasDe, limparIaAntiga } from './banco.js'
+import { lerConfigGrupo, salvarConfigGrupo, preferenciasIa, limparIaAntiga } from './banco.js'
 import { capturarConversa, registrarMensagem, expirarConversas } from './conversa.js'
 import { normalizar } from './identidade.js'
 import { contextInfoDe } from './mensagem.js'
 import { hoje } from './missoes.js'
-import { grupoIaAtivo, podeUsarIa, desdeConsentimento, impedimentoIa, tomDaIa, capturarPermissaoIa } from './privacidade-ia.js'
+import { grupoIaAtivo, podeUsarIa, acompanharRequisicao, impedimentoIa, tomDaIa, capturarPermissaoIa } from './privacidade-ia.js'
 
 export const LIMITE_PERGUNTA=5000
 export const CHANCE_PADRAO=0
@@ -40,31 +40,29 @@ function propriaCitada(ctx) {
 async function gerar(ctx,pergunta,{citada='',espontaneo=false,pularConversa=0,registrarPergunta=false}={}) {
     if(!podeUsarIa(ctx))return null
     limparIaAntiga();expirarConversas()
-    const aceitoEm=desdeConsentimento(ctx.idsDoUsuario)
     const permissao=capturarPermissaoIa(ctx)
     const conversa=capturarConversa(ctx.jid,{pular:pularConversa})
     const autorizado=()=>permissao()&&conversa.permitido()
+    const emVoo=acompanharRequisicao(autorizado)
     let resultado
     try {
         resultado=await perguntar({
             pergunta,nome:ctx.nome,citada,citadaAutor:citada?'a própria pessoa':'',espontaneo,
             conversa:conversa.texto,
-            memorias:memoriasDe(ctx.usuarioId,aceitoEm+1),
-            tom:tomDaIa(ctx.jid),permitido:autorizado
+            memorias:preferenciasIa(ctx.usuarioId),
+            tom:tomDaIa(ctx.jid),permitido:autorizado,signal:emVoo.signal
         })
     }catch(erro){
         if(!autorizado())return null
         throw erro
-    }
-    const {texto,fatos}=resultado
+    }finally{emVoo.finalizar()}
+    const {texto}=resultado
     // Consentimento pode ser retirado enquanto a requisição já iniciada aguarda.
     if(!autorizado())return null
-    const pediuMemoria=!espontaneo&&/\b(me chama|lembra|lembre|anota|anote|guarda|não esquece)\b/i.test(pergunta)
-    const novos=pediuMemoria?fatos.filter(f=>lembrarFato(ctx.usuarioId,f)).length:0
     if(registrarPergunta)registrarMensagem(ctx.jid,ctx.nome,pergunta,'',ctx.idsDoUsuario)
     // Não guardamos respostas derivadas, pois podem repetir conteúdo de terceiros.
     const resposta=texto.slice(0,3500)
-    return {texto:novos?`${resposta}\n\n_🧠 anotado na memória_`:resposta,autorizado}
+    return {texto:resposta,autorizado}
 }
 export async function responderComIA(ctx,pergunta,{porResposta=false}={}) {
     const impedimento=impedimentoIa(ctx)

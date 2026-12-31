@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import { planejarInventario } from './migracao-inventario.js'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -10,14 +11,18 @@ const arquivo = process.env.MONARCAS_DB ?? path.join(raiz, 'dados', 'monarcas.sq
 mkdirSync(path.dirname(arquivo), { recursive: true })
 
 const db = new DatabaseSync(arquivo)
+// Nunca transforme dados legados durante a inicialização: o operador decide após o dry-run.
+try {
+    if (planejarInventario(db).pendentes) throw Error('Inventário legado: pare o bot e consulte scripts/migrar-inventario.mjs antes de iniciar.')
+} catch (erro) { db.close(); throw erro }
 
 // VACUUM INTO faz snapshot consistente do banco aberto, inclusive das páginas em WAL.
 export const copiarBanco = destino => db.prepare('VACUUM INTO ?').run(destino)
 export const diretorioBackupsPadrao = () => arquivo === ':memory:'
     ? null : path.join(path.dirname(path.resolve(arquivo)), 'backups')
 
+db.exec('PRAGMA journal_mode = WAL')
 db.exec(`
-    PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS usuarios (
         id TEXT PRIMARY KEY,
         nome TEXT NOT NULL,
@@ -47,9 +52,16 @@ db.exec(`
 
 // Migração: colunas novas em bancos criados antes (não perde nada do que já existe)
 function migrar(tabela, novas) {
-    const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name)
-    for (const [coluna, tipo] of Object.entries(novas)) {
-        if (!colunas.includes(coluna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${tipo}`)
+    db.exec('BEGIN IMMEDIATE')
+    try {
+        const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name)
+        for (const [coluna, tipo] of Object.entries(novas)) {
+            if (!colunas.includes(coluna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${tipo}`)
+        }
+        db.exec('COMMIT')
+    } catch (erro) {
+        try { db.exec('ROLLBACK') } catch {}
+        throw erro
     }
 }
 migrar('usuarios', {
@@ -221,8 +233,7 @@ export function limparEsperasTeste() {
 }
 
 // ---------- inventário ----------
-// !comprar já aceitou "2.5": arredonda as quantidades quebradas que ficaram guardadas
-db.exec('UPDATE inventario SET qtd = CAST(ROUND(qtd) AS INTEGER) WHERE qtd <> CAST(qtd AS INTEGER)')
+
 const sqlDarItem = db.prepare(`
     INSERT INTO inventario (usuario, item, qtd) VALUES (?, ?, ?)
     ON CONFLICT(usuario, item) DO UPDATE SET qtd = qtd + excluded.qtd
@@ -257,6 +268,22 @@ db.exec(`
         valor INTEGER NOT NULL CHECK (valor > 0)
     );
 `)
+// Outbox privada, no mesmo commit do estorno: cair entre creditar e avisar não perde o aviso.
+db.exec(`CREATE TABLE IF NOT EXISTS avisos_estorno (
+    id TEXT PRIMARY KEY, chat TEXT NOT NULL, itens TEXT NOT NULL,
+    criado INTEGER NOT NULL, tentar_em INTEGER NOT NULL DEFAULT 0
+)`)
+const validadeAviso = 24 * 3600 * 1000
+export function avisosEstornoPendentes(agora = Date.now()) {
+    // Não enviar menções antigas: expira inclusive quando o bot ficou offline.
+    db.prepare('DELETE FROM avisos_estorno WHERE criado <= ?').run(agora - validadeAviso)
+    return db.prepare('SELECT * FROM avisos_estorno WHERE tentar_em <= ? ORDER BY criado,id LIMIT 20').all(agora)
+}
+export const reivindicarAvisoEstorno = (id, agora, ate) => db.prepare(
+    'UPDATE avisos_estorno SET tentar_em=? WHERE id=? AND tentar_em<=? RETURNING *'
+).get(ate,id,agora)
+export const adiarAvisoEstorno = (id,quando) => db.prepare('UPDATE avisos_estorno SET tentar_em=? WHERE id=?').run(quando,id)
+export const apagarAvisoEstorno = id => db.prepare('DELETE FROM avisos_estorno WHERE id=?').run(id)
 const sqlFecharAposta = db.prepare('DELETE FROM apostas_abertas WHERE id = ?')
 const sqlBuscarAposta = db.prepare('SELECT * FROM apostas_abertas WHERE id = ?')
 
@@ -294,6 +321,14 @@ export function devolverApostas() {
         for (const a of abertas) {
             if (sqlMudar.run(a.valor, a.usuario, a.valor).changes !== 1 || sqlFecharAposta.run(a.id).changes !== 1) {
                 throw Error('Não foi possível devolver a aposta.')
+            }
+        }
+        const inserir = db.prepare('INSERT INTO avisos_estorno(id,chat,itens,criado) VALUES (?,?,?,?)')
+        for (const [chat, grupo] of Map.groupBy(abertas,a=>a.chat)) {
+            // Mensagem com tamanho limitado, sem copiar o cadastro do jogador.
+            for (let i=0;i<grupo.length;i+=20) {
+                const itens=grupo.slice(i,i+20).map(({mencao,valor,jogo})=>({mencao,valor,jogo}))
+                inserir.run(novoIdEntrega(),chat,JSON.stringify(itens),Date.now())
             }
         }
         return abertas
@@ -657,13 +692,96 @@ db.exec(`
         ts INTEGER NOT NULL
     );
 `)
+// Preferências novas têm procedência explícita. A memória legada gerada pelo
+// modelo é só apagada/expirada, nunca promovida a preferência do usuário.
+db.exec(`CREATE TABLE IF NOT EXISTS ia_preferencia (
+    usuario TEXT NOT NULL, tipo TEXT NOT NULL, valor TEXT NOT NULL, ts INTEGER NOT NULL,
+    PRIMARY KEY (usuario,tipo))`)
+export function salvarPreferenciaIa(usuario,tipo,valor) {
+    db.prepare('INSERT INTO ia_preferencia VALUES (?,?,?,?) ON CONFLICT(usuario,tipo) DO UPDATE SET valor=excluded.valor, ts=excluded.ts')
+        .run(usuario,tipo,valor,Date.now())
+}
+export function preferenciasIa(usuario) {
+    return db.prepare('SELECT tipo,valor FROM ia_preferencia WHERE usuario=? AND ts>=? ORDER BY tipo').all(usuario,Date.now()-IA_RETENCAO_MS)
+        .map(({tipo,valor})=>tipo+': '+valor)
+}
+
+const PAR_IA='ia_par_revogacao', CONS_IA='ia_consentimento'
+export const uuidConsentimento=/^aceito:\d+:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+const parValido=(a,b)=>a!==b&&((a.endsWith('@lid')&&b.endsWith('@s.whatsapp.net'))||(b.endsWith('@lid')&&a.endsWith('@s.whatsapp.net')))
+// Somente IDs do remetente no envelope ou UUID criado no mesmo aceite.
+// Nome, menção, citação e horário não provam vínculo entre identificadores.
+export function idsRevogaveisIa(ids) {
+    const conhecidos=new Set(ids)
+    for(const id of conhecidos) {
+        const par=lerConfigGrupo(PAR_IA,id)
+        if(par&&parValido(id,par)&&lerConfigGrupo(PAR_IA,par)===id)conhecidos.add(par)
+        const aceite=lerConfigGrupo(CONS_IA,id)
+        if(!uuidConsentimento.test(aceite??''))continue
+        for(const {chave} of db.prepare('SELECT chave FROM config_grupo WHERE grupo=? AND valor=?').all(CONS_IA,aceite))
+            if(parValido(id,chave))conhecidos.add(chave)
+    }
+    return [...conhecidos]
+}
+function vincularParIa(ids) {
+    if(ids.length!==2||!parValido(...ids))return
+    for(const id of ids) {
+        const outro=lerConfigGrupo(PAR_IA,id)
+        if(outro&&!ids.includes(outro)&&lerConfigGrupo(PAR_IA,outro)===id)apagarConfigGrupo(PAR_IA,outro)
+    }
+    salvarConfigGrupo(PAR_IA,ids[0],ids[1]);salvarConfigGrupo(PAR_IA,ids[1],ids[0])
+}
+function apagarConsentimentoDos(alvos,versao){
+    for(const id of alvos) {
+        salvarConfigGrupo(CONS_IA,id,'off:'+versao)
+        esquecerMemorias(id)
+    }
+}
+// O envelope pode mostrar o par só DEPOIS do aceite individual. Guardar a
+// relação somente para titulares já registrados, sem conceder acesso por alias.
+export function observarParIa(ids,versao) {
+    if(ids.length!==2||!parValido(...ids))return []
+    const anteriores=ids.map(id=>lerConfigGrupo(PAR_IA,id))
+    if(anteriores[0]===ids[1]&&anteriores[1]===ids[0])return []
+    const registros=ids.map(id=>lerConfigGrupo(CONS_IA,id))
+    if(!registros.some(Boolean))return []
+    return transacao(()=>{
+        const conflito=anteriores.some((outro,i)=>outro&&outro!==ids[1-i]) ||
+            (registros.every(Boolean)&&registros[0]!==registros[1]&&registros.some(v=>v.startsWith('aceito:')))
+        // Mudança de associação: não herdar o aceite nem a memória do titular
+        // anterior. Exigir novo aceite explícito antes de usar o par reassociado.
+        const alvos=conflito?idsRevogaveisIa(ids):[]
+        if(conflito) {
+            apagarConsentimentoDos(alvos,versao())
+            for(const id of alvos)apagarConfigGrupo('ia_aviso_privacidade',id)
+        }
+        vincularParIa(ids)
+        return alvos
+    })
+}
+export function registrarConsentimentoIa(ids,registro) {
+    transacao(()=>{
+        vincularParIa(ids)
+        if(registro)for(const id of ids)salvarConfigGrupo(CONS_IA,id,registro)
+    })
+}
+export function revogarConsentimentoIa(ids,versao) {
+    return transacao(()=>{
+        const alvos=idsRevogaveisIa(ids)
+        // Reconhece um par legado cujo aceite compartilhava um UUID aleatório.
+        // Esse vínculo só pode revogar: nunca concede acesso ao identificador par.
+        vincularParIa(ids.length===2?ids:alvos)
+        apagarConsentimentoDos(alvos,versao)
+        return alvos
+    })
+}
 // Prazo de retenção local proposto para memória/histórico/gírias da IA.
 export const IA_RETENCAO_MS = 30 * 86_400_000
 export function limparIaAntiga(agora = Date.now()) {
     const corte = agora - IA_RETENCAO_MS
     return transacao(() => {
         let removidos = 0
-        for (const tabela of ['ia_historico','ia_memoria','ia_girias']) {
+        for (const tabela of ['ia_historico','ia_memoria','ia_girias','ia_preferencia']) {
             removidos += db.prepare(`DELETE FROM ${tabela} WHERE ts <= ?`).run(corte).changes
         }
         return removidos
@@ -694,7 +812,7 @@ export function lembrarFato(usuario, fato) {
     })
 }
 export const memoriasDe = (usuario, desde = 0) => db.prepare('SELECT fato FROM ia_memoria WHERE usuario = ? AND ts >= ? ORDER BY id').all(usuario, Math.max(desde, Date.now() - IA_RETENCAO_MS)).map((r) => r.fato)
-export const esquecerMemorias = (usuario) => db.prepare('DELETE FROM ia_memoria WHERE usuario = ?').run(usuario).changes
+export const esquecerMemorias = (usuario) => db.prepare('DELETE FROM ia_memoria WHERE usuario = ?').run(usuario).changes + db.prepare('DELETE FROM ia_preferencia WHERE usuario = ?').run(usuario).changes
 
 // ---------- gírias que a IA aprende em cada grupo ----------
 db.exec(`

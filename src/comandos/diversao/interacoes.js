@@ -23,7 +23,7 @@ const ACOES = {
 const nomesExibidos = { abracar: 'Abraçar', cafune: 'Cafuné', dancar: 'Dançar' }
 const comandos = Object.entries(ACOES).map(([nome, [emoji, apelidos, textos]]) => ({
     nome, apelidos,
-    descricao: `${emoji} ${nomesExibidos[nome] ?? nome[0].toUpperCase() + nome.slice(1)} em quem você marcar`,
+    descricao: `${emoji} ${nomesExibidos[nome] ?? nome[0].toUpperCase() + nome.slice(1)} ${nome === 'abracar' ? '' : 'em '}quem você marcar`,
     uso: `${nome} @pessoa`,
     soGrupo: true,
     async executar(ctx) {

@@ -6,7 +6,7 @@ import { carregarComandos } from './src/carregador.js'
 import { criarTratador } from './src/tratador.js'
 import { registrarEventos } from './src/eventos.js'
 import { iniciarLembretes } from './src/lembretes.js'
-import { devolverPendentes } from './src/apostas.js'
+import { devolverPendentes, iniciarAvisosEstorno } from './src/apostas.js'
 import { iniciarEnquetes, registrarVoto } from './src/enquetes.js'
 import { metadadosParaBaileys, aquecerGrupos } from './src/grupo.js'
 import { desligarGpu, matarTudoSincrono, gpuAtiva } from './src/gpu.js'
@@ -112,6 +112,7 @@ async function conectar() {
             reconexao.abriu()
             iniciarLembretes(sock)
             iniciarEnquetes(sock)
+            iniciarAvisosEstorno(sock)
             console.log('Monarcas Bot conectado!')
             devolverPendentes(sock).then((n) => { if (n) console.log(`${n} aposta(s) de partidas interrompidas devolvida(s)`) }).catch((e) => console.error('Erro ao devolver apostas:', e))
             aquecerGrupos(sock).then((n) => console.log(`${n} grupos em cache`)).catch((e) => console.warn('Não consegui aquecer o cache dos grupos:', e.message))

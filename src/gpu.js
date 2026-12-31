@@ -126,17 +126,25 @@ function despachar() {
 }
 
 // ---------- pedidos de imagem ----------
-export function solicitarImagem(prompt,permitido=()=>false) {
-    if(!permitido())return Promise.reject(new Error('sem consentimento'))
+export function solicitarImagem(prompt,permitido=()=>false,signal) {
+    if(signal?.aborted||!permitido())return Promise.reject(new Error('sem consentimento'))
     descartarSemPermissao()
     if (estado.fase !== 'pronta') return Promise.reject(new Error('GPU não está pronta'))
     if (fila.length >= MAX_FILA) return Promise.reject(new Error('fila cheia'))
     return new Promise((resolve, reject) => {
-        const pedido = { id: String(++contador), prompt, resolve, reject, permitido }
+        const limpar=()=>signal?.removeEventListener('abort',cancelar)
+        const pedido = { id: String(++contador), prompt, permitido,
+            resolve:valor=>{limpar();resolve(valor)},reject:erro=>{limpar();reject(erro)} }
+        const cancelar=()=>{
+            const i=fila.indexOf(pedido);if(i>=0)fila.splice(i,1)
+            emAndamento.delete(pedido.id);clearTimeout(pedido.timer)
+            pedido.reject(new Error('consentimento retirado'))
+        }
+        signal?.addEventListener('abort',cancelar,{once:true})
         pedido.timer = setTimeout(() => {
             const i = fila.indexOf(pedido); if (i >= 0) fila.splice(i, 1)
             emAndamento.delete(pedido.id)
-            reject(new Error('tempo esgotado'))
+            pedido.reject(new Error('tempo esgotado'))
         }, TIMEOUT_PEDIDO_MS())
         fila.push(pedido)
         estado.ultimaAtividade = Date.now()

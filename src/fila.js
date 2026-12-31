@@ -9,6 +9,7 @@ const SEM_VOLTA = new Set([401, 403, 404, 406, 410])
 const emVoo = new Set()
 
 export function oQueFazer(erro) {
+    if (erro?.code === 'TRANSPORTE_OCUPADO') return 'adiarChat'
     const texto = String(erro?.message ?? erro)
     const status = Number(erro?.output?.statusCode ?? erro?.statusCode)
     if (SEM_VOLTA.has(Number(erro?.data)) || /^(forbidden|not-authorized|item-not-found|not-acceptable|gone)$/i.test(texto)) return 'descartar'
@@ -45,6 +46,10 @@ export async function entregarVencidos(itens, { entregar, reivindicar, adiar, co
                     await entregar(atual)
                 } catch (erro) {
                     const acao = oQueFazer(erro)
+                    if (acao === 'adiarChat') {
+                        adiar(atual, Date.now() + RETENTATIVA)
+                        return 'pendente' // não foi ao transporte; outros chats continuam
+                    }
                     if (acao === 'esperar') {
                         adiar(atual, 0)
                         return 'esperar'
