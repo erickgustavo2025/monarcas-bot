@@ -1,11 +1,14 @@
-import { lembretesVencidos, apagarLembrete } from './banco.js'
+import { lembretesVencidos, apagarLembrete, reivindicarLembrete, adiarLembrete } from './banco.js'
 import { textoMencao } from './grupo.js'
-import { entregarVencidos, relogio } from './fila.js'
+import { entregarPaginas, relogio } from './fila.js'
 
 let sockAtual
 let timer
 
-export const entregarLembretes = (sock) => entregarVencidos(lembretesVencidos(), {
+export const entregarLembretes = (sock, { timeoutMs } = {}) => entregarPaginas(lembretesVencidos, {
+    timeoutMs,
+    reivindicar: (l, agora, ate) => reivindicarLembrete(l.id, agora, ate),
+    adiar: (l, quando) => adiarLembrete(l.id, quando),
     nome: 'lembrete',
     venceuEm: (l) => l.quando,
     concluir: (l) => apagarLembrete(l.id),
@@ -14,7 +17,7 @@ export const entregarLembretes = (sock) => entregarVencidos(lembretesVencidos(),
         return sock.sendMessage(l.jid, {
             text: `⏰ *LEMBRETE* ${ehGrupo ? textoMencao(l.mencao) : ''}\n\n${l.texto}`.replace('  ', ' '),
             mentions: ehGrupo ? [l.mencao] : []
-        })
+        }, { messageId: l.envio_id })
     }
 })
 

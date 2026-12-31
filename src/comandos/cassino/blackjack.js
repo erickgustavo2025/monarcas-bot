@@ -33,12 +33,15 @@ function marcarTempo(ctx, m) {
     m.timer.unref?.()
 }
 
-async function encerrar(ctx, m, resultado, aviso) {
-    clearTimeout(m.timer)
-    mesas.delete(chave(ctx))
+async function encerrar(ctx, m, resultado, aviso, progredir = false) {
+    if (mesas.get(chave(ctx)) !== m) return
     const pagamentos = { vitoria: m.aposta * 2, blackjack: Math.floor(m.aposta * 2.5), empate: m.aposta, derrota: 0 }
     const credito = pagamentos[resultado]
-    fecharApostas([m.id], [[ctx.usuarioId, credito]])
+    const liquidada = fecharApostas([m.id], [[ctx.usuarioId, credito]])
+    clearTimeout(m.timer)
+    mesas.delete(chave(ctx))
+    if (!liquidada) return
+    if (progredir) await ctx.progredir('aposta')
     const u = obterUsuario(ctx.usuarioId, ctx.nome)
     const texto = {
         vitoria: `🎉 *Você ganhou!* +${formatarMoedas(m.aposta)}`,
@@ -72,12 +75,14 @@ export default {
 
         const m = { id, aposta, jogador: [comprar(), comprar()], dealer: [comprar(), comprar()] }
         mesas.set(chave(ctx), m)
-        marcarTempo(ctx, m)
-        await ctx.progredir('aposta')
-
+        // O blackjack natural termina antes de disponibilizar jogadas/timer
+        // ou aguardar notificações da missão.
         const bjJogador = total(m.jogador) === 21
         const bjDealer = total(m.dealer) === 21
-        if (bjJogador || bjDealer) return encerrar(ctx, m, bjJogador && bjDealer ? 'empate' : bjJogador ? 'blackjack' : 'derrota')
+        if (bjJogador || bjDealer) return encerrar(ctx, m, bjJogador && bjDealer ? 'empate' : bjJogador ? 'blackjack' : 'derrota', undefined, true)
+        marcarTempo(ctx, m)
+        await ctx.progredir('aposta')
+        if (mesas.get(chave(ctx)) !== m) return
         await ctx.responderComBotoes(`${mesa(ctx, m, true)}\n\n*${ctx.config.prefixo}pedir* mais uma carta ou *${ctx.config.prefixo}parar*?`, jogadas(ctx.config.prefixo))
     }
 }

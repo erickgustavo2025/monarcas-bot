@@ -79,8 +79,8 @@ export default {
                         const linhas = [`🏆 *${s.bat.lados[iv].nome} venceu!*`, `📈 Rating: ${hv.rating} (+${delta}) · 📉 ${hp.rating} (-${delta})`]
                         if (aposta) {
                             const pote = Math.floor(aposta * 2 * (1 - TAXA))
-                            fecharApostas(apostas, [[lados[iv].id, pote]])
-                            linhas.push(`💰 Levou ${formatarMoedas(pote)} da aposta (taxa ${TAXA * 100}%)`)
+                            if (fecharApostas(apostas, [[lados[iv].id, pote]])) linhas.push(`💰 Levou ${formatarMoedas(pote)} da aposta (taxa ${TAXA * 100}%)`)
+                            else linhas.push('💰 As apostas já foram encerradas ou devolvidas.')
                         }
                         // desistência relâmpago não dá prêmio (evita combinar de perder pra farmar)
                         const valeu = !(s.bat.fim.motivo === 'desistencia' && s.bat.rodada < 3)

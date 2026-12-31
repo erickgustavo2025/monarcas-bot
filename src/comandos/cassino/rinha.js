@@ -14,13 +14,13 @@ async function sortearVencedor(jid, enviar) {
     rinhas.delete(jid)
     clearTimeout(r.timer)
     if (r.jogadores.length < 2) {
-        fecharApostas(r.jogadores.map((j) => j.aposta), r.jogadores.map((j) => [j.id, r.valor]))
+        if (!fecharApostas(r.jogadores.map((j) => j.aposta), r.jogadores.map((j) => [j.id, r.valor]))) return
         return enviar(`🐓 A rinha foi cancelada: precisava de pelo menos 2 jogadores. Moedas devolvidas.`)
     }
     const pote = r.valor * r.jogadores.length
     const premio = Math.floor(pote * (1 - TAXA))
     const vencedor = escolher(r.jogadores)
-    fecharApostas(r.jogadores.map((j) => j.aposta), [[vencedor.id, premio]])
+    if (!fecharApostas(r.jogadores.map((j) => j.aposta), [[vencedor.id, premio]])) return
     await enviar({
         text: `🐓 *RINHA!* ${r.jogadores.length} lutadores, pote de ${formatarMoedas(pote)}\n\n${r.jogadores.map((j) => `${j.emoji} ${j.nome}`).join('\n')}\n\n💥 Poeira sobe... penas voam...\n🏆 *${vencedor.emoji} ${vencedor.nome}* venceu e levou *${formatarMoedas(premio)}*! _(taxa ${TAXA * 100}%)_`,
         mentions: [vencedor.jid]

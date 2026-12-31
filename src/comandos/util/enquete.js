@@ -41,7 +41,11 @@ export function lerEnquete(texto) {
 // A enquete em questão: a que a pessoa respondeu (citou) ou, se não citou, a mais recente do chat
 function acharEnquete(ctx) {
     const citada = contextInfoDe(ctx.m.message)?.stanzaId
-    return (citada && buscarEnquete(citada)) || ultimaEnqueteDoChat(ctx.jid)
+    if (citada) {
+        const e = buscarEnquete(citada)
+        if (e) return e.jid === ctx.jid ? e : undefined
+    }
+    return ultimaEnqueteDoChat(ctx.jid)
 }
 
 export default {
@@ -89,9 +93,10 @@ const comandoEncerrar = {
     async executar(ctx) {
         const e = acharEnquete(ctx)
         if (!e) return ctx.responder('📊 Não achei nenhuma enquete minha por aqui.')
-        if (e.encerrada) return ctx.responder(formatarResultado(e, { final: true }))
+        if (e.encerrada) return ctx.responder('📊 Essa enquete já foi encerrada. Use o comando de resultado para ver o placar.')
         if (e.criador !== ctx.usuarioId && !(await ctx.souAdmin())) return ctx.responder('🚫 Só quem criou a enquete (ou um admin) pode encerrar.')
-        await encerrar(ctx.sock, e)
+        const estado = await encerrar(ctx.sock, e)
+        if (estado !== 'enviado' && estado !== 'concluido') return ctx.responder('📊 Enquete encerrada. O resultado não pôde ser enviado agora.')
     }
 }
 

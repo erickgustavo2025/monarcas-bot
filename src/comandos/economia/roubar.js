@@ -30,7 +30,8 @@ export default {
 
         const multa = limitar(Math.round(eu.moedas * 0.1), 100, 600)
         if (alvo.escudo_ate > Date.now()) {
-            transferir(ctx.usuarioId, alvoGrupo.usuarioId, multa)
+            if (!transferir(ctx.usuarioId, alvoGrupo.usuarioId, multa)) return ctx.recusar('💸 Não deu pra concluir a tentativa.')
+            ctx.confirmarEfeito()
             return ctx.responder({ text: `🛡️ ${ctx.textoMencao(alvoGrupo.jid)} está com escudo! Você tropeçou e deixou ${formatarMoedas(multa)} pra trás (foram pra vítima).`, ...mencao })
         }
 
@@ -38,11 +39,13 @@ export default {
         const chance = limitar(0.4 + 0.03 * (nivelDoXp(eu.xp) - nivelDoXp(alvo.xp)), 0.2, 0.6)
         if (Math.random() < chance) {
             const roubo = Math.min(1500, Math.floor(alvo.moedas * sortear(8, 20) / 100))
-            transferir(alvoGrupo.usuarioId, ctx.usuarioId, roubo)
+            if (!transferir(alvoGrupo.usuarioId, ctx.usuarioId, roubo)) return ctx.recusar('💸 Não deu pra concluir a tentativa.')
+            ctx.confirmarEfeito()
             marcarAssaltado(alvoGrupo.usuarioId)
             return ctx.responder({ text: `🦹 *ROUBO BEM-SUCEDIDO!* (chance ${Math.round(chance * 100)}%)\nVocê levou ${formatarMoedas(roubo)} de ${ctx.textoMencao(alvoGrupo.jid)}!\n_Dica pra vítima: guarde no !banco ou compre um escudo._`, ...mencao })
         }
-        transferir(ctx.usuarioId, alvoGrupo.usuarioId, multa)
+        if (!transferir(ctx.usuarioId, alvoGrupo.usuarioId, multa)) return ctx.recusar('💸 Não deu pra concluir a tentativa.')
+        ctx.confirmarEfeito()
         await ctx.responder({ text: `🚓 *DEU RUIM!* (chance era ${Math.round(chance * 100)}%) ${ctx.textoMencao(alvoGrupo.jid)} te pegou no flagra.\nVocê pagou ${formatarMoedas(multa)} de indenização pra vítima.`, ...mencao })
     }
 }

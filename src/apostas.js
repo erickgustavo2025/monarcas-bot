@@ -9,8 +9,9 @@ let devolvidas = false
 // Chamado sempre que conecta. Só a primeira vez depois de ligar vale: nas reconexões as partidas continuam vivas.
 export async function devolverPendentes(sock) {
     if (devolvidas) return 0
-    devolvidas = true
+    // Só aquele que concluiu a transação pode marcar a recuperação; se falhar, a próxima conexão tenta novamente.
     const abertas = devolverApostas()
+    devolvidas = true
     const porChat = Map.groupBy(abertas, (a) => a.chat)
     for (const [chat, lista] of porChat) {
         const linhas = lista.map((a) => `• ${textoMencao(a.mencao)}: ${formatarMoedas(a.valor)} (${a.jogo})`)

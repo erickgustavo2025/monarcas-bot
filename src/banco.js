@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -182,6 +183,7 @@ db.exec(`
     );
 `)
 const sqlFecharAposta = db.prepare('DELETE FROM apostas_abertas WHERE id = ?')
+const sqlBuscarAposta = db.prepare('SELECT * FROM apostas_abertas WHERE id = ?')
 
 // Cobra a aposta e guarda que ela está em jogo. Retorna o id, ou null se faltou saldo.
 export function abrirAposta({ usuario, mencao, chat, jogo, valor }) {
@@ -190,18 +192,35 @@ export function abrirAposta({ usuario, mencao, chat, jogo, valor }) {
         return Number(db.prepare('INSERT INTO apostas_abertas (usuario, mencao, chat, jogo, valor) VALUES (?, ?, ?, ?, ?)').run(usuario, mencao ?? usuario, chat, jogo, valor).lastInsertRowid)
     })
 }
-// Fecha as apostas da partida e paga os prêmios ([[usuario, moedas]]) juntos, ou nada acontece.
+// Fecha as apostas da partida e paga os prêmios ([[usuario, moedas]]) juntos,
+// ou nada acontece. Uma partida já liquidada/devolvida não paga novamente.
 export function fecharApostas(ids, premios = []) {
-    transacao(() => {
-        for (const id of ids) sqlFecharAposta.run(id)
-        for (const [usuario, moedas] of premios) if (moedas > 0) sqlMudar.run(moedas, usuario, moedas)
+    if (!Array.isArray(ids) || !ids.length || ids.some(id => !Number.isSafeInteger(id) || id <= 0) || new Set(ids).size !== ids.length) return false
+    return transacao(() => {
+        const abertas = ids.map(id => sqlBuscarAposta.get(id))
+        if (abertas.some(a => !a)) return false
+        const participantes = new Set(abertas.map(a => a.usuario))
+        if (!Array.isArray(premios) || premios.some(p => !Array.isArray(p) || !participantes.has(p[0]) || !Number.isSafeInteger(p[1]) || p[1] < 0) ||
+            new Set(premios.map(p => p[0])).size !== premios.length) return false
+        for (const id of ids) {
+            if (sqlFecharAposta.run(id).changes !== 1) throw Error('Não foi possível fechar a aposta.')
+        }
+        for (const [usuario, moedas] of premios) {
+            if (moedas > 0 && sqlMudar.run(moedas, usuario, moedas).changes !== 1) throw Error('Não foi possível pagar a aposta.')
+        }
+        return true
     })
 }
 // Devolve tudo que ficou em aberto e retorna o que foi devolvido.
+// Se algum crédito falhar, preserva TODAS as reservas para poder tentar de novo.
 export function devolverApostas() {
     return transacao(() => {
         const abertas = db.prepare('SELECT * FROM apostas_abertas ORDER BY id').all()
-        for (const a of abertas) { sqlMudar.run(a.valor, a.usuario, a.valor); sqlFecharAposta.run(a.id) }
+        for (const a of abertas) {
+            if (sqlMudar.run(a.valor, a.usuario, a.valor).changes !== 1 || sqlFecharAposta.run(a.id).changes !== 1) {
+                throw Error('Não foi possível devolver a aposta.')
+            }
+        }
         return abertas
     })
 }
@@ -240,14 +259,23 @@ db.exec(`
         texto TEXT NOT NULL
     );
 `)
+// O identificador de envio fica persistido para repetir a mesma mensagem após
+// falha/queda, sem gerar um ID novo no Baileys.
+const novoIdEntrega = () => '3EB0' + randomBytes(9).toString('hex').toUpperCase()
+migrar('lembretes', { tentar_em: 'INTEGER NOT NULL DEFAULT 0', envio_id: 'TEXT' })
 export const criarLembrete = ({ jid, usuario, mencao, quando, texto }) =>
     db.prepare('INSERT INTO lembretes (jid, usuario, mencao, quando, texto) VALUES (?, ?, ?, ?, ?)').run(jid, usuario, mencao, quando, texto)
 export const lembretesDe = (usuario) =>
     db.prepare('SELECT * FROM lembretes WHERE usuario = ? ORDER BY quando').all(usuario)
 export const apagarLembretesDe = (usuario) => db.prepare('DELETE FROM lembretes WHERE usuario = ?').run(usuario)
 export const lembretesVencidos = (agora = Date.now()) =>
-    db.prepare('SELECT * FROM lembretes WHERE quando <= ? ORDER BY quando LIMIT 20').all(agora)
+    db.prepare('SELECT * FROM lembretes WHERE quando <= ? AND tentar_em <= ? ORDER BY quando, id LIMIT 20').all(agora, agora)
 export const apagarLembrete = (id) => db.prepare('DELETE FROM lembretes WHERE id = ?').run(id)
+export const adiarLembrete = (id, quando) => db.prepare('UPDATE lembretes SET tentar_em = ? WHERE id = ?').run(quando, id)
+export const reivindicarLembrete = (id, agora, ate) => db.prepare(`
+    UPDATE lembretes SET tentar_em = ?, envio_id = COALESCE(envio_id, ?)
+    WHERE id = ? AND quando <= ? AND tentar_em <= ? RETURNING *
+`).get(ate, novoIdEntrega(), id, agora, agora)
 
 // ---------- enquetes (o bot guarda a enquete e conta os votos; o WhatsApp não faz isso sozinho) ----------
 db.exec(`
@@ -271,6 +299,10 @@ db.exec(`
         PRIMARY KEY (enquete, votante)
     );
 `)
+migrar('enquetes', {
+    resultado_pendente: 'INTEGER NOT NULL DEFAULT 0', resultado_em: 'INTEGER',
+    tentar_em: 'INTEGER NOT NULL DEFAULT 0', envio_id: 'TEXT'
+})
 export const criarEnquete = (e) =>
     db.prepare('INSERT INTO enquetes (id, jid, criador, segredo, pergunta, opcoes, multi, criada, fim) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(e.id, e.jid, e.criador, e.segredo, e.pergunta, JSON.stringify(e.opcoes), e.multi ? 1 : 0, Date.now(), e.fim ?? null)
@@ -278,20 +310,48 @@ const lerEnquete = (r) => (r ? { ...r, opcoes: JSON.parse(r.opcoes), multi: Bool
 export const buscarEnquete = (id) => lerEnquete(db.prepare('SELECT * FROM enquetes WHERE id = ?').get(id))
 export const ultimaEnqueteDoChat = (jid) => lerEnquete(db.prepare('SELECT * FROM enquetes WHERE jid = ? ORDER BY criada DESC LIMIT 1').get(jid))
 export const enquetesVencidas = (agora = Date.now()) =>
-    db.prepare('SELECT * FROM enquetes WHERE encerrada = 0 AND fim IS NOT NULL AND fim <= ? ORDER BY fim LIMIT 10').all(agora).map(lerEnquete)
-export const encerrarEnquete = (id) => db.prepare('UPDATE enquetes SET encerrada = 1 WHERE id = ?').run(id)
+    db.prepare(`
+        SELECT * FROM enquetes WHERE ((encerrada = 0 AND fim IS NOT NULL AND fim <= ?) OR resultado_pendente = 1)
+        AND tentar_em <= ? ORDER BY COALESCE(resultado_em, fim), id LIMIT 10
+    `).all(agora, agora).map(lerEnquete)
+// Fechar a enquete e postar seu resultado são operações separadas. A primeira
+// congela o placar antes de qualquer I/O; a segunda pode ser retomada.
+export const prepararEncerramentoEnquete = (id, jid, agora = Date.now()) => db.prepare(`
+    UPDATE enquetes SET encerrada = 1, resultado_pendente = 1, resultado_em = ?, tentar_em = 0
+    WHERE id = ? AND jid = ? AND encerrada = 0
+`).run(agora, id, jid).changes === 1
+export const reivindicarResultadoEnquete = (id, agora, ate) => lerEnquete(db.prepare(`
+    UPDATE enquetes SET encerrada = 1, resultado_pendente = 1,
+        resultado_em = COALESCE(resultado_em, fim, ?), tentar_em = ?, envio_id = COALESCE(envio_id, ?)
+    WHERE id = ? AND tentar_em <= ? AND
+        (resultado_pendente = 1 OR (encerrada = 0 AND fim IS NOT NULL AND fim <= ?))
+    RETURNING *
+`).get(agora, ate, novoIdEntrega(), id, agora, agora))
+export const adiarResultadoEnquete = (id, quando) =>
+    db.prepare('UPDATE enquetes SET tentar_em = ? WHERE id = ? AND resultado_pendente = 1').run(quando, id)
+export const encerrarEnquete = (id) =>
+    db.prepare('UPDATE enquetes SET encerrada = 1, resultado_pendente = 0 WHERE id = ?').run(id)
 // Cada pessoa tem um voto por enquete (o último vale). ids = todos os ids conhecidos dela, pra não contar duas vezes (LID e número).
-export function salvarVoto(enquete, votante, ids, selecionadas, ts) {
-    transacao(() => {
-        for (const id of ids) db.prepare('DELETE FROM enquete_votos WHERE enquete = ? AND votante = ?').run(enquete, id)
-        db.prepare('INSERT OR REPLACE INTO enquete_votos (enquete, votante, selecionadas, ts) VALUES (?, ?, ?, ?)').run(enquete, votante, JSON.stringify(selecionadas), ts)
+export function salvarVoto(enquete, votante, ids, selecionadas, ts, jid) {
+    if (!Number.isSafeInteger(ts) || ts <= 0 || typeof jid !== 'string') return false
+    return transacao(() => {
+        const agora = Date.now()
+        const e = db.prepare('SELECT jid, fim, encerrada FROM enquetes WHERE id = ?').get(enquete)
+        if (!e || e.jid !== jid || e.encerrada || (e.fim !== null && (agora >= e.fim || ts >= e.fim))) return false
+        const conhecidos = [...new Set([votante, ...ids])]
+        const ultimo = db.prepare('SELECT ts FROM enquete_votos WHERE enquete = ? AND votante = ?')
+        if (conhecidos.some(id => (ultimo.get(enquete, id)?.ts ?? 0) >= ts)) return false
+        for (const id of conhecidos) db.prepare('DELETE FROM enquete_votos WHERE enquete = ? AND votante = ?').run(enquete, id)
+        db.prepare('INSERT INTO enquete_votos (enquete, votante, selecionadas, ts) VALUES (?, ?, ?, ?)').run(enquete, votante, JSON.stringify(selecionadas), ts)
+        return true
     })
 }
 export const votosDaEnquete = (id) => db.prepare('SELECT votante, selecionadas FROM enquete_votos WHERE enquete = ?').all(id).map((r) => ({ votante: r.votante, selecionadas: JSON.parse(r.selecionadas) }))
 export function limparEnquetesAntigas(maxIdadeMs = 30 * 86_400_000) {
     const corte = Date.now() - maxIdadeMs
-    db.prepare('DELETE FROM enquete_votos WHERE enquete IN (SELECT id FROM enquetes WHERE criada < ?)').run(corte)
-    db.prepare('DELETE FROM enquetes WHERE criada < ?').run(corte)
+    const inativas = 'criada < ? AND ((encerrada = 1 AND resultado_pendente = 0) OR (encerrada = 0 AND fim IS NULL))'
+    db.prepare(`DELETE FROM enquete_votos WHERE enquete IN (SELECT id FROM enquetes WHERE ${inativas})`).run(corte)
+    db.prepare(`DELETE FROM enquetes WHERE ${inativas}`).run(corte)
 }
 
 // ---------- banco (dinheiro guardado não pode ser roubado) ----------

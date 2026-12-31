@@ -1,6 +1,16 @@
 // Grupo de mentira pros testes: banco na memória, sem rede e sem WhatsApp
 
-process.env.MONARCAS_DB ??= ':memory:'
+import path from 'node:path'
+import { tmpdir } from 'node:os'
+
+// Não usar MONARCAS_DB herdado da máquina. Só o teste de reinício pode
+// pedir, explicitamente, seu arquivo temporário recém-criado.
+const fixture = new URL(import.meta.url).searchParams.get('fixture-db')
+if (fixture && (path.dirname(path.dirname(path.resolve(fixture))) !== path.resolve(tmpdir()) ||
+    !path.basename(path.dirname(fixture)).startsWith('monarcas-') || path.basename(fixture) !== 'teste.sqlite')) {
+    throw new Error('Fixture de teste não autorizada.')
+}
+process.env.MONARCAS_DB = fixture || ':memory:'
 process.env.MONARCAS_PAUSA_LOTE_MS = '0'
 globalThis.fetch = async () => { throw new Error('sem rede nos testes') }
 

@@ -2,11 +2,11 @@
 // Os votos chegam cifrados (só quem tem a chave da enquete, no caso o próprio bot, consegue ler).
 import { createHash } from 'node:crypto'
 import { decryptPollVote } from '@whiskeysockets/baileys'
-import { buscarEnquete, salvarVoto, votosDaEnquete, enquetesVencidas, encerrarEnquete, limparEnquetesAntigas } from './banco.js'
+import { buscarEnquete, salvarVoto, votosDaEnquete, enquetesVencidas, encerrarEnquete, limparEnquetesAntigas, prepararEncerramentoEnquete, reivindicarResultadoEnquete, adiarResultadoEnquete } from './banco.js'
 import { idsDoBot } from './grupo.js'
 import { idsDoRemetente, idDoRemetente, normalizar } from './identidade.js'
 import { formatarTempo } from './util.js'
-import { entregarVencidos, relogio } from './fila.js'
+import { entregarVencidos, entregarPaginas, relogio } from './fila.js'
 
 const hashDaOpcao = (nome) => createHash('sha256').update(nome).digest('hex')
 
@@ -37,7 +37,7 @@ export function registrarVoto(sock, m) {
     const id = u?.pollCreationMessageKey?.id
     if (!u?.vote || !id) return false
     const enquete = buscarEnquete(id)
-    if (!enquete || enquete.encerrada) return false
+    if (!enquete || enquete.jid !== m.key.remoteJid || enquete.encerrada || (enquete.fim !== null && Date.now() >= enquete.fim)) return false
     const voto = decifrar(sock, enquete, m, u.vote)
     if (!voto) {
         console.warn(`[enquete] não consegui decifrar um voto da enquete ${id}`)
@@ -46,8 +46,7 @@ export function registrarVoto(sock, m) {
     const ids = m.key.fromMe ? idsDoBot(sock) : idsDoRemetente(m)
     const votante = m.key.fromMe ? (ids.find((j) => j.endsWith('@lid')) ?? ids[0]) : idDoRemetente(m)
     const selecionadas = (voto.selectedOptions ?? []).map((o) => Buffer.from(o).toString('hex'))
-    salvarVoto(id, votante, ids, selecionadas, Number(u.senderTimestampMs ?? Date.now()))
-    return true
+    return salvarVoto(id, votante, ids, selecionadas, Number(u.senderTimestampMs ?? Date.now()), m.key.remoteJid)
 }
 
 // { opcoes: [{ nome, votos, pct }], pessoas }
@@ -87,18 +86,28 @@ export function formatarResultado(enquete, { final = false, agora = Date.now() }
     ].filter((l, i, a) => l !== '' || (a[i - 1] !== '' && i !== a.length - 1)).join('\n').trim()
 }
 
-export async function encerrar(sock, enquete) {
-    await sock.sendMessage(enquete.jid, { text: formatarResultado(enquete, { final: true }) })
-    encerrarEnquete(enquete.id)
+function entregaResultados(sock, timeoutMs) {
+    return {
+        nome: 'enquete', timeoutMs,
+        venceuEm: (e) => e.resultado_em ?? e.fim,
+        reivindicar: (e, agora, ate) => reivindicarResultadoEnquete(e.id, agora, ate),
+        adiar: (e, quando) => adiarResultadoEnquete(e.id, quando),
+        concluir: (e) => encerrarEnquete(e.id),
+        entregar: (e) => sock.sendMessage(e.jid, { text: formatarResultado(e, { final: true }) }, { messageId: e.envio_id })
+    }
 }
 
-// Mesma regra dos lembretes: uma enquete num grupo de onde o bot saiu não segura o resultado das outras.
-export const entregarResultados = (sock) => entregarVencidos(enquetesVencidas(), {
-    nome: 'enquete',
-    venceuEm: (e) => e.fim,
-    concluir: (e) => encerrarEnquete(e.id),
-    entregar: (e) => encerrar(sock, e)
-})
+export async function encerrar(sock, enquete, { timeoutMs } = {}) {
+    // A reivindicação de resultado é compartilhada pelo comando e pelo relógio.
+    prepararEncerramentoEnquete(enquete.id, enquete.jid)
+    const atual = buscarEnquete(enquete.id)
+    if (!atual || atual.jid !== enquete.jid || !atual.resultado_pendente) return 'concluido'
+    const [resultado] = await entregarVencidos([atual], entregaResultados(sock, timeoutMs))
+    return resultado
+}
+
+export const entregarResultados = (sock, { timeoutMs } = {}) =>
+    entregarPaginas(enquetesVencidas, entregaResultados(sock, timeoutMs))
 
 let sockAtual
 let timer

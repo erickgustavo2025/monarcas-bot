@@ -19,7 +19,8 @@ export default {
         const sorte = Math.random()
         const [, variacao] = RESULTADOS.find(([limite]) => sorte < limite)
         const delta = Math.round(valor * variacao)
-        mudarMoedas(ctx.usuarioId, delta)
+        if (!mudarMoedas(ctx.usuarioId, delta)) return ctx.recusar('💸 Não deu pra concluir o investimento.')
+        ctx.confirmarEfeito()
         const pct = Math.round(variacao * 100)
         await ctx.responder(`📊 *INVESTIMENTO*\n\nVocê investiu ${formatarMoedas(valor)}\n${delta >= 0 ? `📈 Valorizou ${pct}%! +${formatarMoedas(delta)}` : `📉 Desvalorizou ${-pct}%... -${formatarMoedas(-delta)}`}\n👛 Carteira: ${formatarMoedas(u.moedas + delta)}`)
     }

@@ -402,6 +402,8 @@ Os dados dos usuários ficam em `dados/` (fora do Git). Faça backup dessa pasta
 
 - O prefixo aceito é `!` ou `-` (mude em `src/config.js`).
 - Identificação de usuário: o Baileys v7 usa LID (`@lid`) em vez de número. O bot junta os dois no mesmo usuário (veja `src/identidade.js`).
+- Moedas são virtuais, sem depósito, saque ou valor real. Partidas pendentes de blackjack, rinha e PvP são canceladas e estornadas uma única vez no reinício; falha de aviso não duplica o saldo.
+- Lembretes e enquetes usam uma fila isolada: falhas de um item não bloqueiam os demais; enquetes encerradas não aceitam novos votos.
 - Ranking de moedas e XP são **globais** (todos os grupos juntos). Moedas no banco não podem ser roubadas.
 - Alguns comandos dependem de sites gratuitos (clima, cotação, tradutor, pesquisas, imagem por IA) e podem falhar se o site estiver fora do ar. Eles avisam e não derrubam o bot.
 - **Não incluído de propósito:** download de vídeos/áudios de sites (depende de ferramentas externas e de direitos autorais), conteúdo +18, busca de países (a API passou a exigir cadastro com chave), Uno e dominó.
