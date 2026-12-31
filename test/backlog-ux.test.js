@@ -182,3 +182,8 @@ test('MB060: vídeo para figurinha indica processamento antes de baixar, reaçã
     await assert.rejects(cmd.executar(ctx),/fim fixture/)
     assert.deepEqual(eventos,['⏳','baixar'])
 })
+
+test('descrição da piada e de abraçar usa a regência do catálogo', () => {
+    assert.match(registro.comandos.get('piada').descricao, /Piada aleatória$/)
+    assert.match(registro.comandos.get('abracar').descricao, /Abraçar quem você marcar$/)
+})

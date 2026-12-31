@@ -170,7 +170,7 @@ Prefixo principal: `!`. 262 comandos registrados pelo carregador, listados por c
 | `!fato` | `!curiosidade` | 🧠 Você sabia? aleatório | — |
 | `!conselho` | `!dica` | 💡 Conselho do dia aleatório | — |
 | `!cantada` | `!paquera` | 😘 Cantada aleatória | — |
-| `!abracar @pessoa` | `!abraco` `!hug` | 🤗 Abraçar em quem você marcar | 👥 grupo |
+| `!abracar @pessoa` | `!abraco` `!hug` | 🤗 Abraçar quem você marcar | 👥 grupo |
 | `!beijar @pessoa` | `!beijo` `!kiss` | 😘 Beijar em quem você marcar | 👥 grupo |
 | `!tapa @pessoa` | `!slap` | 👋 Tapa em quem você marcar | 👥 grupo |
 | `!cafune @pessoa` | `!carinho` | 🥰 Cafuné em quem você marcar | 👥 grupo |

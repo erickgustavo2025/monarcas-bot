@@ -261,6 +261,22 @@ db.exec(`
         valor INTEGER NOT NULL CHECK (valor > 0)
     );
 `)
+// Outbox privada, no mesmo commit do estorno: cair entre creditar e avisar não perde o aviso.
+db.exec(`CREATE TABLE IF NOT EXISTS avisos_estorno (
+    id TEXT PRIMARY KEY, chat TEXT NOT NULL, itens TEXT NOT NULL,
+    criado INTEGER NOT NULL, tentar_em INTEGER NOT NULL DEFAULT 0
+)`)
+const validadeAviso = 24 * 3600 * 1000
+export function avisosEstornoPendentes(agora = Date.now()) {
+    // Não enviar menções antigas: expira inclusive quando o bot ficou offline.
+    db.prepare('DELETE FROM avisos_estorno WHERE criado <= ?').run(agora - validadeAviso)
+    return db.prepare('SELECT * FROM avisos_estorno WHERE tentar_em <= ? ORDER BY criado,id LIMIT 20').all(agora)
+}
+export const reivindicarAvisoEstorno = (id, agora, ate) => db.prepare(
+    'UPDATE avisos_estorno SET tentar_em=? WHERE id=? AND tentar_em<=? RETURNING *'
+).get(ate,id,agora)
+export const adiarAvisoEstorno = (id,quando) => db.prepare('UPDATE avisos_estorno SET tentar_em=? WHERE id=?').run(quando,id)
+export const apagarAvisoEstorno = id => db.prepare('DELETE FROM avisos_estorno WHERE id=?').run(id)
 const sqlFecharAposta = db.prepare('DELETE FROM apostas_abertas WHERE id = ?')
 const sqlBuscarAposta = db.prepare('SELECT * FROM apostas_abertas WHERE id = ?')
 
@@ -298,6 +314,14 @@ export function devolverApostas() {
         for (const a of abertas) {
             if (sqlMudar.run(a.valor, a.usuario, a.valor).changes !== 1 || sqlFecharAposta.run(a.id).changes !== 1) {
                 throw Error('Não foi possível devolver a aposta.')
+            }
+        }
+        const inserir = db.prepare('INSERT INTO avisos_estorno(id,chat,itens,criado) VALUES (?,?,?,?)')
+        for (const [chat, grupo] of Map.groupBy(abertas,a=>a.chat)) {
+            // Mensagem com tamanho limitado, sem copiar o cadastro do jogador.
+            for (let i=0;i<grupo.length;i+=20) {
+                const itens=grupo.slice(i,i+20).map(({mencao,valor,jogo})=>({mencao,valor,jogo}))
+                inserir.run(novoIdEntrega(),chat,JSON.stringify(itens),Date.now())
             }
         }
         return abertas

@@ -1,23 +1,40 @@
-// Partidas de blackjack, rinha e PvP ficam só na memória. Se o bot desligou no meio de alguma, a aposta continua
-// guardada no banco: ao ligar de novo, ele devolve as moedas e avisa no chat.
-import { devolverApostas } from './banco.js'
+// Recuperação apenas após reinício. Avisos gravados com o estorno têm entrega independente.
+import { devolverApostas, avisosEstornoPendentes, reivindicarAvisoEstorno, adiarAvisoEstorno, apagarAvisoEstorno, lerConfigGrupo } from './banco.js'
 import { textoMencao } from './grupo.js'
 import { formatarMoedas } from './util.js'
+import { entregarPaginas, relogio } from './fila.js'
 
-let devolvidas = false
+let devolvidas = false, socketAtual, timer
+export function iniciarAvisosEstorno(sock) {
+    socketAtual = sock
+    timer ??= relogio(() => entregarAvisosEstorno(socketAtual))
+}
 
-// Chamado sempre que conecta. Só a primeira vez depois de ligar vale: nas reconexões as partidas continuam vivas.
+function entregarAvisosEstorno(sock) {
+    return entregarPaginas(avisosEstornoPendentes, {
+        nome: 'estorno',
+        venceuEm: a => a.criado,
+        reivindicar: (a,agora,ate) => reivindicarAvisoEstorno(a.id,agora,ate),
+        adiar: (a,quando) => adiarAvisoEstorno(a.id,quando),
+        concluir: a => apagarAvisoEstorno(a.id),
+        entregar(a) {
+            const permitido = () => Date.now() < a.criado + 24*3600*1000 && lerConfigGrupo(a.chat,'bot_off')!=='1'
+            if (!permitido()) return
+            const itens = JSON.parse(a.itens)
+            const linhas = itens.map(v => `• ${textoMencao(v.mencao)}: ${formatarMoedas(v.valor)} (${v.jogo})`)
+            return sock.sendMessage(a.chat, {
+                text: `🔄 Reiniciei no meio de uma partida, então ela foi cancelada. Apostas devolvidas:\n\n${linhas.join('\n')}`,
+                mentions: [...new Set(itens.map(v=>v.mencao))]
+            }, { messageId:a.id, permitido })
+        }
+    })
+}
+
 export async function devolverPendentes(sock) {
-    if (devolvidas) return 0
-    // Só aquele que concluiu a transação pode marcar a recuperação; se falhar, a próxima conexão tenta novamente.
-    const abertas = devolverApostas()
-    devolvidas = true
-    const porChat = Map.groupBy(abertas, (a) => a.chat)
-    for (const [chat, lista] of porChat) {
-        const linhas = lista.map((a) => `• ${textoMencao(a.mencao)}: ${formatarMoedas(a.valor)} (${a.jogo})`)
-        try {
-            await sock.sendMessage(chat, { text: `🔄 Reiniciei no meio de uma partida, então ela foi cancelada. Apostas devolvidas:\n\n${linhas.join('\n')}`, mentions: [...new Set(lista.map((a) => a.mencao))] })
-        } catch (erro) { console.warn('Aposta devolvida, mas não consegui avisar no chat:', erro.message) }
-    }
-    return abertas.length
+    // Não estornar partidas iniciadas neste processo numa simples reconexão.
+    let n = 0
+    if (!devolvidas) { n=devolverApostas().length; devolvidas=true }
+    // Reconectar tenta apenas o aviso pendente; jamais credita o valor outra vez.
+    await entregarAvisosEstorno(sock)
+    return n
 }
