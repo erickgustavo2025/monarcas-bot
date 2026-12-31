@@ -21,8 +21,8 @@ export const copiarBanco = destino => db.prepare('VACUUM INTO ?').run(destino)
 export const diretorioBackupsPadrao = () => arquivo === ':memory:'
     ? null : path.join(path.dirname(path.resolve(arquivo)), 'backups')
 
+db.exec('PRAGMA journal_mode = WAL')
 db.exec(`
-    PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS usuarios (
         id TEXT PRIMARY KEY,
         nome TEXT NOT NULL,
@@ -52,9 +52,16 @@ db.exec(`
 
 // Migração: colunas novas em bancos criados antes (não perde nada do que já existe)
 function migrar(tabela, novas) {
-    const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name)
-    for (const [coluna, tipo] of Object.entries(novas)) {
-        if (!colunas.includes(coluna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${tipo}`)
+    db.exec('BEGIN IMMEDIATE')
+    try {
+        const colunas = db.prepare(`PRAGMA table_info(${tabela})`).all().map((c) => c.name)
+        for (const [coluna, tipo] of Object.entries(novas)) {
+            if (!colunas.includes(coluna)) db.exec(`ALTER TABLE ${tabela} ADD COLUMN ${coluna} ${tipo}`)
+        }
+        db.exec('COMMIT')
+    } catch (erro) {
+        try { db.exec('ROLLBACK') } catch {}
+        throw erro
     }
 }
 migrar('usuarios', {

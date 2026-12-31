@@ -10,7 +10,7 @@ import { criarTratador } from '../src/tratador.js'
 import { criarFilaEnvios } from '../src/fila-envios.js'
 import { entregarLembretes } from '../src/lembretes.js'
 
-test('duas entregas no mesmo grupo: transporte preso não segura a segunda nem duplica a primeira tardia',async()=>{
+test('duas entregas no mesmo grupo: a segunda espera o transporte incerto e não ultrapassa a primeira',async()=>{
     const jid='revisao@g.us',u='fila-revisao@lid', chamadas=[]
     for(const [texto,atraso] of [['lento',100],['saudável',50]]) banco.criarLembrete({jid,usuario:u,mencao:u,quando:Date.now()-atraso,texto})
     let liberar
@@ -18,15 +18,15 @@ test('duas entregas no mesmo grupo: transporte preso não segura a segunda nem d
         chamadas.push(o.messageId)
         return c.text.includes('lento')?new Promise(r=>{liberar=r}):Promise.resolve({key:{id:'ok'}})
     }}
-    criarTratador(sock,registro,{filaEnvios:criarFilaEnvios({prazoTransporteMs:5})})
+    criarTratador(sock,registro,{filaEnvios:criarFilaEnvios({prazoTransporteMs:100})})
     try {
         await entregarLembretes(sock,{timeoutMs:25})
-        assert.equal(chamadas.length,2)
-        assert.equal(new Set(chamadas).size,2)
-        assert.deepEqual(banco.lembretesDe(u).map(l=>l.texto),['lento'])
+        assert.equal(chamadas.length,1)
         await entregarLembretes(sock,{timeoutMs:25})
-        assert.equal(chamadas.length,2)
-    } finally { liberar?.(); await new Promise(r=>setImmediate(r)) }
+        assert.equal(chamadas.length,1)
+    } finally { liberar?.(); await new Promise(r=>setTimeout(r,10)) }
+    assert.equal(chamadas.length,2)
+    assert.equal(new Set(chamadas).size,2)
     assert.deepEqual(banco.lembretesDe(u),[])
 })
 
@@ -84,18 +84,75 @@ test('inventário: boot não altera legado, plano sem escrita, snapshot privado 
     }finally{rmSync(pasta,{recursive:true,force:true})}
 })
 
-test('limite de transportes incertos; fechar socket solta pendências, sem enviar o excedente',async()=>{
-    const fila=criarFilaEnvios({prazoTransporteMs:5,maxEnviosAtrasados:2})
+test('timeout mantém o chat bloqueado até o transporte resolver; depois a fila se recupera',async()=>{
+    const fila=criarFilaEnvios({prazoTransporteMs:5}), chamados=[]
+    let liberar
+    const primeira=fila('revisao@g.us',()=>{chamados.push(1);return new Promise(r=>{liberar=r})})
+    await new Promise(r=>setImmediate(r))
+    const primeiraFalhou=assert.rejects(primeira,erro=>erro.code==='TRANSPORTE_TIMEOUT')
+    const segundaFalhou=assert.rejects(fila('revisao@g.us',()=>{chamados.push(2)}),erro=>erro.code==='TRANSPORTE_OCUPADO')
+    await Promise.all([primeiraFalhou,segundaFalhou])
+    assert.deepEqual(chamados,[1])
+    liberar()
+    await new Promise(r=>setImmediate(r))
+    assert.equal(await fila('revisao@g.us',async()=>{chamados.push(3);return 3}),3)
+    assert.deepEqual(chamados,[1,3])
+})
+
+test('um envio antigo concluído não libera chat se outra fila ainda tem envio incerto',async()=>{
+    const filaA=criarFilaEnvios({prazoTransporteMs:5}), filaB=criarFilaEnvios({prazoTransporteMs:1000})
+    let liberarA, liberarB
+    const primeiro=filaA('concorrente@g.us',()=>new Promise(r=>{liberarA=r}))
+    const segundo=filaB('concorrente@g.us',()=>new Promise(r=>{liberarB=r}))
+    await new Promise(r=>setImmediate(r))
+    await assert.rejects(primeiro,erro=>erro.code==='TRANSPORTE_TIMEOUT')
+    liberarB()
+    await segundo
+    const nova=filaEnvio=>filaEnvio('concorrente@g.us',async()=>7)
+    const filaC=criarFilaEnvios()
+    await assert.rejects(nova(filaC),erro=>erro.code==='TRANSPORTE_OCUPADO')
+    liberarA()
+    await new Promise(r=>setImmediate(r))
+    assert.equal(await nova(filaC),7)
+})
+
+test('envio sem resposta libera o grupo após a espera, sem repetir nem liberar outro envio incerto', async () => {
+    const jid = 'recuperacao@g.us'
+    const fila = criarFilaEnvios({ prazoTransporteMs: 5, recuperacaoMs: 20 })
+    const nova = criarFilaEnvios({ prazoTransporteMs: 5 })
+    let resolverAntigo
+    let chamadas = 0
+    const antigo = fila(jid, () => {
+        chamadas++
+        return new Promise(resolve => { resolverAntigo = resolve })
+    })
+    await assert.rejects(antigo, { code: 'TRANSPORTE_TIMEOUT' })
+    await assert.rejects(nova(jid, () => 1), { code: 'TRANSPORTE_OCUPADO' })
+    await new Promise(resolve => setTimeout(resolve, 40))
+    assert.equal(await fila(jid, () => 2), 2)
+    assert.equal(chamadas, 1)
+    await assert.rejects(nova(jid, () => new Promise(() => {})), { code: 'TRANSPORTE_TIMEOUT' })
+    resolverAntigo()
+    await new Promise(resolve => setImmediate(resolve))
+    await assert.rejects(fila(jid, () => 3), { code: 'TRANSPORTE_OCUPADO' })
+})
+
+test('fechar socket encerra envio incerto e rejeita a fila sem chamar transportes seguintes',async()=>{
+    const fila=criarFilaEnvios({prazoTransporteMs:1000})
     const controlador=new AbortController(), signal=controlador.signal, chamados=[]
-    const entregar=id=>fila('revisao@g.us',()=>{chamados.push(id);return new Promise(()=>{})},{signal})
-    const primeira=assert.rejects(entregar(1),/Connection Closed/), segunda=assert.rejects(entregar(2),/Connection Closed/)
-    await assert.rejects(entregar(3),erro=>erro.code==='TRANSPORTE_OCUPADO')
-    await assert.rejects(entregar(4),erro=>erro.code==='TRANSPORTE_OCUPADO')
-    assert.deepEqual(chamados,[1,2])
-    assert.equal(await fila('outro@g.us',async()=>5),5)
+    let liberar
+    const primeira=assert.rejects(fila('revisao@g.us',()=>{chamados.push(1);return new Promise(r=>{liberar=r})},{signal}),/Connection Closed/)
+    const segunda=assert.rejects(fila('revisao@g.us',()=>{chamados.push(2);return Promise.resolve()},{signal}),/Connection Closed/)
+    await new Promise(r=>setImmediate(r))
     controlador.abort(Error('Connection Closed'))
     await Promise.all([primeira,segunda])
-    assert.equal(await fila('revisao@g.us',async()=>6),6)
+    assert.deepEqual(chamados,[1])
+    const novoSocket=criarFilaEnvios()
+    await assert.rejects(novoSocket('revisao@g.us',async()=>{chamados.push(3)}),erro=>erro.code==='TRANSPORTE_OCUPADO')
+    liberar()
+    await new Promise(r=>setImmediate(r))
+    assert.equal(await novoSocket('revisao@g.us',async()=>{chamados.push(4);return 4}),4)
+    assert.deepEqual(chamados,[1,4])
 })
 
 test('migração falha fechada com trigger que impede reconciliação; mantém original e snapshot',()=>{
