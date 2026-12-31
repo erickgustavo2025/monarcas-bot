@@ -661,13 +661,94 @@ db.exec(`
         ts INTEGER NOT NULL
     );
 `)
+// Preferências novas têm procedência explícita. A memória legada gerada pelo
+// modelo é só apagada/expirada, nunca promovida a preferência do usuário.
+db.exec(`CREATE TABLE IF NOT EXISTS ia_preferencia (
+    usuario TEXT NOT NULL, tipo TEXT NOT NULL, valor TEXT NOT NULL, ts INTEGER NOT NULL,
+    PRIMARY KEY (usuario,tipo))`)
+export function salvarPreferenciaIa(usuario,tipo,valor) {
+    db.prepare('INSERT INTO ia_preferencia VALUES (?,?,?,?) ON CONFLICT(usuario,tipo) DO UPDATE SET valor=excluded.valor, ts=excluded.ts')
+        .run(usuario,tipo,valor,Date.now())
+}
+export function preferenciasIa(usuario) {
+    return db.prepare('SELECT tipo,valor FROM ia_preferencia WHERE usuario=? AND ts>=? ORDER BY tipo').all(usuario,Date.now()-IA_RETENCAO_MS)
+        .map(({tipo,valor})=>tipo+': '+valor)
+}
+
+const PAR_IA='ia_par_revogacao', CONS_IA='ia_consentimento'
+const uuidConsentimento=/^aceito:\d+:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const parValido=(a,b)=>a!==b&&((a.endsWith('@lid')&&b.endsWith('@s.whatsapp.net'))||(b.endsWith('@lid')&&a.endsWith('@s.whatsapp.net')))
+// Somente IDs do remetente no envelope ou UUID criado no mesmo aceite.
+// Nome, menção, citação e horário não provam vínculo entre identificadores.
+export function idsRevogaveisIa(ids) {
+    const conhecidos=new Set(ids)
+    for(const id of conhecidos) {
+        const par=lerConfigGrupo(PAR_IA,id)
+        if(par&&parValido(id,par)&&lerConfigGrupo(PAR_IA,par)===id)conhecidos.add(par)
+        const aceite=lerConfigGrupo(CONS_IA,id)
+        if(!uuidConsentimento.test(aceite??''))continue
+        for(const {chave} of db.prepare('SELECT chave FROM config_grupo WHERE grupo=? AND valor=?').all(CONS_IA,aceite))
+            if(parValido(id,chave))conhecidos.add(chave)
+    }
+    return [...conhecidos]
+}
+function vincularParIa(ids) {
+    if(ids.length!==2||!parValido(...ids))return
+    for(const id of ids) {
+        const outro=lerConfigGrupo(PAR_IA,id)
+        if(outro&&!ids.includes(outro)&&lerConfigGrupo(PAR_IA,outro)===id)apagarConfigGrupo(PAR_IA,outro)
+    }
+    salvarConfigGrupo(PAR_IA,ids[0],ids[1]);salvarConfigGrupo(PAR_IA,ids[1],ids[0])
+}
+function apagarConsentimentoDos(alvos,versao){
+    for(const id of alvos) {
+        salvarConfigGrupo(CONS_IA,id,'off:'+versao)
+        esquecerMemorias(id)
+    }
+}
+// O envelope pode mostrar o par só DEPOIS do aceite individual. Guardar a
+// relação somente para titulares já registrados, sem conceder acesso por alias.
+export function observarParIa(ids,versao) {
+    if(ids.length!==2||!parValido(...ids))return []
+    const anteriores=ids.map(id=>lerConfigGrupo(PAR_IA,id))
+    if(anteriores[0]===ids[1]&&anteriores[1]===ids[0])return []
+    if(!ids.some(id=>lerConfigGrupo(CONS_IA,id)))return []
+    return transacao(()=>{
+        const conflito=anteriores.some((outro,i)=>outro&&outro!==ids[1-i])
+        // Mudança de associação: não herdar o aceite nem a memória do titular
+        // anterior. Exigir novo aceite explícito antes de usar o par reassociado.
+        const alvos=conflito?idsRevogaveisIa(ids):[]
+        if(conflito) {
+            apagarConsentimentoDos(alvos,versao())
+            for(const id of alvos)apagarConfigGrupo('ia_aviso_privacidade',id)
+        }
+        vincularParIa(ids)
+        return alvos
+    })
+}
+export function registrarConsentimentoIa(ids,registro) {
+    transacao(()=>{
+        vincularParIa(ids)
+        if(registro)for(const id of ids)salvarConfigGrupo(CONS_IA,id,registro)
+    })
+}
+export function revogarConsentimentoIa(ids,versao) {
+    return transacao(()=>{
+        const alvos=idsRevogaveisIa(ids)
+        // Reconhece um par legado cujo aceite compartilhava um UUID aleatório.
+        // Esse vínculo só pode revogar: nunca concede acesso ao identificador par.
+        vincularParIa(ids.length===2?ids:alvos)
+        apagarConsentimentoDos(alvos,versao)
+        return alvos
+    })
+}
 // Prazo de retenção local proposto para memória/histórico/gírias da IA.
 export const IA_RETENCAO_MS = 30 * 86_400_000
 export function limparIaAntiga(agora = Date.now()) {
     const corte = agora - IA_RETENCAO_MS
     return transacao(() => {
         let removidos = 0
-        for (const tabela of ['ia_historico','ia_memoria','ia_girias']) {
+        for (const tabela of ['ia_historico','ia_memoria','ia_girias','ia_preferencia']) {
             removidos += db.prepare(`DELETE FROM ${tabela} WHERE ts <= ?`).run(corte).changes
         }
         return removidos
@@ -698,7 +779,7 @@ export function lembrarFato(usuario, fato) {
     })
 }
 export const memoriasDe = (usuario, desde = 0) => db.prepare('SELECT fato FROM ia_memoria WHERE usuario = ? AND ts >= ? ORDER BY id').all(usuario, Math.max(desde, Date.now() - IA_RETENCAO_MS)).map((r) => r.fato)
-export const esquecerMemorias = (usuario) => db.prepare('DELETE FROM ia_memoria WHERE usuario = ?').run(usuario).changes
+export const esquecerMemorias = (usuario) => db.prepare('DELETE FROM ia_memoria WHERE usuario = ?').run(usuario).changes + db.prepare('DELETE FROM ia_preferencia WHERE usuario = ?').run(usuario).changes
 
 // ---------- gírias que a IA aprende em cada grupo ----------
 db.exec(`

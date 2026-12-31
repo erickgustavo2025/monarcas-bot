@@ -9,7 +9,7 @@ import { lerLista, semAcento } from './listas.js'
 import { progredir } from './missoes.js'
 import { registrarMensagem } from './conversa.js'
 import { talvezSeIntrometer } from './ia.js'
-import { podeUsarIa } from './privacidade-ia.js'
+import { podeUsarIa, sairDaIa, capturarEstadoConsentimento, grupoPermiteAutorIa, observarIdentidadeIa } from './privacidade-ia.js'
 import { checarConquistas } from './conquistas.js'
 import { textoDaResposta, criarEnvios } from './interativo.js'
 import { sugerirComandos, podeSugerir } from './sugestoes.js'
@@ -182,6 +182,8 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
     // A chegada (antes da fila de entrada) consome o crédito. O tratador
     // também chama esta função, para rodar isoladamente e validar menu numérico.
     const admissoes = new WeakMap()
+    const estadosIa = new WeakMap()
+    const avisosSaida = criarLimiteComandos({capacidade:1})
     const ultimoToque = new WeakMap()
     function admitir(m, textoFinal) {
         const anterior = admissoes.get(m)
@@ -197,9 +199,24 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         const usuario = ids.find(id => id.endsWith('@lid')) ?? ids[0]
         if (!usuario) return { permitido:false }
 
+        observarIdentidadeIa(ids)
         const palavra = prefixo ? texto.slice(prefixo.length).trim().toLowerCase() : ''
         const chat = m.key.remoteJid
         const comando = registro.comandos.get(palavra.split(/\s+/)[0])
+        // Somente o envelope autenticado do remetente identifica o titular. Não
+        // processar a retirada na fila de entrada nem depois de rate-limit/moderação.
+        if (comando?.nome==='ia' && /^(sair|optout)$/.test(palavra.split(/\s+/)[1]??'')) {
+            sairDaIa({idsDoUsuario:ids})
+            const adm={permitido:false}
+            admissoes.set(m,adm)
+            if(grupoPermiteAutorIa(chat,ids)&&avisosSaida.tentar(usuario).permitido) {
+                adm.aviso=sock.sendMessage(chat,{text:'✅ Consentimento retirado. Memórias e contexto individuais apagados da base ativa. A retirada não apaga cópias de recuperação anteriores.'},{prioritario:true,permitido:()=>grupoPermiteAutorIa(chat,ids)}).catch(()=>{})
+            }
+            return adm
+        }
+        // Inclusive texto sem prefixo e pedidos de consentimento: não reutilizar
+        // uma mensagem antiga quando a pessoa retirar ou renovar o aceite na espera.
+        if(!estadosIa.has(m))estadosIa.set(m,capturarEstadoConsentimento(ids))
         const silenciado = !m.key.fromMe && chat.endsWith('@g.us') && lerLista(chat, 'silenciados').includes(usuario)
         const desligado = chat.endsWith('@g.us') && lerConfigGrupo(chat, 'bot_off') === '1' && comando?.nome !== 'bot'
         if (silenciado || desligado) {
@@ -259,6 +276,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             ctx.remetente = ids[0]
             ctx.nome = sock.user?.name || 'Monarcas Bot'
         }
+        ctx.estadoIaAtual=estadosIa.get(m)
         const chave = `${ctx.jid}:${ctx.remetente}`
 
         if (!proprio && await moderar(ctx)) return
@@ -346,6 +364,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
 
         const inicio = Date.now()
         try {
+            if (['ia','imagine'].includes(cmd.nome) && !ctx.estadoIaAtual()) return
             await cmd.executar(ctx)
             if (cmd.cooldown && !ctx.semEspera && !ctx.efeitoCumprido) ctx.confirmarEfeito()
             const gasto = Date.now() - inicio

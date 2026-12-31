@@ -1,9 +1,9 @@
 import { iaConfigurada } from '../../groq.js'
-import { memoriasDe, esquecerMemorias, limparHistoricoIA, esquecerGirias, salvarConfigGrupo, limparIaAntiga } from '../../banco.js'
+import { preferenciasIa, salvarPreferenciaIa, idsRevogaveisIa, esquecerMemorias, limparHistoricoIA, esquecerGirias, salvarConfigGrupo, limparIaAntiga } from '../../banco.js'
 import { responderComIA, ehRespostaDaIA, chanceDoGrupo, CHANCE_LIGADA, LIMITE_PERGUNTA } from '../../ia.js'
 import { contextInfoDe } from '../../mensagem.js'
-import { grupoIaAtivo, podeUsarIa, avisoPrivacidade, aceitarIa, sairDaIa, impedimentoIa, tomDaIa, invalidarPermissaoGrupo } from '../../privacidade-ia.js'
-import { esquecerPessoa, esquecerConversa } from '../../conversa.js'
+import { capturarPermissaoIa, grupoIaAtivo, podeUsarIa, avisoPrivacidade, aceitarIa, sairDaIa, impedimentoIa, tomDaIa, invalidarPermissaoGrupo } from '../../privacidade-ia.js'
+import { esquecerConversa } from '../../conversa.js'
 
 const ultimaVez=new Map()
 export default {
@@ -25,17 +25,28 @@ export default {
         }
         if(sub==='sair'||sub==='optout'){
             sairDaIa(ctx)
-            esquecerPessoa(ctx.idsDoUsuario)
-            return ctx.responder('✅ Consentimento retirado. Apaguei suas memórias individuais da base ativa e contexto em RAM; não enviarei mais suas mensagens à IA. Backups anteriores expiram com a rotação.')
+            return ctx.responder('✅ Consentimento retirado. Apaguei suas memórias individuais da base ativa e contexto em RAM; não enviarei mais suas mensagens à IA. A retirada não apaga cópias de recuperação anteriores.')
+        }
+        // Não extrai fatos livres do contexto/modelo, só preferências escolhidas
+        // pelo próprio remetente em privado, por enumeração e sem alvo externo.
+        if(sub==='lembrar'){
+            if(ctx.ehGrupo)return ctx.responder('🧠 Configure suas preferências no privado.')
+            if(!podeUsarIa(ctx))return ctx.responder(avisoPrivacidade(ctx))
+            const m=/^lembrar\s+(estilo)\s+(breve|detalhado)$/i.exec(pergunta)
+            if(!m)return ctx.responder('🧠 Use !ia lembrar estilo breve ou !ia lembrar estilo detalhado.')
+            salvarPreferenciaIa(ctx.usuarioId,m[1].toLowerCase(),m[2].toLowerCase())
+            return ctx.responder('🧠 Preferência registrada.')
         }
         if(sub==='memoria'||sub==='memória'){
+            if(!podeUsarIa(ctx))return ctx.responder('🧠 Nenhuma memória disponível.')
+            const permitido=capturarPermissaoIa(ctx)
             if(ctx.ehGrupo)return ctx.responder('🧠 Para sua privacidade, veja suas memórias no chat privado com o bot.')
-            const fatos=[...new Set(ctx.idsDoUsuario.flatMap(id=>memoriasDe(id)))]
-            return ctx.responder(fatos.length?`🧠 *Suas memórias locais:*\n${fatos.map(f=>'• '+f).join('\n')}\n_Apagar: ${p}ia esquecer_`:'🧠 Nenhuma memória local.')
+            const fatos=[...new Set(ctx.idsDoUsuario.flatMap(id=>preferenciasIa(id)))]
+            return ctx.responder(fatos.length?`🧠 *Suas memórias locais:*\n${fatos.map(f=>'• '+f).join('\n')}\n_Apagar: ${p}ia esquecer_`:'🧠 Nenhuma memória local.',permitido)
         }
         if(sub==='esquecer'){
             let n=0
-            for(const id of ctx.idsDoUsuario)n+=esquecerMemorias(id)
+            for(const id of idsRevogaveisIa(ctx.idsDoUsuario))n+=esquecerMemorias(id)
             return ctx.responder(`🧠 Apaguei ${n} memória(s) individual(is).`)
         }
 
