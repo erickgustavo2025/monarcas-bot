@@ -1,8 +1,15 @@
 import { obterUsuario, mudarMoedas } from '../../banco.js'
 import { formatarMoedas, escolher } from '../../util.js'
 
-const CUSTO = 50
-const PREMIOS = { '💎': 200, '💰': 120, '⭐': 80, '🍀': 50, '🔔': 40, '🍒': 30 }
+export const CUSTO = 50
+export const PREMIOS = { '💎': 200, '💰': 120, '⭐': 80, '🍀': 50, '🔔': 40, '🍒': 30 }
+
+// Símbolo que aparece 3 vezes ou mais (se forem dois, o que vale mais). undefined = não ganhou
+export function vencedorDa(celulas) {
+    const contagem = {}
+    for (const c of celulas) contagem[c] = (contagem[c] ?? 0) + 1
+    return Object.entries(contagem).filter(([, n]) => n >= 3).sort((a, b) => PREMIOS[b[0]] - PREMIOS[a[0]])[0]?.[0]
+}
 
 export default {
     nome: 'raspadinha',
@@ -14,9 +21,7 @@ export default {
 
         const simbolos = Object.keys(PREMIOS)
         const celulas = Array.from({ length: 6 }, () => escolher(simbolos))
-        const contagem = {}
-        for (const c of celulas) contagem[c] = (contagem[c] ?? 0) + 1
-        const vencedor = Object.entries(contagem).filter(([, n]) => n >= 3).sort((a, b) => PREMIOS[b[0]] - PREMIOS[a[0]])[0]?.[0]
+        const vencedor = vencedorDa(celulas)
         const premio = vencedor ? PREMIOS[vencedor] : 0
 
         mudarMoedas(ctx.usuarioId, premio - CUSTO)

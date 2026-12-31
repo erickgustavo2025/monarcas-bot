@@ -2,7 +2,7 @@ import { carregarHeroi, guardar, recompensar, pocoesDe, CLASSES } from '../../rp
 import { combatenteDoHeroi, novaBatalha } from '../../combate.js'
 import { iniciarLuta, sessaoDe } from '../../turnos.js'
 import { criarPedido, temPedido, botoesDoPedido } from '../../pedidos.js'
-import { buscarUsuario, mudarMoedas, lerConfigGrupo, salvarConfigGrupo, topPvp } from '../../banco.js'
+import { buscarUsuario, abrirAposta, fecharApostas, lerConfigGrupo, salvarConfigGrupo, topPvp } from '../../banco.js'
 import { progredir, hoje } from '../../missoes.js'
 import { formatarMoedas, lerQuantia } from '../../util.js'
 
@@ -54,9 +54,14 @@ export default {
         criarPedido(alvo.usuarioId, {
             async aoAceitar(c) {
                 if (sessaoDe(meuId) || sessaoDe(alvo.usuarioId)) return c.responder('⚔️ Um de vocês já entrou em outra luta.')
+                let apostas = []
                 if (aposta > 0) {
-                    if (!mudarMoedas(meuId, -aposta)) return c.responder('💸 O desafiante não tem mais moedas suficientes.')
-                    if (!mudarMoedas(alvo.usuarioId, -aposta)) { mudarMoedas(meuId, aposta); return c.responder(`💸 Você precisa de ${formatarMoedas(aposta)} pra aceitar.`) }
+                    const cobrar = (usuario, mencao) => abrirAposta({ usuario, mencao, chat: c.jid, jogo: 'PvP', valor: aposta })
+                    const minha = cobrar(meuId, meuJid)
+                    if (!minha) return c.responder('💸 O desafiante não tem mais moedas suficientes.')
+                    const dele = cobrar(alvo.usuarioId, alvo.jid)
+                    apostas = [minha, dele]
+                    if (!dele) { fecharApostas([minha], [[meuId, aposta]]); return c.responder(`💸 Você precisa de ${formatarMoedas(aposta)} pra aceitar.`) }
                 }
                 const h1 = carregarHeroi(meuId); const h2 = carregarHeroi(alvo.usuarioId)
                 const a = combatenteDoHeroi(h1, { nome: `${CLASSES[h1.classe].emoji} ${meuNome}`, jid: meuJid, usuarioId: meuId, pocoes: pocoesDe(meuId), limitePocoes: 2, hpCheio: true, pvp: true })
@@ -74,8 +79,8 @@ export default {
                         const linhas = [`🏆 *${s.bat.lados[iv].nome} venceu!*`, `📈 Rating: ${hv.rating} (+${delta}) · 📉 ${hp.rating} (-${delta})`]
                         if (aposta) {
                             const pote = Math.floor(aposta * 2 * (1 - TAXA))
-                            mudarMoedas(lados[iv].id, pote)
-                            linhas.push(`💰 Levou ${formatarMoedas(pote)} da aposta (taxa ${TAXA * 100}%)`)
+                            if (fecharApostas(apostas, [[lados[iv].id, pote]])) linhas.push(`💰 Levou ${formatarMoedas(pote)} da aposta (taxa ${TAXA * 100}%)`)
+                            else linhas.push('💰 As apostas já foram encerradas ou devolvidas.')
                         }
                         // desistência relâmpago não dá prêmio (evita combinar de perder pra farmar)
                         const valeu = !(s.bat.fim.motivo === 'desistencia' && s.bat.rodada < 3)

@@ -6,6 +6,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
+    "test": "node --test --test-timeout=60000 test/*.test.js",
     "kg": "node scripts/kaggle/kg.mjs",
     "setup:download": "bash scripts/instalar-downloader.sh"
   },

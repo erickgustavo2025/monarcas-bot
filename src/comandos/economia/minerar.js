@@ -14,11 +14,12 @@ export default {
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         if (quantidadeDoItem(ctx.usuarioId, 'picareta') < 1) {
-            return ctx.responder(`⛏️ Você precisa de uma *picareta*! Compre com *${ctx.config.prefixo}comprar picareta*.`)
+            return ctx.recusar(`⛏️ Você precisa de uma *picareta*! Compre com *${ctx.config.prefixo}comprar picareta*.`)
         }
         const [achado, bonus] = escolher(ACHADOS)
         const ganho = Math.round(sortear(150, 400) * bonus / 1.3)
-        mudarMoedas(ctx.usuarioId, ganho)
+        if (!mudarMoedas(ctx.usuarioId, ganho)) return ctx.recusar('💸 Não deu pra concluir a mineração.')
+        ctx.confirmarEfeito()
         await ctx.progredir('coleta')
         await ctx.responder(`⛏️ *MINERAÇÃO*\n\nVocê encontrou ${achado}!\n+${formatarMoedas(ganho)}\n💰 Saldo: ${formatarMoedas(u.moedas + ganho)}`)
     }

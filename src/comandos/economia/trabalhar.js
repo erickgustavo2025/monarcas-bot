@@ -21,7 +21,8 @@ export default {
     async executar(ctx) {
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
         const ganho = sortear(80, 200)
-        mudarMoedas(ctx.usuarioId, ganho)
+        if (!mudarMoedas(ctx.usuarioId, ganho)) return ctx.recusar('💸 Não deu pra concluir o trabalho.')
+        ctx.confirmarEfeito()
         const trabalho = TRABALHOS[sortear(0, TRABALHOS.length - 1)]
 
         await ctx.responder([

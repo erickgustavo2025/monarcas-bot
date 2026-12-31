@@ -58,7 +58,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | Comando | Apelidos | O que faz | Exige |
 |---|---|---|---|
 | `!bio sua frase` | `!setbio` | Define a frase que aparece no seu perfil (até 60 caracteres) | — |
-| `!comprar item [quantidade]` | `!buy` | Compra um item da loja | — |
+| `!comprar item [quantidade]` | `!buy` | Compra um item da loja (de 1 a 99 por vez) | — |
 | `!conquistas` | `!achievements` `!trofeus` `!medalhas` | Suas conquistas e as que faltam (cada uma dá moedas) | — |
 | `!daily` | `!diario` `!diária` `!diaria` | Resgata moedas grátis 1x por dia. Dias seguidos aumentam o prêmio (até 1400) e a cada 7 dias vem um Baú Raro | — |
 | `!inventario` | `!mochila` `!inv` | Mostra os itens que você tem | — |
@@ -97,8 +97,8 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!raspadinha` | `!raspa` `!scratch` | Raspadinha de 50 moedas: 3 símbolos iguais ou mais ganham prêmio (até 200) | — |
 | `!rinha valor  |  rinha começar` | `!emojifight` `!arena-emoji` | Rinha de emoji (estilo Loritta): abre uma rodada valendo X; quem quiser entra com !entrar pagando o mesmo valor. Em 60s um vencedor leva o pote (taxa de 5%) | 👥 grupo |
 | `!entrar` | `!participar` `!join` | Entra na rinha aberta no grupo (paga o mesmo valor de quem abriu) | 👥 grupo |
-| `!roleta vermelho|preto|verde|número valor` | `!roulette` | Aposta em vermelho/preto (2x), verde (14x) ou num número de 0 a 36 (36x) | — |
-| `!slot valor|tudo` | `!cacaniquel` `!maquininha` | Caça-níquel: 2 iguais devolve 2x, 3 iguais paga 5x (💎 10x, 7️⃣ 20x) | — |
+| `!roleta vermelho|preto|verde|número valor` | `!roulette` | Aposta em vermelho/preto (2x), verde ou num número de 0 a 36 (36x) | — |
+| `!slot valor|tudo` | `!cacaniquel` `!maquininha` | Caça-níquel: 2 iguais paga 1,7x, 3 iguais paga 5x (💎 10x, 7️⃣ 20x) | — |
 
 ### 🎮 jogos (6)
 
@@ -135,7 +135,7 @@ O prefixo é `!`. Todos os comandos abaixo aparecem no `!menu` do bot.
 | `!rankingrpg` | `!toprpg` `!rankrpg` | Os 10 heróis de maior nível | — |
 | `!rpgcriar classe` | `!criarguerreiro` `!criarheroi` `!rpgstart` | Cria seu herói do RPG escolhendo a classe (guerreiro, mago, arqueiro, ladino, clerigo) | — |
 | `!rpgperfil` | `!perfilrpg` `!heroi` | Ficha completa do seu herói: atributos, equipamentos, habilidade, história, PvP e energia | — |
-| `!treinar` | `!treino` `!train` | Treina no campo e ganha um pouco de XP sem arriscar a vida (a cada 10 min) | — |
+| `!treinar` | `!treino` `!train` | Treina no campo: metade do XP de uma batalha, sem risco. Gasta 1 de energia; até 10 por dia | — |
 | `!usar energetico` | `!consumir` | Usa um item da mochila. Por enquanto: energético (+5 de energia). Poções se usam durante a luta (!pocao) | — |
 
 ### 🛡️ clãs (2)
@@ -378,7 +378,7 @@ export default {
 }
 ```
 
-O `ctx` traz: `responder()`, `args`, `usuarioId`, `alvos()` (pessoas marcadas), `grupo()`, `baixar()`/`localizarMidia()` (mídia), e mais. Categorias novas: adicione em `src/config.js` e crie a pasta.
+O `ctx` traz: `responder()`, `recusar()` (responde que não deu e não gasta o `cooldown`), `args`, `usuarioId`, `alvos()` (pessoas marcadas), `grupo()`, `baixar()`/`localizarMidia()` (mídia), e mais. Categorias novas: adicione em `src/config.js` e crie a pasta.
 
 ## Estrutura
 
@@ -391,7 +391,10 @@ src/grupo.js          admins, menções e metadados de grupo (trata LID/número)
 src/ffmpeg.js         conversões de áudio/vídeo
 src/figurinha.js      conversão de imagens para figurinha
 src/comandos/         um arquivo por comando, uma pasta por categoria
+test/                 testes num grupo de mentira, sem parear número
 ```
+
+Pra testar: `npm test`. Não usa WhatsApp, internet nem o banco de verdade, e o GitHub roda sozinho a cada envio.
 
 Os dados dos usuários ficam em `dados/` (fora do Git). Faça backup dessa pasta e de `auth_info_baileys/` se for mudar de máquina.
 
@@ -399,6 +402,8 @@ Os dados dos usuários ficam em `dados/` (fora do Git). Faça backup dessa pasta
 
 - O prefixo aceito é `!` ou `-` (mude em `src/config.js`).
 - Identificação de usuário: o Baileys v7 usa LID (`@lid`) em vez de número. O bot junta os dois no mesmo usuário (veja `src/identidade.js`).
+- Moedas são virtuais, sem depósito, saque ou valor real. Partidas pendentes de blackjack, rinha e PvP são canceladas e estornadas uma única vez no reinício; falha de aviso não duplica o saldo.
+- Lembretes e enquetes usam uma fila isolada: falhas de um item não bloqueiam os demais; enquetes encerradas não aceitam novos votos.
 - Ranking de moedas e XP são **globais** (todos os grupos juntos). Moedas no banco não podem ser roubadas.
 - Alguns comandos dependem de sites gratuitos (clima, cotação, tradutor, pesquisas, imagem por IA) e podem falhar se o site estiver fora do ar. Eles avisam e não derrubam o bot.
 - **Não incluído de propósito:** download de vídeos/áudios de sites (depende de ferramentas externas e de direitos autorais), conteúdo +18, busca de países (a API passou a exigir cadastro com chave), Uno e dominó.
