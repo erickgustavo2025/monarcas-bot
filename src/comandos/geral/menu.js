@@ -21,7 +21,7 @@ function menuPrincipal(ctx, visiveis) {
         '┃ 📂 *Categorias disponíveis*',
         '┃'
     ]
-    visiveis.forEach(({ info, cmds }, i) => linhas.push(`┃ ${numero(i)} ${info.emoji} ${info.nome} (${cmds.length})`))
+    visiveis.forEach(({ info, cmds }, i) => linhas.push(`┃ ${numero(i)} ${info.emoji} ${info.nome} (${cmds.length}) — ${info.descricao}`))
     linhas.push(
         '┃',
         `┃ 💡 Toque numa categoria, responda com o *número* ou use *${config.prefixo}menu <categoria>*`,
@@ -36,7 +36,7 @@ function menuCategoria(ctx, { info, cmds }) {
         `╭━━━〔 ${info.emoji} *${info.nome.toUpperCase()}* 〕━━━⬣`,
         '┃ 📜 *Comandos disponíveis*',
         '┃',
-        ...cmds.map((c) => `┃ 🔥 ${c.nome}`),
+        ...cmds.map((c) => `┃ 🔥 ${ctx.config.prefixo}${c.nome}: ${c.descricao}`),
         '┃',
         `┃ 💀 Use o prefixo *${ctx.config.prefixo}* antes do comando`,
         `┃ 🔎 Toque num comando ou use *${ctx.config.prefixo}ajuda <comando>*`,
@@ -51,7 +51,7 @@ function listaDeCategorias(ctx, visiveis) {
         botao: 'Ver categorias',
         secoes: [{
             titulo: 'Categorias',
-            linhas: visiveis.map(({ info, cmds }, i) => ({ id: `${ctx.config.prefixo}menu ${i + 1}`, titulo: `${info.emoji} ${info.nome}` }))
+            linhas: visiveis.map(({ info, cmds }, i) => ({ id: `${ctx.config.prefixo}menu ${i + 1}`, titulo: `${info.emoji} ${info.nome}`, descricao: info.descricao }))
         }]
     }
 }

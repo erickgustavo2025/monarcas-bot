@@ -59,6 +59,14 @@ function responder(res, status, corpo = '', tipo = 'application/json') {
     res.end(corpo)
 }
 
+function descartarSemPermissao() {
+    for(let i=fila.length-1;i>=0;i--){
+        if(fila[i].permitido())continue
+        const [pedido]=fila.splice(i,1)
+        clearTimeout(pedido.timer)
+        pedido.reject(new Error('consentimento retirado'))
+    }
+}
 function entregar(res) {
     const pedido = fila.shift()
     emAndamento.set(pedido.id, pedido)
@@ -82,6 +90,7 @@ async function tratarRequisicao(req, res) {
     if (req.method === 'GET' && url.pathname === '/next') {
         if (estado.fase === 'iniciando') { estado.fase = 'pronta'; avisarUma('✅ GPU pronta! O Juggernaut XL está carregado. Use *!imagine ...* (só dono) e *!gpu desligar* quando terminar.') }
         if (estado.fase === 'desligando') return responder(res, 200, JSON.stringify({ stop: true, motivo: estado.motivo ?? '' }))
+        descartarSemPermissao()
         if (fila.length) return entregar(res)
         aguardando.add(res)
         const timer = setTimeout(() => { aguardando.delete(res); if (!res.writableEnded) responder(res, 204) }, LONGPOLL_MS())
@@ -94,7 +103,8 @@ async function tratarRequisicao(req, res) {
         if (!pedido || !corpo?.length) return responder(res, 400, '{"erro":"inválido"}')
         emAndamento.delete(pedido.id); clearTimeout(pedido.timer)
         estado.geradas++; estado.ultimaAtividade = Date.now()
-        pedido.resolve(corpo)
+        if(pedido.permitido())pedido.resolve(corpo)
+        else pedido.reject(new Error('consentimento retirado'))
         return responder(res, 200, '{"ok":true}')
     }
     if (req.method === 'POST' && url.pathname === '/erro') {
@@ -107,6 +117,7 @@ async function tratarRequisicao(req, res) {
 }
 
 function despachar() {
+    descartarSemPermissao()
     while (fila.length && aguardando.size) {
         const res = aguardando.values().next().value
         aguardando.delete(res)
@@ -115,11 +126,13 @@ function despachar() {
 }
 
 // ---------- pedidos de imagem ----------
-export function solicitarImagem(prompt) {
+export function solicitarImagem(prompt,permitido=()=>false) {
+    if(!permitido())return Promise.reject(new Error('sem consentimento'))
+    descartarSemPermissao()
     if (estado.fase !== 'pronta') return Promise.reject(new Error('GPU não está pronta'))
     if (fila.length >= MAX_FILA) return Promise.reject(new Error('fila cheia'))
     return new Promise((resolve, reject) => {
-        const pedido = { id: String(++contador), prompt, resolve, reject }
+        const pedido = { id: String(++contador), prompt, resolve, reject, permitido }
         pedido.timer = setTimeout(() => {
             const i = fila.indexOf(pedido); if (i >= 0) fila.splice(i, 1)
             emAndamento.delete(pedido.id)

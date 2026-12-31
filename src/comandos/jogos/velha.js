@@ -19,18 +19,24 @@ const vencedor = (tab) => LINHAS.find(([a, b, c]) => tab[a] && tab[a] === tab[b]
 export default {
     nome: 'velha',
     apelidos: ['jogodavelha', 'ttt'],
-    descricao: 'Jogo da velha com outra pessoa. Marca o adversário; ele aceita jogando. Use "velha parar" pra cancelar',
+    descricao: 'Jogo da velha com outra pessoa. Marca o adversário; ele aceita jogando. Só os participantes podem usar "velha parar"',
     uso: 'velha @pessoa',
     soGrupo: true,
 
     async executar(ctx) {
         const atual = partidas.get(ctx.jid)
         if (ctx.args[0]?.toLowerCase() === 'parar') {
-            if (!atual) return ctx.responder('Não tem partida rolando.')
+            if (!atual || Date.now() - atual.inicio >= TEMPO_MAX) {
+                partidas.delete(ctx.jid)
+                return ctx.recusar('Não tem partida rolando.')
+            }
+            if (!atual.jogadores.some(j => j.id === ctx.usuarioId || ctx.idsDoUsuario?.includes(j.id))) {
+                return ctx.recusar('Só quem está jogando pode cancelar essa partida.')
+            }
             partidas.delete(ctx.jid)
             return ctx.responder('🛑 Partida cancelada.')
         }
-        if (atual && Date.now() - atual.inicio < TEMPO_MAX) return ctx.responder('🎮 Já tem uma partida rolando nesse grupo! Use *!velha parar* pra cancelar.')
+        if (atual && Date.now() - atual.inicio < TEMPO_MAX) return ctx.responder('🎮 Já tem uma partida rolando nesse grupo! Os participantes podem usar *!velha parar* pra cancelar.')
 
         const [alvo] = await ctx.alvos()
         if (!alvo) return ctx.responder(`⭕ Marque com quem quer jogar: *${ctx.config.prefixo}velha @pessoa*`)

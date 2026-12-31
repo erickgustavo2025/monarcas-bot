@@ -56,7 +56,8 @@ export function criarGrupo({ pedidos = [] } = {}) {
     const tratar = criarTratador(sock, registro)
     let n = 0
     const mandar = async (quem, message, chat = GRUPO) => {
-        if (!g.manterEspera) tratar.limparCooldowns() // g.manterEspera = true: testa o tempo de espera de verdade
+        if (!g.manterEspera) { tratar.limparCooldowns(); banco.limparEsperasTeste() } // não apaga banco em disco
+        if (!g.manterLimites) tratar.limparLimites() // testes de limites mantêm os créditos reais
         g.enviadas = []; g.apagadas = 0; g.resolvidos = []
         await tratar({ key: { remoteJid: chat, participant: quem, id: `m${n++}` }, pushName: 'Teste', messageTimestamp: Date.now() / 1000, message })
         // tudo que saiu, incluindo os ids dos botões e das linhas

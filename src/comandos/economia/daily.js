@@ -3,7 +3,7 @@ import { formatarMoedas, formatarTempo } from '../../util.js'
 
 const BASE = 500
 const POR_DIA = 100 // a cada dia seguido, +100 (até 10 dias)
-const INTERVALO = 24 * 60 * 60 * 1000
+export const INTERVALO_DAILY = 24 * 60 * 60 * 1000
 const PERDE_SEQUENCIA = 48 * 60 * 60 * 1000 // ficar mais de 2 dias sem pegar zera a sequência
 
 export default {
@@ -15,8 +15,8 @@ export default {
         const sequencia = u.ultimo_daily && Date.now() - u.ultimo_daily < PERDE_SEQUENCIA ? u.sequencia + 1 : 1
         const recompensa = BASE + Math.min(sequencia - 1, 9) * POR_DIA
 
-        if (!resgatarDaily(ctx.usuarioId, recompensa, INTERVALO)) {
-            const falta = Math.ceil((u.ultimo_daily + INTERVALO - Date.now()) / 1000)
+        if (!resgatarDaily(ctx.usuarioId, recompensa, INTERVALO_DAILY)) {
+            const falta = Math.ceil((u.ultimo_daily + INTERVALO_DAILY - Date.now()) / 1000)
             return ctx.responder(`⏳ Você já pegou seu daily hoje!\nVolta em *${formatarTempo(falta)}* (🔥 sequência de ${u.sequencia} ${u.sequencia === 1 ? 'dia' : 'dias'}).`)
         }
         definirSequencia(ctx.usuarioId, sequencia)

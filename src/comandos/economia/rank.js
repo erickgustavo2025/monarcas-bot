@@ -6,7 +6,7 @@ const MEDALHAS = ['🥇', '🥈', '🥉']
 export default {
     nome: 'rank',
     apelidos: ['top', 'ranking'],
-    descricao: 'Os 10 mais ricos do bot',
+    descricao: 'Os 10 maiores patrimônios do bot (carteira + banco)',
 
     async executar(ctx) {
         const lista = topo(10)
@@ -15,7 +15,7 @@ export default {
         const linhas = ['╭─❮ 🏆 *RANKING* ❯', '│']
         lista.forEach((u, i) => {
             linhas.push(`│ ${MEDALHAS[i] ?? `*${i + 1}º*`} ${u.nome}`)
-            linhas.push(`│     ${formatarMoedas(u.moedas)}`)
+            linhas.push(`│     Total: ${formatarMoedas(u.total)} (carteira + banco)`)
         })
         linhas.push('╰──────────────────')
         await ctx.responder(linhas.join('\n'))

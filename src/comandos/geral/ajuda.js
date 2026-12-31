@@ -1,4 +1,6 @@
 import { formatarTempo } from '../../util.js'
+import { semAcento } from '../../listas.js'
+import { sugerirComandos } from '../../sugestoes.js'
 
 export default {
     nome: 'ajuda',
@@ -7,11 +9,23 @@ export default {
     uso: 'ajuda comando',
 
     async executar(ctx) {
-        const nome = ctx.args[0]?.toLowerCase().replace(/^[!-]/, '')
+        const nome = ctx.args.join(' ').trim().toLowerCase().replace(/^[!-]/, '').trim()
         const menu = { id: `${ctx.config.prefixo}menu`, texto: '📂 Menu' }
         if (!nome) return ctx.responderComBotoes(`🔎 Qual comando? Ex: *${ctx.config.prefixo}ajuda s*\nVeja a lista com *${ctx.config.prefixo}menu*.`, [menu])
-        const cmd = ctx.registro.comandos.get(nome)
-        if (!cmd) return ctx.responderComBotoes(`🤔 Não existe o comando *${nome}*. Veja a lista com *${ctx.config.prefixo}menu*.`, [menu])
+        const exato = ctx.registro.comandos.get(nome)
+        const termos = semAcento(nome).split(/\s+/)
+        const encontrados = exato ? [exato] : ctx.registro.lista.filter(c => {
+            const texto = semAcento([c.nome, ...c.apelidos, c.descricao, c.uso ?? ''].join(' '))
+            return termos.every(t => texto.includes(t))
+        })
+        if (!exato && encontrados.length !== 1) {
+            const nomes = encontrados.length ? encontrados.slice(0, 8).map(c => c.nome) : sugerirComandos(ctx.registro, nome)
+            const p = ctx.config.prefixo
+            return ctx.responderComBotoes(nomes.length
+                ? `🔎 Encontrei: ${nomes.map(n => p + n).join(', ')}. Use *${p}ajuda <comando>* para detalhes.`
+                : `🤔 Não encontrei esse comando. Veja a lista com *${p}menu*.`, [menu])
+        }
+        const cmd = encontrados[0]
 
         const p = ctx.config.prefixo
         const cat = ctx.categorias[cmd.categoria]

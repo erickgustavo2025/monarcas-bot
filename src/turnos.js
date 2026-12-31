@@ -13,6 +13,18 @@ const sessoes = new Map() // usuarioId -> sessão
 
 export const sessaoDe = (usuarioId) => sessoes.get(usuarioId)
 
+// Só um toque de um dos botões reais, na vez atual e com ação válida, ganha
+// prioridade/isenção do limite. Digitar um comando ou tocar fora da vez não ganha.
+export function turnoParaToque(usuarioId, jid, nome) {
+    const s = sessoes.get(usuarioId)
+    if (!s || s.jid !== jid || s.bat.fim) return null
+    const lado = s.bat.lados[s.bat.vez]
+    if (!lado?.humano || lado.usuarioId !== usuarioId || lado.auto) return null
+    const acoes = { atacar:'atacar', defender:'defender', hab:'habilidade', pocao:'pocao', auto:'auto' }
+    if (!Object.hasOwn(acoes,nome) || validarAcao(lado, acoes[nome])) return null
+    return { sessao: s, turno: `${s.bat.rodada}:${s.bat.vez}` }
+}
+
 // Junta as linhas da luta; se for muita coisa (luta inteira no automático), resume o meio.
 function resumir(linhas) {
     if (linhas.length <= 16) return linhas.join('\n')
@@ -31,7 +43,7 @@ function encerrar(s) {
 async function finalizar(s, linhas) {
     encerrar(s)
     const resultado = await s.aoTerminar(s)
-    await s.enviar({ text: `${s.titulo}\n\n${resumir(linhas)}\n\n${painel(s.bat)}\n\n${resultado.texto}`, mentions: resultado.mencoes ?? [] })
+    await s.enviar({ text: `${s.titulo}\n\n${resumir(linhas)}\n\n${painel(s.bat)}\n\n${resultado.texto}`, mentions: resultado.mencoes ?? [] }, { prioritario:true })
 }
 
 // Roda as jogadas automáticas (inimigos e quem está no auto) até chegar a vez de um humano.
@@ -48,8 +60,8 @@ async function avancar(s, linhas = []) {
     const ator = s.bat.lados[s.bat.vez]
     const texto = [s.titulo, '', ...(linhas.length ? [resumir(linhas), ''] : []), painel(s.bat), '',
         `👉 Vez de ${textoMencao(ator.jid)} (rodada ${s.bat.rodada})`, AJUDA_ACOES, `⏳ ${Math.round(TEMPO_TURNO.ms / 1000)}s pra jogar`].join('\n')
-    if (s.enviarComBotoes) await s.enviarComBotoes(texto, BOTOES_ACOES.map(([cmd, rotulo]) => ({ id: `${config.prefixo}${cmd}`, texto: rotulo })), { mencoes: [ator.jid] })
-    else await s.enviar({ text: texto, mentions: [ator.jid] })
+    if (s.enviarComBotoes) await s.enviarComBotoes(texto, BOTOES_ACOES.map(([cmd, rotulo]) => ({ id: `${config.prefixo}${cmd}`, texto: rotulo })), { mencoes: [ator.jid], prioritario:true })
+    else await s.enviar({ text: texto, mentions: [ator.jid] }, { prioritario:true })
     s.timer = setTimeout(() => expirou(s).catch((e) => console.error('Erro no turno:', e)), TEMPO_TURNO.ms)
     s.timer.unref?.()
 }

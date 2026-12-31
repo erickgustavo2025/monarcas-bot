@@ -45,7 +45,7 @@ const CANTADAS = [
 
 function tabela(nome, apelidos, emoji, titulo, lista) {
     return {
-        nome, apelidos, descricao: `${emoji} ${titulo} aleatório`,
+        nome, apelidos, descricao: `${emoji} ${titulo} ${['piada', 'cantada'].includes(nome) ? 'aleatória' : 'aleatório'}`,
         async executar(ctx) { await ctx.responder(`${emoji} *${titulo}*\n\n${escolher(lista)}`) }
     }
 }

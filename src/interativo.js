@@ -119,7 +119,7 @@ const textoPuro = (texto, mencoes) => ({ text: texto, ...(mencoes?.length ? { me
 // Monta a mensagem como o sendMessage faria, mas manda com o nó <biz> "mixed" (o que faz os botões aparecerem)
 async function enviarComBiz(sock, jid, conteudo, opcoes) {
     const msg = await generateWAMessage(jid, conteudo, { userJid: sock.user.id, upload: sock.waUploadToServer, logger: silencioso, quoted: opcoes?.quoted })
-    await sock.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: [BIZ] })
+    await sock.relayMessage(jid, msg.message, { messageId: msg.key.id, additionalNodes: [BIZ], ...(opcoes?.prioritario ? { prioritario:true } : {}) })
     sock.lembrarEnviada?.(msg.key.id)
     return msg
 }
@@ -137,7 +137,7 @@ export async function enviarInterativo(sock, jid, conteudo, { texto, mencoes, op
 // Funções que o tratador põe no ctx. `quoted` = responder citando a mensagem de quem pediu.
 export function criarEnvios(sock, jid, m) {
     const envia = (conteudo, texto, extra, quoted) =>
-        enviarInterativo(sock, jid, conteudo, { texto, mencoes: extra?.mencoes, opcoes: quoted ? { quoted: m } : undefined })
+        enviarInterativo(sock, jid, conteudo, { texto, mencoes: extra?.mencoes, opcoes: quoted || extra?.prioritario ? { ...(quoted ? { quoted:m } : {}), ...(extra?.prioritario ? { prioritario:true } : {}) } : undefined })
     return {
         responderComBotoes: (texto, botoes, extra) => envia(conteudoComBotoes(texto, botoes, extra), texto, extra, true),
         enviarComBotoes: (texto, botoes, extra) => envia(conteudoComBotoes(texto, botoes, extra), texto, extra, false),

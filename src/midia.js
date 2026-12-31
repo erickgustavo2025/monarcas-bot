@@ -11,7 +11,7 @@ export const LIMITE_MIDIA = 10 * 1024 * 1024 // 10 MB
 export function localizarMidia(m, tipos) {
     const info = contextInfoDe(m.message)
     const fontes = [
-        { message: m.message, key: m.key },
+        { message: desembrulhar(m.message), key: m.key },
         info?.quotedMessage && {
             message: desembrulhar(info.quotedMessage),
             key: { remoteJid: m.key.remoteJid, id: info.stanzaId, participant: info.participant }
@@ -26,5 +26,10 @@ export function localizarMidia(m, tipos) {
 }
 
 export function baixarMidia(sock, alvo) {
-    return downloadMediaMessage(alvo.mensagem, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage })
+    const message=desembrulhar(alvo?.mensagem?.message)
+    const tipo=alvo?.tipo
+    if (!['imageMessage','videoMessage','audioMessage','stickerMessage','documentMessage'].includes(tipo) || !message[tipo] || message[tipo]?.viewOnce) throw new Error('Mídia indisponível')
+    // O Baileys recebe exclusivamente o tipo normal selecionado; nenhum outro
+    // envelope da mensagem é encaminhado para um normalizador externo.
+    return downloadMediaMessage({...alvo.mensagem,message:{[tipo]:message[tipo]}}, 'buffer', {}, { logger, reuploadRequest: sock.updateMediaMessage })
 }

@@ -14,7 +14,7 @@ export const config = {
 export const categorias = {
     geral: { emoji: '🧭', nome: 'geral', descricao: 'Básico do bot' },
     economia: { emoji: '💰', nome: 'economia', descricao: 'Moedas, daily e loja' },
-    banco: { emoji: '🏦', nome: 'banco', descricao: 'Depósito, investimento e empréstimo' },
+    banco: { emoji: '🏦', nome: 'banco', descricao: 'Depósito, saque e investimento' },
     cassino: { emoji: '🎰', nome: 'cassino', descricao: 'Apostas com moedas' },
     jogos: { emoji: '🎮', nome: 'jogos', descricao: 'Jogos em grupo' },
     rpg: { emoji: '🐉', nome: 'rpg', descricao: 'Heróis, batalhas e masmorras' },

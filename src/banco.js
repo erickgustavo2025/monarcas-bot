@@ -10,6 +10,12 @@ const arquivo = process.env.MONARCAS_DB ?? path.join(raiz, 'dados', 'monarcas.sq
 mkdirSync(path.dirname(arquivo), { recursive: true })
 
 const db = new DatabaseSync(arquivo)
+
+// VACUUM INTO faz snapshot consistente do banco aberto, inclusive das páginas em WAL.
+export const copiarBanco = destino => db.prepare('VACUUM INTO ?').run(destino)
+export const diretorioBackupsPadrao = () => arquivo === ':memory:'
+    ? null : path.join(path.dirname(path.resolve(arquivo)), 'backups')
+
 db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS usuarios (
@@ -82,8 +88,8 @@ const sqlDaily = db.prepare(`
     UPDATE usuarios SET moedas = moedas + ?, ultimo_daily = ?
     WHERE id = ? AND ultimo_daily + ? <= ?
 `)
-const sqlPosicao = db.prepare('SELECT COUNT(*) + 1 AS posicao FROM usuarios WHERE moedas > ?')
-const sqlTopo = db.prepare('SELECT nome, moedas FROM usuarios ORDER BY moedas DESC, criado_em ASC LIMIT ?')
+const sqlPosicao = db.prepare('SELECT COUNT(*) + 1 AS posicao FROM usuarios WHERE moedas + banco > ?')
+const sqlTopo = db.prepare('SELECT nome, moedas, banco, moedas + banco AS total FROM usuarios ORDER BY total DESC, criado_em ASC, id ASC LIMIT ?')
 const sqlTotal = db.prepare('SELECT COUNT(*) AS total FROM usuarios')
 
 // Cria o usuário na primeira vez e atualiza o nome (pushName) nas seguintes.
@@ -124,6 +130,54 @@ export const posicaoNoRank = (moedas) => sqlPosicao.get(moedas).posicao
 export const topo = (limite = 10) => sqlTopo.all(limite)
 export const totalDeUsuarios = () => sqlTotal.get().total
 
+// ---------- quiz: ciclo de perguntas e placar por chat ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS quiz_vistas (
+        chat TEXT NOT NULL,
+        pergunta TEXT NOT NULL,
+        PRIMARY KEY (chat, pergunta)
+    );
+    CREATE TABLE IF NOT EXISTS quiz_placar (
+        chat TEXT NOT NULL,
+        usuario TEXT NOT NULL,
+        acertos INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (chat, usuario)
+    );
+`)
+
+// Reinicia o ciclo somente depois de esgotar todas as perguntas do catálogo.
+export function reservarPerguntaQuiz(chat, catalogo, elegiveis, escolher) {
+    return transacao(() => {
+        const vistos = new Set(db.prepare('SELECT pergunta FROM quiz_vistas WHERE chat = ?').all(chat).map(r => r.pergunta))
+        if (catalogo.every(id => vistos.has(id))) {
+            db.prepare('DELETE FROM quiz_vistas WHERE chat = ?').run(chat)
+            vistos.clear()
+        }
+        const restantes = elegiveis.filter(id => !vistos.has(id))
+        if (!restantes.length) return null
+        const id = escolher(restantes)
+        db.prepare('INSERT INTO quiz_vistas (chat, pergunta) VALUES (?, ?)').run(chat, id)
+        return id
+    })
+}
+
+export function premiarQuiz(chat, usuario, nome, moedas) {
+    return transacao(() => {
+        obterUsuario(usuario, nome)
+        if (!mudarMoedas(usuario, moedas)) throw Error('Não foi possível premiar o quiz.')
+        db.prepare(`
+            INSERT INTO quiz_placar (chat, usuario, acertos) VALUES (?, ?, 1)
+            ON CONFLICT(chat, usuario) DO UPDATE SET acertos = acertos + 1
+        `).run(chat, usuario)
+        return buscarUsuario(usuario)
+    })
+}
+
+export const placarQuiz = chat => db.prepare(`
+    SELECT u.nome, q.acertos FROM quiz_placar q JOIN usuarios u ON u.id = q.usuario
+    WHERE q.chat = ? ORDER BY q.acertos DESC, q.usuario ASC LIMIT 10
+`).all(chat)
+
 // ---------- xp e nível ----------
 export const nivelDoXp = (xp) => Math.floor(Math.sqrt(xp / 40)) + 1
 export const xpDoNivel = (nivel) => (nivel - 1) ** 2 * 40 // xp mínimo pra estar nesse nível
@@ -144,6 +198,27 @@ export const topoPorXp = (limite = 10) => sqlTopoXp.all(limite)
 
 export const definirBio = (id, bio) => db.prepare('UPDATE usuarios SET bio = ? WHERE id = ?').run(bio, id)
 export const definirEscudo = (id, ate) => db.prepare('UPDATE usuarios SET escudo_ate = ? WHERE id = ?').run(ate, id)
+
+// ---------- esperas longas por usuário e comando ----------
+db.exec(`
+    CREATE TABLE IF NOT EXISTS esperas_comandos (
+        usuario TEXT NOT NULL,
+        comando TEXT NOT NULL,
+        libera_em INTEGER NOT NULL,
+        PRIMARY KEY (usuario, comando)
+    );
+`)
+const sqlLerEspera = db.prepare('SELECT libera_em FROM esperas_comandos WHERE usuario = ? AND comando = ?')
+const sqlSalvarEspera = db.prepare(`
+    INSERT INTO esperas_comandos (usuario, comando, libera_em) VALUES (?, ?, ?)
+    ON CONFLICT(usuario, comando) DO UPDATE SET libera_em = MAX(libera_em, excluded.libera_em)
+`)
+export const esperaDe = (usuario, comando) => sqlLerEspera.get(usuario, comando)?.libera_em ?? 0
+export const salvarEspera = (usuario, comando, liberaEm) => sqlSalvarEspera.run(usuario, comando, liberaEm)
+// Apenas fixtures em memória; nunca apaga esperas de um banco em disco.
+export function limparEsperasTeste() {
+    if (arquivo === ':memory:') db.exec('DELETE FROM esperas_comandos')
+}
 
 // ---------- inventário ----------
 // !comprar já aceitou "2.5": arredonda as quantidades quebradas que ficaram guardadas
@@ -582,6 +657,18 @@ db.exec(`
         ts INTEGER NOT NULL
     );
 `)
+// Prazo de retenção local proposto para memória/histórico/gírias da IA.
+export const IA_RETENCAO_MS = 30 * 86_400_000
+export function limparIaAntiga(agora = Date.now()) {
+    const corte = agora - IA_RETENCAO_MS
+    return transacao(() => {
+        let removidos = 0
+        for (const tabela of ['ia_historico','ia_memoria','ia_girias']) {
+            removidos += db.prepare(`DELETE FROM ${tabela} WHERE ts <= ?`).run(corte).changes
+        }
+        return removidos
+    })
+}
 const IA_HISTORICO_MAX = 10
 export function salvarTrocaIA(chat, pergunta, resposta) {
     transacao(() => {
@@ -606,7 +693,7 @@ export function lembrarFato(usuario, fato) {
         return true
     })
 }
-export const memoriasDe = (usuario) => db.prepare('SELECT fato FROM ia_memoria WHERE usuario = ? ORDER BY id').all(usuario).map((r) => r.fato)
+export const memoriasDe = (usuario, desde = 0) => db.prepare('SELECT fato FROM ia_memoria WHERE usuario = ? AND ts >= ? ORDER BY id').all(usuario, Math.max(desde, Date.now() - IA_RETENCAO_MS)).map((r) => r.fato)
 export const esquecerMemorias = (usuario) => db.prepare('DELETE FROM ia_memoria WHERE usuario = ?').run(usuario).changes
 
 // ---------- gírias que a IA aprende em cada grupo ----------

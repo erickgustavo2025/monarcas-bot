@@ -1,58 +1,97 @@
 import { iaConfigurada } from '../../groq.js'
-import { memoriasDe, esquecerMemorias, limparHistoricoIA, giriasDe, esquecerGirias, salvarConfigGrupo } from '../../banco.js'
-import { responderComIA, ehRespostaDaIA, chanceDoGrupo, aprenderGirias, CHANCE_PADRAO, LIMITE_PERGUNTA } from '../../ia.js'
+import { memoriasDe, esquecerMemorias, limparHistoricoIA, esquecerGirias, salvarConfigGrupo, limparIaAntiga } from '../../banco.js'
+import { responderComIA, ehRespostaDaIA, chanceDoGrupo, CHANCE_LIGADA, LIMITE_PERGUNTA } from '../../ia.js'
 import { contextInfoDe } from '../../mensagem.js'
+import { grupoIaAtivo, podeUsarIa, avisoPrivacidade, aceitarIa, sairDaIa, impedimentoIa, tomDaIa, invalidarPermissaoGrupo } from '../../privacidade-ia.js'
+import { esquecerPessoa, esquecerConversa } from '../../conversa.js'
 
-const ultimaVez = new Map() // freio pra quem responde a IA sem parar
-
+const ultimaVez=new Map()
 export default {
-    nome: 'ia',
-    apelidos: ['ai', 'gpt', 'pergunta-ia', 'chatia'],
-    descricao: `Conversa com a IA sarcástica do grupo (Groq). Ela lê a conversa, lembra do papo, guarda fatos sobre você, aprende as gírias do grupo e às vezes se intromete sozinha. Responda a mensagem dela pra continuar. Extras: ia memoria · ia esquecer · ia limpar · ia girias · ia aleatorio on/off/% (admin)`,
-    uso: 'ia sua pergunta',
+    nome:'ia',
+    apelidos:['ai','gpt','pergunta-ia','chatia'],
+    descricao:'IA de conversa com consentimento explícito (Groq). Privacidade: ia privacidade/consentir/sair/memoria/esquecer. Admin: ia ligar/desligar, tom leve|casual, aleatorio on/off/%, limpar.',
+    uso:'ia sua pergunta',
     async executar(ctx) {
-        if (!iaConfigurada()) return ctx.responder('🤖 A IA ainda não foi configurada (falta a chave do Groq no .env).')
-        const p = ctx.config.prefixo
-        const pergunta = ctx.texto.replace(/^\S+\s*/, '').trim()
-        const [sub, valor] = pergunta.toLowerCase().split(/\s+/)
+        const p=ctx.config.prefixo
+        const pergunta=ctx.texto.trim().replace(/^\S+\s*/,'').trim()
+        const [sub,valor]=pergunta.toLowerCase().split(/\s+/)
+        limparIaAntiga()
 
-        if (sub === 'memoria' || sub === 'memória') {
-            const fatos = memoriasDe(ctx.usuarioId)
-            return ctx.responder(fatos.length ? `🧠 *O que eu sei sobre você:*\n\n${fatos.map((f) => `• ${f}`).join('\n')}\n\n_Pra apagar: ${p}ia esquecer_` : '🧠 Ainda não sei nada sobre você. Me conta algo, tipo "me chama de Rei".')
+        // Controles de privacidade funcionam mesmo sem credencial do provedor.
+        if(sub==='privacidade')return ctx.responder(avisoPrivacidade(ctx))
+        if(sub==='consentir'){
+            if(!aceitarIa(ctx))return ctx.responder(avisoPrivacidade(ctx))
+            return ctx.responder('✅ Consentimento registrado para a IA. Você pode retirar com !ia sair a qualquer momento.')
         }
-        if (sub === 'esquecer') return ctx.responder(`🧠 Pronto, esqueci ${esquecerMemorias(ctx.usuarioId)} coisa(s) sobre você.`)
-        if (sub === 'limpar') { limparHistoricoIA(ctx.jid); return ctx.responder('🧹 Zerei o histórico do papo com a IA neste chat.') }
-
-        if (sub === 'girias' || sub === 'gírias') {
-            if (!ctx.ehGrupo) return ctx.responder('🗣️ Gírias são aprendidas nos grupos.')
-            if (valor === 'aprender' && await ctx.souAdmin()) { await aprenderGirias(ctx.jid) }
-            if (valor === 'esquecer' && await ctx.souAdmin()) return ctx.responder(`🗣️ Esqueci ${esquecerGirias(ctx.jid)} gíria(s) deste grupo.`)
-            const lista = giriasDe(ctx.jid)
-            return ctx.responder(lista.length ? `🗣️ *Gírias que aprendi aqui* (${lista.length})\n\n${lista.map((g) => `• *${g.termo}*: ${g.significado}`).join('\n')}` : '🗣️ Ainda não aprendi gíria nenhuma aqui. Conversem mais que eu pego o jeito de vocês.')
+        if(sub==='sair'||sub==='optout'){
+            sairDaIa(ctx)
+            esquecerPessoa(ctx.idsDoUsuario)
+            return ctx.responder('✅ Consentimento retirado. Apaguei suas memórias individuais da base ativa e contexto em RAM; não enviarei mais suas mensagens à IA. Backups anteriores expiram com a rotação.')
         }
-
-        if (sub === 'aleatorio' || sub === 'aleatório') {
-            if (!ctx.ehGrupo) return ctx.responder('🎲 Isso é configurado por grupo.')
-            if (!valor) return ctx.responder(`🎲 Chance de eu me intrometer nas conversas: *${chanceDoGrupo(ctx.jid)}%* por mensagem (padrão ${CHANCE_PADRAO}%).\nAdmin muda com *${p}ia aleatorio 10*, *on* ou *off*.`)
-            if (!await ctx.souAdmin()) return ctx.responder('🚫 Só admin muda isso.')
-            const n = valor === 'on' ? CHANCE_PADRAO : valor === 'off' ? 'off' : Number(valor)
-            if (n !== 'off' && !(n >= 1 && n <= 30)) return ctx.responder('🎲 Use *on*, *off* ou um número de 1 a 30 (%).')
-            salvarConfigGrupo(ctx.jid, 'ia_aleatorio', n)
-            return ctx.responder(n === 'off' ? '🤐 Beleza, só falo quando me chamarem.' : `🎲 Fechou: ${n}% de chance de eu dar pitaco em cada mensagem.`)
+        if(sub==='memoria'||sub==='memória'){
+            if(ctx.ehGrupo)return ctx.responder('🧠 Para sua privacidade, veja suas memórias no chat privado com o bot.')
+            const fatos=[...new Set(ctx.idsDoUsuario.flatMap(id=>memoriasDe(id)))]
+            return ctx.responder(fatos.length?`🧠 *Suas memórias locais:*\n${fatos.map(f=>'• '+f).join('\n')}\n_Apagar: ${p}ia esquecer_`:'🧠 Nenhuma memória local.')
+        }
+        if(sub==='esquecer'){
+            let n=0
+            for(const id of ctx.idsDoUsuario)n+=esquecerMemorias(id)
+            return ctx.responder(`🧠 Apaguei ${n} memória(s) individual(is).`)
         }
 
-        const q = contextInfoDe(ctx.m.message)?.quotedMessage
-        if (!pergunta && !q) return ctx.responder(`🤖 Fala, pergunta alguma coisa: *${p}ia como funciona um buraco negro?*\n_Eu leio a conversa, então dá pra pedir "${p}ia resume o que o pessoal falou"._`)
-        if (pergunta.length > LIMITE_PERGUNTA) return ctx.responder(`🤖 Textão demais, resume aí (máx. ${LIMITE_PERGUNTA} caracteres).`)
-        await responderComIA(ctx, pergunta)
+        if(sub==='ligar'||sub==='desligar'){
+            if(!ctx.ehGrupo)return ctx.responder('🤖 Este controle é por grupo; no privado, use !ia consentir ou !ia sair.')
+            if(!await ctx.souAdmin())return ctx.responder('🚫 Só admin altera a IA do grupo.')
+            const ativa=sub==='ligar'
+            invalidarPermissaoGrupo(ctx.jid)
+            salvarConfigGrupo(ctx.jid,'ia_ativa',ativa?'1':'0')
+            salvarConfigGrupo(ctx.jid,'ia_aleatorio','off')
+            if(!ativa)esquecerConversa(ctx.jid)
+            return ctx.responder(ativa?'🤖 IA ligada no grupo, somente para quem consentir individualmente; aleatório continua desligado.':'🤖 IA do grupo desligada. Contexto volátil apagado.')
+        }
+        if(sub==='tom'){
+            if(!ctx.ehGrupo)return ctx.responder('🤖 O tom no privado é leve.')
+            if(!valor)return ctx.responder(`🤖 Tom atual: *${tomDaIa(ctx.jid)}*. Admin pode usar !ia tom leve|casual.`)
+            if(!await ctx.souAdmin())return ctx.responder('🚫 Só admin muda o tom.')
+            if(!['leve','casual'].includes(valor))return ctx.responder('Use !ia tom leve ou !ia tom casual.')
+            salvarConfigGrupo(ctx.jid,'ia_tom',valor)
+            return ctx.responder(`🤖 Tom *${valor}*: gentil, sem insultos ou humilhação.`)
+        }
+        if(sub==='limpar'){
+            if(ctx.ehGrupo&&!await ctx.souAdmin())return ctx.responder('🚫 Só admin pode apagar o contexto do grupo.')
+            invalidarPermissaoGrupo(ctx.jid);limparHistoricoIA(ctx.jid);esquecerConversa(ctx.jid);esquecerGirias(ctx.jid)
+            return ctx.responder('🧹 Apaguei histórico/contexto e gírias legadas deste chat.')
+        }
+        if(sub==='girias'||sub==='gírias'){
+            if(valor==='esquecer'&&ctx.ehGrupo&&await ctx.souAdmin()){
+                esquecerGirias(ctx.jid);return ctx.responder('🗣️ Gírias legadas apagadas.')
+            }
+            return ctx.responder('🗣️ Aprendizado de gírias e uso de gírias legadas pausados até haver exclusão por autor verificável.')
+        }
+        if(sub==='aleatorio'||sub==='aleatório'){
+            if(!ctx.ehGrupo)return ctx.responder('🎲 Isso é configurado por grupo.')
+            if(!valor)return ctx.responder(`🎲 Chance atual: *${chanceDoGrupo(ctx.jid)}%* (padrão desligado). Admin: !ia aleatorio on|off|1-30.`)
+            if(!await ctx.souAdmin())return ctx.responder('🚫 Só admin muda isso.')
+            if(!grupoIaAtivo(ctx.jid)&&valor!=='off')return ctx.responder('🤖 Ligue a IA do grupo primeiro.')
+            const n=valor==='on'?CHANCE_LIGADA:valor==='off'?'off':Number(valor)
+            if(n!=='off'&&(!Number.isInteger(n)||n<1||n>30))return ctx.responder('Use on, off ou um inteiro de 1 a 30.')
+            salvarConfigGrupo(ctx.jid,'ia_aleatorio',n)
+            return ctx.responder(n==='off'?'🤐 Respostas aleatórias desligadas.':`🎲 ${n}% de chance apenas em mensagens de pessoas que consentiram.`)
+        }
+
+        const impedimento=impedimentoIa(ctx)
+        if(impedimento)return ctx.responder(impedimento)
+        if(!iaConfigurada())return ctx.responder('🤖 A IA ainda não foi configurada.')
+        const q=contextInfoDe(ctx.m.message)?.quotedMessage
+        if(!pergunta&&!q)return ctx.responder(`🤖 Pergunte com *${p}ia como funciona um buraco negro?*.`)
+        if(pergunta.length>LIMITE_PERGUNTA)return ctx.responder(`🤖 Textão demais (máx. ${LIMITE_PERGUNTA} caracteres).`)
+        await responderComIA(ctx,pergunta)
     },
-
-    // responder uma mensagem da IA continua a conversa, sem precisar digitar !ia
     async escutar(ctx) {
-        if (!iaConfigurada() || !ehRespostaDaIA(ctx.jid, contextInfoDe(ctx.m.message)?.stanzaId)) return false
-        if (Date.now() - (ultimaVez.get(ctx.usuarioId) ?? 0) < 6000) return true
-        ultimaVez.set(ctx.usuarioId, Date.now())
-        await responderComIA(ctx, ctx.texto.slice(0, LIMITE_PERGUNTA), { porResposta: true })
+        if(!iaConfigurada()||!podeUsarIa(ctx)||!ehRespostaDaIA(ctx.jid,contextInfoDe(ctx.m.message)?.stanzaId))return false
+        if(Date.now()-(ultimaVez.get(ctx.usuarioId)??0)<6000)return true
+        ultimaVez.set(ctx.usuarioId,Date.now())
+        await responderComIA(ctx,ctx.texto.slice(0,LIMITE_PERGUNTA),{porResposta:true})
         return true
     }
 }

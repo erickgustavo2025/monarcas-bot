@@ -25,4 +25,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      - if: matrix.node == '24'
+        run: npm audit --omit=dev --audit-level=high
+      - run: npm run check:catalog
       - run: npm test
