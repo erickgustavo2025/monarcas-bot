@@ -17,7 +17,7 @@ function guardar(ctx, itens, padrao, enviada) {
 }
 
 // emoji, título, função de busca, ação padrão do número ('video' | 'audio'), nome do comando
-function criarBusca({ nome, apelidos, emoji, titulo, funcao, padrao, quantidade, descricao }) {
+export function criarBusca({ nome, apelidos, emoji, titulo, funcao, padrao, quantidade, descricao }) {
     return {
         nome, apelidos, descricao, uso: `${nome} o que procurar`,
         async executar(ctx) {
@@ -57,7 +57,7 @@ yts.escutar = async (ctx) => {
     const respondeuALista = sel.ids.has(contextInfoDe(ctx.m.message)?.stanzaId)
     if (!respondeuALista && Date.now() - sel.criada > ATALHO) return false
     const indice = Number(m[2]) - 1
-    if (indice >= sel.itens.length) { await ctx.responder(`🔢 Escolha um número de 1 a ${sel.itens.length}.`); return true }
+    if (indice < 0 || indice >= sel.itens.length) { await ctx.responder(`🔢 Escolha um número de 1 a ${sel.itens.length}.`); return true }
     const tipo = m[1] === 'v' ? 'video' : m[1] === 'a' ? 'audio' : sel.padrao
     await baixarEEnviar(ctx, sel.itens[indice].url, tipo, 'busca')
     return true
