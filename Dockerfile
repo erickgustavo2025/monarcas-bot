@@ -18,4 +18,10 @@ ENV MONARCAS_DB=/data/monarcas.sqlite \
     MONARCAS_AUTH=/data/auth \
     NODE_ENV=production
 
+# O usuário padrão da imagem Node (1000:1000) executa o bot.
+# Volumes existentes precisam permitir gravação por esse UID/GID.
+RUN install -d -m 0700 -o node -g node /data && chown -R node:node /app
+USER node
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["node", "scripts/healthcheck.mjs"]
 CMD ["node", "index.js"]

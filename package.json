@@ -8,7 +8,9 @@
     "start": "node index.js",
     "test": "node --test --test-timeout=60000 test/*.test.js",
     "kg": "node scripts/kaggle/kg.mjs",
-    "setup:download": "bash scripts/instalar-downloader.sh"
+    "setup:download": "bash scripts/instalar-downloader.sh",
+    "docs:catalog": "node scripts/catalogo.mjs",
+    "check:catalog": "node scripts/catalogo.mjs --check"
   },
   "engines": {
     "node": ">=22.13"

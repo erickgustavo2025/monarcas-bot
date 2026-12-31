@@ -29,6 +29,7 @@ export default {
         const pedido = ctx.args[0]?.toLowerCase()
         const modo = Object.hasOwn(MODOS, pedido ?? '') ? pedido : 'achatar'
 
+        if (alvo.tipo === 'videoMessage') await ctx.reagir('⏳').catch(() => {})
         const midia = await ctx.baixar(alvo)
         const figurinha = alvo.tipo === 'videoMessage'
             ? await animada(midia, modo)

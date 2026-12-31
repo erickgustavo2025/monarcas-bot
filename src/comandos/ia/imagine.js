@@ -1,5 +1,6 @@
 import { ehDono } from '../../dono.js'
 import { gpuPronta, solicitarImagem } from '../../gpu.js'
+import { capturarPermissaoIa, impedimentoIa } from '../../privacidade-ia.js'
 
 // O Pollinations (gratuito) só aceita 1 imagem a cada 45s por conexão de internet: esse limite vale pro
 // BOT INTEIRO. Então os pedidos entram numa fila e são feitos um por vez, e a imagem chega sozinha
@@ -45,22 +46,24 @@ async function processarFila() {
             const espera = liberaEm - Date.now()
             if (espera > 0) await dormir(espera)
             const item = fila[0]
+            if (!item.permitido()) { fila.shift(); continue }
             item.ctx.reagir('🎨').catch(() => {})
             liberaEm = Date.now() + INTERVALO // reserva o intervalo, mesmo se falhar
             try {
                 const r = await gerar(item.prompt)
+                if(!item.permitido()){fila.shift();continue}
                 if (r.limite) { // o serviço ainda não liberou: espera o tempo que ele pediu e tenta de novo
                     liberaEm = Date.now() + r.limite * 1000
                     if (++item.tentativas >= TENTATIVAS) throw new Error('limite do serviço persistiu')
                     continue
                 }
                 fila.shift()
-                await item.ctx.responder({ image: r.imagem, caption: `🎨 _${item.prompt}_` })
+                if(item.permitido()) await item.ctx.responder({ image: r.imagem, caption: `🎨 _${item.prompt}_` },item.permitido)
             } catch (erro) {
-                console.error('Erro no !imagine:', erro.message)
-                fila.shift()
+                console.error('Erro no !imagine (sem conteúdo).')
+                if(fila[0]===item)fila.shift()
                 liberaEm = Math.max(liberaEm, Date.now() + 10_000)
-                await item.ctx.responder(erro.name === 'TimeoutError' ? '🎨 O gerador demorou demais. Tenta de novo daqui a pouco.' : '🎨 O gerador de imagens falhou nesse pedido. Tenta de novo daqui a pouco.').catch(() => {})
+                if(item.permitido())await item.ctx.responder(erro.name === 'TimeoutError' ? '🎨 O gerador demorou demais. Tenta de novo daqui a pouco.' : '🎨 O gerador de imagens falhou nesse pedido. Tenta de novo daqui a pouco.',item.permitido).catch(() => {})
             }
         }
     } finally {
@@ -77,25 +80,30 @@ export default {
         const prompt = ctx.texto.replace(/^\S+\s*/, '').trim()
         if (!prompt) return ctx.responder(`🎨 Descreva a imagem: *${ctx.config.prefixo}imagine um gato astronauta na lua*`)
         if (prompt.length > 200) return ctx.responder('🎨 Descrição grande demais (máx. 200 caracteres).')
+        const impedimento=impedimentoIa(ctx)
+        if(impedimento)return ctx.responder(impedimento)
+        const permitido=capturarPermissaoIa(ctx)
         // GPU do Kaggle ligada: o dono gera com o Juggernaut (sem filtro, por isso só o dono). Os outros seguem no Pollinations.
         if (gpuPronta() && ehDono(ctx)) {
             ctx.reagir('🎨').catch(() => {})
             try {
-                const jpeg = await solicitarImagem(prompt)
-                return ctx.responder({ image: jpeg, caption: `🎨 _${prompt}_` })
+                const jpeg = await solicitarImagem(prompt,permitido)
+                if(permitido())return ctx.responder({ image: jpeg, caption: `🎨 _${prompt}_` },permitido)
+                return
             } catch (erro) {
-                return ctx.responder(`🎨 A GPU não conseguiu: ${erro.message}.`)
+                if(permitido())return ctx.responder('🎨 A GPU não conseguiu concluir o pedido.',permitido)
+                return
             }
         }
         if (fila.some((i) => i.usuarioId === ctx.usuarioId)) return ctx.responder('🎨 Você já tem uma imagem na fila. Espera ela sair antes de pedir outra!')
         if (fila.length >= MAX_FILA) return ctx.responder(`🎨 A fila de imagens está cheia (${MAX_FILA} pedidos). Tenta de novo daqui a pouco.`)
 
         const posicao = fila.length
-        fila.push({ ctx, prompt, usuarioId: ctx.usuarioId, tentativas: 0 })
+        fila.push({ ctx, prompt, usuarioId: ctx.usuarioId, tentativas: 0, permitido })
         const espera = esperaEstimada(posicao)
         await ctx.responder(posicao === 0 && espera <= 1000
             ? '🎨 Gerando... (leva uns 10 segundos)'
             : `🎨 Entrou na fila! Você é o(a) *${posicao + 1}º*. A imagem chega sozinha em uns *${segundos(espera + 8000)}s* (o gerador gratuito faz 1 a cada 45s).`)
-        processarFila().catch((e) => console.error('Erro na fila de imagens:', e))
+        processarFila().catch(() => console.error('Erro na fila de imagens (sem conteúdo).'))
     }
 }

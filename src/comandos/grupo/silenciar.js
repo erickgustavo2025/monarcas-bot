@@ -1,4 +1,6 @@
 import { adicionarNaLista, removerDaLista, lerLista } from '../../listas.js'
+import { invalidarPermissaoGrupo } from '../../privacidade-ia.js'
+import { esquecerConversa } from '../../conversa.js'
 
 export default {
     nome: 'silenciar',
@@ -11,6 +13,7 @@ export default {
         const alvos = (await ctx.alvos()).filter((a) => !a.admin)
         if (!alvos.length) return ctx.responder(`🔇 Marca (ou responde) quem vai ser silenciado: *${ctx.config.prefixo}silenciar @pessoa* (admins não podem).`)
         for (const a of alvos) adicionarNaLista(ctx.jid, 'silenciados', a.usuarioId, 100)
+        invalidarPermissaoGrupo(ctx.jid);esquecerConversa(ctx.jid)
         await ctx.responder({ text: `🔇 Silenciado(s): ${alvos.map((a) => ctx.textoMencao(a.jid)).join(', ')}`, mentions: alvos.map((a) => a.jid) })
     }
 }
@@ -26,6 +29,7 @@ export const extras = [
             const alvos = await ctx.alvos()
             if (!alvos.length) return ctx.responder(`🔊 Marca (ou responde) quem pode falar de novo: *${ctx.config.prefixo}desilenciar @pessoa*`)
             const tirados = alvos.filter((a) => removerDaLista(ctx.jid, 'silenciados', a.usuarioId))
+            if(tirados.length){invalidarPermissaoGrupo(ctx.jid);esquecerConversa(ctx.jid)}
             await ctx.responder(tirados.length ? { text: `🔊 Pode falar: ${tirados.map((a) => ctx.textoMencao(a.jid)).join(', ')}`, mentions: tirados.map((a) => a.jid) } : '🤷 Essa pessoa não estava silenciada.')
         }
     },
