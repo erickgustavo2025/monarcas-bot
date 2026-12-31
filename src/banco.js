@@ -676,7 +676,7 @@ export function preferenciasIa(usuario) {
 }
 
 const PAR_IA='ia_par_revogacao', CONS_IA='ia_consentimento'
-const uuidConsentimento=/^aceito:\d+:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const uuidConsentimento=/^aceito:\d+:[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 const parValido=(a,b)=>a!==b&&((a.endsWith('@lid')&&b.endsWith('@s.whatsapp.net'))||(b.endsWith('@lid')&&a.endsWith('@s.whatsapp.net')))
 // Somente IDs do remetente no envelope ou UUID criado no mesmo aceite.
 // Nome, menção, citação e horário não provam vínculo entre identificadores.
@@ -712,9 +712,11 @@ export function observarParIa(ids,versao) {
     if(ids.length!==2||!parValido(...ids))return []
     const anteriores=ids.map(id=>lerConfigGrupo(PAR_IA,id))
     if(anteriores[0]===ids[1]&&anteriores[1]===ids[0])return []
-    if(!ids.some(id=>lerConfigGrupo(CONS_IA,id)))return []
+    const registros=ids.map(id=>lerConfigGrupo(CONS_IA,id))
+    if(!registros.some(Boolean))return []
     return transacao(()=>{
-        const conflito=anteriores.some((outro,i)=>outro&&outro!==ids[1-i])
+        const conflito=anteriores.some((outro,i)=>outro&&outro!==ids[1-i]) ||
+            (registros.every(Boolean)&&registros[0]!==registros[1]&&registros.some(v=>v.startsWith('aceito:')))
         // Mudança de associação: não herdar o aceite nem a memória do titular
         // anterior. Exigir novo aceite explícito antes de usar o par reassociado.
         const alvos=conflito?idsRevogaveisIa(ids):[]

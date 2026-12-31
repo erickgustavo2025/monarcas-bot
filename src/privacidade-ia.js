@@ -2,7 +2,7 @@
 import { randomUUID } from 'node:crypto'
 import { esquecerPessoa } from './conversa.js'
 import { lerLista } from './listas.js'
-import { lerConfigGrupo, salvarConfigGrupo, registrarConsentimentoIa, revogarConsentimentoIa, idsRevogaveisIa, observarParIa } from './banco.js'
+import { lerConfigGrupo, salvarConfigGrupo, registrarConsentimentoIa, revogarConsentimentoIa, idsRevogaveisIa, observarParIa, uuidConsentimento } from './banco.js'
 
 const CONSENTIMENTO='ia_consentimento'
 const AVISO='ia_aviso_privacidade'
@@ -10,7 +10,8 @@ const idsValidos=ids=>[...new Set((ids??[]).filter(Boolean))]
 export const grupoIaAtivo = jid => !jid?.endsWith('@g.us') || lerConfigGrupo(jid,'ia_ativa')==='1'
 const dataAceite=id=>{
     const v=lerConfigGrupo(CONSENTIMENTO,id)
-    return /^aceito:\d+(?::[0-9a-f-]+)?$/.test(v??'') ? Number(v.split(':')[1]) : 0
+    // Um aceite legado só com o horário não permite revogar por alias com segurança.
+    return uuidConsentimento.test(v??'') ? Number(v.split(':')[1]) : 0
 }
 export function consentiuIds(ids) {
     const lista=idsValidos(ids)

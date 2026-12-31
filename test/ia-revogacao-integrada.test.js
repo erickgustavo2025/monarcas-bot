@@ -47,9 +47,9 @@ test('par legado com UUID compartilhado é revogado sem agrupar pessoas que cons
     const {tratar}=maquina()
     await tratar(fixture('8@g.us',b,undefined,'!ia sair'))
     assert.equal(consentiuIds([a]),false);assert.equal(consentiuIds([b]),false)
-    assert.equal(consentiuIds([c,d]),true)
+    assert.equal(consentiuIds([c,d]),false,'aceites legados ambíguos exigem novo consentimento')
     await tratar(fixture('8@g.us',c,undefined,'!ia sair'))
-    assert.equal(consentiuIds([d]),true)
+    assert.equal(banco.lerConfigGrupo('ia_consentimento',d),'aceito:'+ts,'não toca o registro do terceiro')
 })
 
 test('consentimento e perguntas admitidos antes de sair não voltam a valer após novo aceite',async()=>{
@@ -161,4 +161,16 @@ test('revogar um autor do contexto interrompe o provedor do outro autor, mas nã
     assert.equal(sinal.aborted,true);await pergunta
     assert.equal(chamadas,1);assert.equal(consentiuIds([a]),true)
     assert.ok(!saidas.some(([,t])=>t?.includes('não respondeu')))
+})
+
+
+test('par recém-descoberto com consentimentos divergentes exige novo aceite sem aproveitar dados de terceiros',async()=>{
+    const chat='895@g.us',lid='895001@lid',pn='895002@s.whatsapp.net'
+    consentir(lid);consentir(pn);banco.salvarPreferenciaIa(pn,'estilo','breve')
+    const {tratar}=maquina()
+    tratar.admitir(fixture(chat,lid,pn,'primeiro envelope com este par'))
+    assert.equal(consentiuIds([lid,pn]),false)
+    assert.deepEqual(banco.preferenciasIa(pn),[])
+    assert.equal(aceitarIa(controle(lid,pn)),false)
+    consentir(lid,pn);assert.equal(consentiuIds([lid,pn]),true)
 })
