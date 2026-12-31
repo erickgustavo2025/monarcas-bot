@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
+import { planejarInventario } from './migracao-inventario.js'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
@@ -10,6 +11,10 @@ const arquivo = process.env.MONARCAS_DB ?? path.join(raiz, 'dados', 'monarcas.sq
 mkdirSync(path.dirname(arquivo), { recursive: true })
 
 const db = new DatabaseSync(arquivo)
+// Nunca transforme dados legados durante a inicialização: o operador decide após o dry-run.
+try {
+    if (planejarInventario(db).pendentes) throw Error('Inventário legado: pare o bot e consulte scripts/migrar-inventario.mjs antes de iniciar.')
+} catch (erro) { db.close(); throw erro }
 
 // VACUUM INTO faz snapshot consistente do banco aberto, inclusive das páginas em WAL.
 export const copiarBanco = destino => db.prepare('VACUUM INTO ?').run(destino)
@@ -221,8 +226,7 @@ export function limparEsperasTeste() {
 }
 
 // ---------- inventário ----------
-// !comprar já aceitou "2.5": arredonda as quantidades quebradas que ficaram guardadas
-db.exec('UPDATE inventario SET qtd = CAST(ROUND(qtd) AS INTEGER) WHERE qtd <> CAST(qtd AS INTEGER)')
+
 const sqlDarItem = db.prepare(`
     INSERT INTO inventario (usuario, item, qtd) VALUES (?, ?, ?)
     ON CONFLICT(usuario, item) DO UPDATE SET qtd = qtd + excluded.qtd

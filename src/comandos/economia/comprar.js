@@ -19,15 +19,15 @@ export default {
 
     async executar(ctx) {
         const id = acharItem(ctx.args[0])
-        if (!id) return ctx.responder(`🛒 Qual item? Veja a lista com *${ctx.config.prefixo}loja*.`)
+        if (!id) return ctx.recusar(`🛒 Qual item? Veja a lista com *${ctx.config.prefixo}loja*.`)
         const qtd = lerQuantidade(ctx.args[1])
-        if (!qtd) return ctx.responder(`🛒 A quantidade tem que ser um número inteiro de 1 a ${MAXIMO}. Ex: *${ctx.config.prefixo}comprar ${id} 3*. Nada foi cobrado.`)
+        if (!qtd) return ctx.recusar(`🛒 A quantidade tem que ser um número inteiro de 1 a ${MAXIMO}. Ex: *${ctx.config.prefixo}comprar ${id} 3*. Nada foi cobrado.`)
         const item = itens[id]
         const preco = item.preco * qtd
 
         const u = obterUsuario(ctx.usuarioId, ctx.nome)
-        if (u.moedas < preco) return ctx.responder(`💸 Você precisa de ${formatarMoedas(preco)}, mas tem só ${formatarMoedas(u.moedas)}.`)
-        if (!comprarItem(ctx.usuarioId, id, qtd, preco)) return ctx.responder('💸 Não deu pra concluir a compra.')
+        if (u.moedas < preco) return ctx.recusar(`💸 Você precisa de ${formatarMoedas(preco)}, mas tem só ${formatarMoedas(u.moedas)}.`)
+        if (!comprarItem(ctx.usuarioId, id, qtd, preco)) return ctx.recusar('💸 Não deu pra concluir a compra.')
 
         let extra = ''
         if (item.duracaoMs) {

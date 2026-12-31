@@ -32,7 +32,7 @@ export function extrairTexto(message) {
 }
 
 // `baixar` só é trocado nos testes (pra não depender do WhatsApp)
-export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(sock, alvo), limiteComandos = criarLimiteComandos(), filaEnvios = criarFilaEnvios() } = {}) {
+export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(sock, alvo), limiteComandos = criarLimiteComandos(), filaEnvios = criarFilaEnvios({prazoTransporteMs: 15_000}) } = {}) {
     // ids das mensagens que o próprio bot mandou: nunca viram comando (evita o bot responder a si mesmo em loop)
     const enviadasPeloBot = new Set()
     // mensagens mandadas por fora do sendMessage (botões: interativo.js) também entram aqui
@@ -40,6 +40,10 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
         enviadasPeloBot.add(id)
         if (enviadasPeloBot.size > 500) enviadasPeloBot.delete(enviadasPeloBot.values().next().value)
     }
+    const transporte = new AbortController()
+    sock.ev?.on('connection.update', ({connection}) => {
+        if (connection === 'close') transporte.abort(new Error('Connection Closed'))
+    })
     for (const metodo of ['sendMessage', 'relayMessage']) {
         if (typeof sock[metodo] !== 'function') continue
         const enviarOriginal = sock[metodo].bind(sock)
@@ -50,7 +54,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
                 // fila. Revogue antes de tocar o transporte, não só ao enfileirar.
                 if (typeof permitido === 'function' && !permitido()) return undefined
                 return enviarOriginal(jid, conteudo, opcoes ? resto : undefined)
-            }, { prioritario })
+            }, { prioritario, signal:transporte.signal })
             const id = resultado?.key?.id
             if (id) sock.lembrarEnviada(id)
             return resultado
@@ -81,6 +85,7 @@ export function criarTratador(sock, registro, { baixar = (alvo) => baixarMidia(s
             confirmarEfeito: () => { ctx.efeitoCumprido = true },
             // botões e listas (ver interativo.js): responderComBotoes, enviarComBotoes, responderComLista...
             ...criarEnvios(sock, jid, m),
+            recusarComBotoes: (texto, botoes) => { ctx.semEspera = true; return ctx.responderComBotoes(texto, botoes) },
             reagir: (emoji) => sock.sendMessage(jid, { react: { text: emoji, key: m.key } }),
             localizarMidia: (tipos) => localizarMidia(m, tipos),
             esperarNumeroDoMenu: () => esperandoMenu.set(chave, Date.now() + config.tempoRespostaMenu),
